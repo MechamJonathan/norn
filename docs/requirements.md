@@ -2,21 +2,25 @@
 
 | | |
 |---|---|
-| **Status** | Draft |
-| **Author** | _you_ |
-| **Reviewers** | _mentor_ |
-| **Last updated** | _YYYY-MM-DD_ |
-| **Version** | 0.1 |
+| **Status** | In review |
+| **Author** | Jonathan Mecham |
+| **Reviewers** | Claude (mentor) |
+| **Last updated** | 2026-12-02 |
+| **Version** | 0.2 |
 
-> **How to use this template:** Replace every blockquote prompt (`> ...`) with your own writing, then delete the prompt. Keep this doc about **what** Norn must do and **why**. If you catch yourself naming a library, table, endpoint, or algorithm, that sentence belongs in the design doc instead.
+This document covers **what** Norn must do and **why**. **How** it's built (architecture, data model, API, algorithms) belongs in [`design.md`](design.md).
+
+**Requirement IDs** have the form `FR-<AREA>-<NN>` (functional), `NFR-<AREA>-<NN>` (non-functional), or `QR-<AREA>-<NN>` (quality and delivery). An ID never changes or gets reused once assigned, even if its requirement is dropped. Designs, tests, and PRs refer to requirements by these IDs.
 
 ---
 
 ## 1. Problem statement & vision
 
-> - I need a way to track my tasks, projects, and assignments. I need a tool to easily manage their progress and stay up to date with them.
-> - I'm building this myself because I want to learn building a production ready full stack project. I want to show it as a resume project.
-> - Vision: Norn is an elgent, easy to use task manager.
+**Problem.** I juggle work in several areas at once: job applications, side projects, coursework, and things at home. Right now it's scattered across notes apps, browser tabs, and my memory, so I lose track of what's due, what I've already started, and what I've finished. Team tools like Jira take too much ceremony for one person. Simple to-do lists can't show work moving through stages, or what needs my attention *today*.
+
+**Why build it myself.** Norn is a learning and resume project. I want to build, ship, and run a production-ready full-stack app end to end. So I optimize for **engineering quality** (tests, CI/CD, security, operability, documentation) over the number of features. A small feature set done properly beats a large one done loosely.
+
+**Vision.** Norn is a calm, fast personal planner that shows me what has been, what is, and what shall be, across everything I'm working on.
 
 ## 2. Goals & non-goals (v1)
 
@@ -31,9 +35,17 @@
 | G5 | **Trust my data.** Nothing I enter is lost or silently overwritten, whether I use two devices at once or the server fails. | No lost updates under concurrent edits; data can be restored from a backup. |
 | G6 | **Demonstrate production-grade engineering.** Someone evaluating me can see, in about 10 minutes, that Norn is built, tested, and shipped the way a professional team would do it. | A live demo, a clear README, and automated tests and CI/CD that run on every change. |
 
-### Non-goals
+### Non-goals (v1)
 
-> The project will NOT include real-time collaboration, shared projects, attachments, notifications, native apps, integrations.
+Norn v1 will **not** include:
+- Real-time collaboration, or Sagas shared between members.
+- File attachments.
+- Notifications or reminders (email, push, SMS).
+- Native mobile or desktop apps. The web app works on phones instead (§5.9).
+- Offline use.
+- Integrations with other tools (calendars, GitHub, Slack, etc.) or import/export.
+- Recurring Quests, comments, time tracking, labels/tags, or custom workflows and columns.
+- Languages other than English.
 
 ## 3. Users & personas
 
@@ -52,7 +64,9 @@
 |---|---|---|
 | **Norn** | The app. | The three Norns of Norse mythology, who weave fate: Urd, Verdandi, and Skuld. |
 | **Saga** | A long-running area of work or goal that groups related Quests, e.g. "Job search" or "Home renovation". Each belongs to exactly one member. | A long story of deeds. |
+| **Saga key** | A short, unique code for a Saga (e.g. `JOB`), used as the prefix of its Quest IDs. | — |
 | **Quest** | A single piece of work you want to finish: the unit you plan, prioritize, and move across the board. Has a title, and optionally a description, due date, priority, Tasks, and Links. Belongs to exactly one Saga. | A hero's undertaking. |
+| **Quest ID** | A Quest's human-readable identifier: its Saga key plus a number, e.g. `JOB-12`. | — |
 | **Task** | One checklist step inside a Quest. It's either done or not done. In v1 it has no status, due date, or priority of its own. | — |
 | **Status** | Where a Quest is in its life. Every Quest has exactly one: Backlog, Skuld, Verdandi, or Urd. | — |
 | **Backlog** | Quests captured but not yet committed to. They're kept off the board, so the board shows only work you intend to do. | — |
@@ -60,132 +74,557 @@
 | **Skuld** | Status/column: **To Do**. Committed to, but not started. | "What shall be": the Norn of the future. |
 | **Verdandi** | Status/column: **In Progress**. Actively being worked on. | "What is becoming": the Norn of the present. |
 | **Urd** | Status/column: **Done**. Finished. | "What has been": the Norn of the past. |
-| **Priority** | How important a Quest is relative to others, chosen from a fixed set of levels (defined in §5.3). | — |
+| **Priority** | How important a Quest is relative to others: **Urgent**, **High**, **Medium** (the default), or **Low**. | — |
 | **Due date** | The calendar date (no time of day) a Quest should be finished by. Optional. | — |
 | **Today** | The current calendar date in the **member's own timezone**, not the server's. | — |
 | **Overdue** | A Quest whose due date is before Today and whose status is not Urd. | — |
 | **Link** | A web address (URL) attached to a Quest, with an optional label, e.g. a job posting or a doc. Links *between* Quests are an open question (§10). | — |
 | **Archive** | Hide a Quest or Saga from all default views without destroying it. Can be undone. | — |
 | **Delete** | Permanently remove a Quest or Saga and everything inside it. Cannot be undone. | — |
+| **Today view** | The screen that collects what needs the member today, across all their Sagas (§5.8). | — |
+| **Quick add** | The fastest way to capture a new Quest from anywhere (§5.6). | — |
 
 ## 5. Functional requirements
 
-> **Format.** Give each requirement a stable ID so later documents, tests, and PRs can reference it. Use `FR-<AREA>-<NN>`, for example `FR-AUTH-01`.
->
-> Write each one as a user story with acceptance criteria:
->
-> ```
-> ### FR-XXX-01 — <short name>   [Must | Should | Could]
-> As a <persona>, I want <capability>, so that <benefit>.
->
-> Acceptance criteria:
-> - Given <context>, when <action>, then <observable result>.
-> - Given ..., when ..., then ...
-> ```
->
-> Here's an example from an unrelated app, a library system, so you can see the shape:
->
-> ```
-> ### FR-LOAN-03 — Renew a loan   [Should]
-> As a member, I want to renew a book before it's due, so that I avoid a late fee.
->
-> Acceptance criteria:
-> - Given a loan due in the future with no holds, when I click Renew, then the due date moves 14 days later.
-> - Given a book another member has on hold, when I try to renew, then I see why I can't and the due date is unchanged.
-> ```
->
-> **Test for a good criterion:** could a Playwright test or an API test check it with a yes or no? If not, rewrite it.
+Priorities are shown in brackets: **[Must]**, **[Should]**, **[Could]**. §9 collects them.
 
 ### 5.1 Accounts & authentication (`AUTH`)
 
-> Registration, login, logout, staying logged in, and what happens with a wrong password. Is password reset in v1? What does someone who isn't logged in see?
+#### FR-AUTH-01 — Register   [Must]
+As a visitor, I want to create an account with my email and a password, so that I have my own private space in Norn.
 
-### 5.2 Sagas — projects (`SAGA`)
+Acceptance criteria:
+- Given a valid email, a display name, and a password that meets NFR-SEC-02, when I register, then my account is created, I'm logged in, and I see an empty state that invites me to create my first Saga.
+- Given an email that's already registered, when I try to register with it, then no second account is created and I see an error.
+- Given a password that breaks NFR-SEC-02, when I submit, then I'm told which rule it breaks and no account is created.
+- Given I register, then my timezone is set from my browser (changeable under FR-AUTH-06).
 
-> Create, rename, archive, delete? What happens to a Saga's Quests when it's archived or deleted? Does each Saga have a short key for Quest IDs (like `NRN-12`)?
+#### FR-AUTH-02 — Log in   [Must]
+As a member, I want to log in with my email and password, so that I can reach my Sagas from any device.
 
-### 5.3 Quests — tickets (`QUEST`)
+Acceptance criteria:
+- Given correct credentials, when I log in, then I land on the Today view (FR-TODAY-04).
+- Given a wrong password *or* an unknown email, when I log in, then I see the same message ("Email or password is incorrect") either way, so nobody can tell which emails are registered.
+- Given I logged in and closed the browser, when I reopen Norn within 14 days, then I'm still logged in. After 14 days without activity I have to log in again.
 
-> Fields: title, description, due date, priority, subtasks, links. For each field: required or optional? Any limits? What are the priority levels? What does "links" mean: URLs, relationships to other Quests, or both? Can a description use formatting?
+#### FR-AUTH-03 — Log out   [Must]
+As a member, I want to log out, so that nobody else using this device can see my data.
+
+Acceptance criteria:
+- Given I'm logged in, when I log out, then I'm taken to the login page.
+- Given I've logged out, when I press Back or reload a page I had open, then none of my data is shown and I'm sent to the login page.
+
+#### FR-AUTH-04 — Protect every page   [Must]
+As a member, I want every page with my data to require a login, so that my data is private.
+
+Acceptance criteria:
+- Given I'm not logged in, when I open any Norn address other than login, register, or the demo entry, then I'm sent to the login page.
+- Given I was sent to log in from a specific page, when I log in, then I'm returned to that page.
+
+#### FR-AUTH-05 — Slow down password guessing   [Should]
+As a member, I want repeated failed logins to be throttled, so that nobody can guess my password by brute force.
+
+Acceptance criteria:
+- Given 5 failed login attempts for one email within 15 minutes, when another attempt is made, then it's rejected for 15 minutes with a message saying to try again later, even if the password is correct.
+
+#### FR-AUTH-06 — Profile settings   [Must]
+As a member, I want to change my display name and timezone, so that "today" and "overdue" match where I actually am.
+
+Acceptance criteria:
+- Given I change my timezone, when I open the Today view, then it groups Quests using the new timezone (FR-TODAY-02).
+
+#### FR-AUTH-07 — Reset a forgotten password   [Could]
+As a member, I want to reset my password by email, so that I'm not locked out forever. *(Depends on open question 4.)*
+
+Acceptance criteria:
+- Given I request a reset for any email, then I see the same confirmation whether or not the email is registered.
+- Given I use a reset link more than 1 hour old, or one already used, then the reset is refused.
+
+#### FR-AUTH-08 — Delete my account   [Could]
+As a member, I want to delete my account, so that my data doesn't outlive my use of Norn.
+
+Acceptance criteria:
+- Given I confirm by typing my password, when I delete my account, then all my Sagas, Quests, and Tasks are permanently removed and I'm logged out.
+
+### 5.2 Sagas (`SAGA`)
+
+#### FR-SAGA-01 — Create a Saga   [Must]
+As a member, I want to create a Saga, so that I can group related Quests.
+
+Acceptance criteria:
+- Given a name of 1–80 characters, when I create a Saga, then it appears in my Saga list and its empty board opens.
+- Given I type a name, then a Saga key of 2–5 uppercase letters is suggested from it, and I can edit the suggestion.
+- Given a key I already use on another of my Sagas (active or archived), when I save, then I'm told it's taken and nothing is created.
+- Given I don't pick a color, then the Saga gets a default color from a fixed palette.
+
+#### FR-SAGA-02 — List and switch Sagas   [Must]
+As a member, I want to see my Sagas and switch between them, so that I can move between areas of my life quickly.
+
+Acceptance criteria:
+- Given I have several active Sagas, when I open the Saga switcher, then I see all of them, in alphabetical order.
+- Given I pick a Saga, then its board opens. Next time I open the board area, Norn opens the Saga I used last.
+
+#### FR-SAGA-03 — Edit a Saga   [Must]
+As a member, I want to rename a Saga or change its color, so that it stays meaningful over time.
+
+Acceptance criteria:
+- Given I rename a Saga, then the new name shows everywhere after a refresh.
+- Given an existing Saga, then its key **cannot** be changed, so Quest IDs I've already written down elsewhere keep working.
+
+#### FR-SAGA-04 — Archive and restore a Saga   [Should]
+As a member, I want to archive a Saga I'm finished with, so that it stops cluttering my views without losing its history.
+
+Acceptance criteria:
+- Given I archive a Saga, then it disappears from the switcher, the Today view, and filter results, and its Quests are untouched.
+- Given an archived Saga, when I restore it from the "Archived Sagas" list, then it comes back exactly as it was.
+
+#### FR-SAGA-05 — Delete a Saga   [Should]
+As a member, I want to permanently delete a Saga, so that I can remove things I never want back.
+
+Acceptance criteria:
+- Given I choose Delete, then I must type the Saga's name to confirm.
+- Given I confirm, then the Saga and all its Quests, Tasks, and Links are permanently removed and can't be recovered from the app.
+
+### 5.3 Quests (`QUEST`)
+
+#### FR-QUEST-01 — Create a Quest   [Must]
+As a member, I want to create a Quest in a Saga, so that I can track a piece of work.
+
+Acceptance criteria:
+- Given a title of 1–200 characters, when I create a Quest from a board column's add button, then it appears at the top of that column with that status.
+- Given a new Quest, then it gets the next Quest ID in its Saga (e.g. `JOB-13`). An ID is never reused, even after a Quest is deleted.
+- Given an empty or whitespace-only title, then the Quest isn't created and I'm told why.
+
+#### FR-QUEST-02 — View and edit a Quest   [Must]
+As a member, I want to open a Quest and edit its details, so that I can keep it up to date.
+
+Acceptance criteria:
+- Given I open a Quest from any view, then I see its ID, title, status, priority, due date, description, Tasks, Links, and when it was created, last updated, and (if in Urd) completed.
+- Given I edit any field and save, when I refresh, then the change is still there.
+- Given an open Quest, then it has its own address, so reloading or bookmarking the page reopens that Quest.
+
+#### FR-QUEST-03 — Format the description   [Should]
+As a member, I want simple formatting in descriptions, so that longer notes stay readable.
+
+Acceptance criteria:
+- Given a description using headings, bold, italics, lists, links, or code, when I view the Quest, then it's shown formatted.
+- Given a description is limited to 10,000 characters, when I go over, then I'm told and can't save.
+- Given a description containing script or HTML meant to run in the browser, then it's shown as harmless text and nothing executes (NFR-SEC-04).
+
+#### FR-QUEST-04 — Set priority   [Must]
+As a member, I want to give a Quest a priority, so that I know what matters most.
+
+Acceptance criteria:
+- Given a new Quest, then its priority is Medium.
+- Given I change the priority to Urgent, High, Medium, or Low, then the card shows it with both an icon/label **and** a color (never color alone — NFR-A11Y-03).
+
+#### FR-QUEST-05 — Set a due date   [Must]
+As a member, I want to give a Quest an optional due date, so that I can see what's coming and what I've missed.
+
+Acceptance criteria:
+- Given I set, change, or clear a due date, then the change persists after a refresh.
+- Given a Quest is Overdue (see glossary), then it's visibly marked as overdue everywhere it appears.
+- Given a Quest in Urd with a past due date, then it's **not** marked overdue.
+
+#### FR-QUEST-06 — Manage Tasks   [Must]
+As a member, I want a checklist of Tasks inside a Quest, so that I can break work into steps.
+
+Acceptance criteria:
+- Given an open Quest, then I can add, rename, check, uncheck, reorder, and delete Tasks, and every change persists after a refresh.
+- Given a Quest with Tasks, then its card shows progress (e.g. "2/5").
+- Given I check off every Task, then the Quest **doesn't** change status by itself. Moving it to Urd is always my choice.
+- Given a Quest already has 50 Tasks, when I try to add another, then I'm told the limit has been reached.
+
+#### FR-QUEST-07 — Attach Links   [Should]
+As a member, I want to attach web links to a Quest, so that related pages are one click away.
+
+Acceptance criteria:
+- Given a URL starting with `http://` or `https://` and an optional label, when I add it, then it shows on the Quest, using the label if there is one.
+- Given any other kind of address (e.g. `javascript:`), then it's rejected.
+- Given I click a Link, then it opens in a new tab.
+- Given a Quest already has 20 Links, then I can't add another.
+
+#### FR-QUEST-08 — Archive and restore a Quest   [Should]
+As a member, I want to archive Quests, so that old work stops cluttering my views without being lost.
+
+Acceptance criteria:
+- Given I archive a Quest, then it no longer appears on the board, in the backlog, in the Today view, or in filter results by default.
+- Given a Saga's "Archived Quests" list, when I restore a Quest, then it returns to the top of the column it had when it was archived.
+
+#### FR-QUEST-09 — Delete a Quest   [Must]
+As a member, I want to delete a Quest I created by mistake, so that it's gone for good.
+
+Acceptance criteria:
+- Given I choose Delete, then I must confirm before anything is removed.
+- Given I confirm, then the Quest, its Tasks, and its Links are permanently removed.
+
+#### FR-QUEST-10 — Move a Quest to another Saga   [Could]
+As a member, I want to move a Quest to a different Saga, so that I can fix where I filed it.
+
+Acceptance criteria:
+- Given I move `JOB-12` to the Saga with key `HOME`, then it gets the next `HOME` ID and keeps all its fields, Tasks, and Links.
 
 ### 5.4 Board (`BOARD`)
 
-> The three columns (Skuld, Verdandi, Urd). Moving a Quest between columns and reordering it within one. What happens to a Quest in Urd over time? Is there a way to move a card without dragging? (Think keyboard users and phones.)
+#### FR-BOARD-01 — View a Saga's board   [Must]
+As a member, I want to see a Saga's committed Quests in three columns, so that I see progress at a glance (G3).
+
+Acceptance criteria:
+- Given a Saga, when I open its board, then I see the columns Skuld, Verdandi, and Urd, each with its plain-English meaning (To Do, In Progress, Done) and a count of its Quests.
+- Given a card, then it shows the Quest ID, title, priority, due date (with overdue marking), and Task progress.
+- Given Quests in the backlog or archived, then they're **not** on the board.
+
+#### FR-BOARD-02 — Move a Quest between columns by dragging   [Must]
+As a member, I want to drag a card to another column, so that I can update its status in one gesture.
+
+Acceptance criteria:
+- Given a Quest in Skuld, when I drag it into Verdandi, then its status becomes Verdandi, it appears exactly where I dropped it, and it's still there after a refresh or on another device.
+- Given I move a Quest into Urd, then its completion date is recorded. If I move it out of Urd, the completion date is cleared.
+
+#### FR-BOARD-03 — Reorder within a column   [Must]
+As a member, I want to drag a card up or down within a column, so that the order reflects what I'll do next.
+
+Acceptance criteria:
+- Given a column with Quests A, B, C, when I drop C between A and B, then the order is A, C, B, and it stays that way after a refresh.
+
+#### FR-BOARD-04 — Move a card without dragging   [Must]
+As a member using a keyboard, a screen reader, or a phone, I want to move cards without dragging, so that the board works for everyone.
+
+Acceptance criteria:
+- Given a card has keyboard focus, when I use the documented keys, then I can move it up, down, and to the neighboring columns, and the new position persists.
+- Given any card, when I open its "Move to…" menu, then I can send it to the top or bottom of Skuld, Verdandi, Urd, or the Backlog.
+- Given a move made this way, then a screen reader announces the result (e.g. "JOB-12 moved to Verdandi, position 2 of 4").
+
+#### FR-BOARD-05 — Keep Urd tidy   [Should]
+As a member, I want to clear finished work off the board in bulk, so that Urd doesn't grow forever.
+
+Acceptance criteria:
+- Given a Quest moved into Urd, then it lands at the top of Urd.
+- Given Urd has Quests, when I choose "Archive all done" and confirm, then every Quest in Urd is archived (FR-QUEST-08).
+
+#### FR-BOARD-06 — Helpful empty states   [Should]
+As a new member, I want empty boards and columns to tell me what to do, so that I'm never staring at a blank screen.
+
+Acceptance criteria:
+- Given a Saga with no Quests on the board, then the board explains the three columns and offers Quick add.
+- Given an empty column while I'm dragging, then it shows where I can drop.
+
+#### FR-BOARD-07 — Never lose a move to a concurrent change   [Must]
+As a member who uses several tabs and devices, I want moves made in different places not to undo each other, so that I can trust the board (G5).
+
+Acceptance criteria:
+- Given the same board open in tabs 1 and 2, when I move Quest A in tab 1 and then Quest B in tab 2 without refreshing, then both moves are kept, and both tabs show both moves after a refresh.
+- Given tab 2 is out of date and I move a Quest there, then my move is either applied on top of the latest state, or rejected with a visible notice that the board changed, after which tab 2 shows the current state. A move is **never** silently lost or reverted.
+- Given any sequence of moves, then every Quest appears exactly once on the board, never duplicated or missing (NFR-DATA-02).
 
 ### 5.5 Backlog (`BACKLOG`)
 
-> How does the backlog differ from Skuld? How does a Quest get from the backlog onto the board, and back again? Is the backlog ordered by priority, manually, or both?
+#### FR-BACKLOG-01 — View a Saga's backlog   [Must]
+As a member, I want a separate list of Quests I haven't committed to, so that ideas don't clutter the board (G4).
+
+Acceptance criteria:
+- Given a Saga, when I open its backlog, then I see all its Backlog Quests as cards with the same information as on the board, plus a count.
+
+#### FR-BACKLOG-02 — Order the backlog by hand   [Must]
+As a member, I want to arrange the backlog in my own order, so that the most likely next Quests are at the top.
+
+Acceptance criteria:
+- Given a backlog, when I reorder Quests by dragging, by keyboard, or with the "Move to…" menu, then the new order persists after a refresh.
+
+#### FR-BACKLOG-03 — Commit a Quest to the board   [Must]
+As a member, I want to move a Quest from the backlog onto the board, so that I can start planning it.
+
+Acceptance criteria:
+- Given a Backlog Quest, when I choose "Move to Skuld" (or another column), then it leaves the backlog and appears at the bottom of that column on the board.
+
+#### FR-BACKLOG-04 — Send a Quest back to the backlog   [Must]
+As a member, I want to move a Quest off the board into the backlog, so that I can un-commit from it.
+
+Acceptance criteria:
+- Given a Quest on the board, when I choose "Move to Backlog", then it leaves the board and appears at the top of the backlog.
+
+#### FR-BACKLOG-05 — Sort the backlog once   [Could]
+As a member, I want to sort the backlog by priority or due date in one step, so that I can reorganize it quickly.
+
+Acceptance criteria:
+- Given I choose "Sort by priority" and confirm, then the backlog is reordered Urgent → Low (ties broken by due date, earliest first), and that becomes the saved manual order.
 
 ### 5.6 Quick add (`QUICK`)
 
-> How fast should capturing a Quest be? From which screens? How few fields does it need? Is there any shorthand syntax?
+#### FR-QUICK-01 — Open Quick add from anywhere   [Must]
+As a member, I want to start capturing a Quest from any screen, so that I don't lose a thought (G1).
+
+Acceptance criteria:
+- Given I'm on any logged-in screen, when I press the Quick add keyboard shortcut or the always-visible Quick add button, then a Quick add field opens with the cursor in it.
+- Given the shortcut, then it does nothing while I'm typing in another text field.
+
+#### FR-QUICK-02 — Capture with only a title   [Must]
+As a member, I want to save a Quest by typing a title and pressing Enter, so that capture takes seconds.
+
+Acceptance criteria:
+- Given I type a title and press Enter, then a Quest is created in the **Backlog** of my current Saga (the one I used last), and I see a confirmation with a link to open it.
+- Given I want somewhere else, then I can pick a different Saga or status in Quick add before saving.
+- Given I have no Sagas yet, when I open Quick add, then I'm asked to name my first Saga before the Quest is saved.
+- Given I've just saved, then the field clears and stays open for the next Quest. Pressing Escape closes it.
+- Given a timed test, then opening Quick add, typing a 5-word title, and saving takes under 10 seconds.
+
+#### FR-QUICK-03 — Shorthand for common fields   [Should]
+As a power user, I want to set priority, due date, and Saga while typing, so that I never need the full form for a quick capture.
+
+Acceptance criteria:
+- Given the title "Email recruiter !high @tomorrow #JOB", when I save, then a Quest titled "Email recruiter" is created in Saga `JOB`, with High priority and tomorrow's date (in my timezone) as its due date.
+- Supported shorthand: `!urgent` `!high` `!medium` `!low`; `@today` `@tomorrow`, weekday names (`@fri` means the next Friday), and `@YYYY-MM-DD`; `#KEY` for one of my Saga keys.
+- Given I'm typing, then a preview shows which fields the shorthand will set before I save.
+- Given an unrecognized token (e.g. `#NOPE`), then it stays in the title as plain text.
 
 ### 5.7 Filters & search (`FILTER`)
 
-> What can you filter by? Does a filter survive a page refresh, or can you share it as a link? Is text search included?
+#### FR-FILTER-01 — Filter the board and backlog   [Must]
+As a member, I want to narrow the cards I see, so that I can focus.
+
+Acceptance criteria:
+- Given filters for priority (one or more levels) and due date (Overdue, Due today, Due this week, No due date), when I apply them, then only matching cards are shown, and each column's count reads "shown of total" (e.g. "3 of 8").
+- Given filters are active, then that's clearly shown, and one action clears them all.
+- Given filters are active, when I drop a card between two visible cards, then it lands between those same two cards in the full, unfiltered order.
+
+#### FR-FILTER-02 — Search by text   [Should]
+As a member, I want to search my Quests by words, so that I can find one fast.
+
+Acceptance criteria:
+- Given a search term, then Quests whose title or description contains it (ignoring upper/lowercase) are shown. The search covers the current Saga by default and can be switched to all my Sagas.
+- Given search results, then each one shows its Quest ID and Saga, and opens the Quest when selected.
+
+#### FR-FILTER-03 — Filters are kept in the address   [Should]
+As a member, I want filters to survive a refresh and be bookmarkable, so that I can return to useful views.
+
+Acceptance criteria:
+- Given active filters, when I refresh or open a bookmark of the page, then the same filters are applied.
+- Given I change filters, when I press Back, then the previous filters come back.
 
 ### 5.8 Today view (`TODAY`)
 
-> Exactly which Quests appear? Define "today", since timezones matter. Are overdue Quests shown? In what order?
+#### FR-TODAY-01 — See what needs me today   [Must]
+As a member, I want one screen showing what needs my attention today across all my Sagas, so that I start my day knowing what matters (G2).
+
+Acceptance criteria:
+- Given my active (non-archived) Sagas, then the Today view shows three groups, in this order:
+  1. **Overdue**: oldest due date first.
+  2. **Due today**.
+  3. **In progress**: Quests in Verdandi that aren't overdue or due today.
+- Given a Quest matches more than one group, then it appears only once, in the first group it matches.
+- Within each group, Quests are ordered by priority (Urgent first), then by due date.
+- Each item shows its Quest ID, title, Saga, priority, and due date.
+- Given nothing matches, then I see a friendly "Nothing needs you today" message.
+
+#### FR-TODAY-02 — "Today" respects my timezone   [Must]
+As a member, I want "today" to mean today where I am, so that nothing is overdue too early or too late.
+
+Acceptance criteria:
+- Given my timezone is America/Denver and a Quest is due 2026-12-02, when it's 23:30 on Dec 2 in Denver, then the Quest is in **Due today**. At 00:01 on Dec 3 Denver time, it's in **Overdue**, whatever the server's clock or timezone.
+
+#### FR-TODAY-03 — Act from the Today view   [Must]
+As a member, I want to update Quests directly from the Today view, so that I don't have to jump between boards.
+
+Acceptance criteria:
+- Given an item in the Today view, then I can change its status with the "Move to…" menu, or open its details, without leaving the page.
+- Given I move an item to Urd, then it leaves the Today view at once.
+
+#### FR-TODAY-04 — Today is my home screen   [Should]
+As a member, I want Norn to open on the Today view, so that the most useful screen comes first.
+
+Acceptance criteria:
+- Given I log in, or open Norn's root address while logged in, then I see the Today view.
+
+#### FR-TODAY-05 — Coming up   [Could]
+As a member, I want to see what's due in the next 7 days, so that I can plan ahead.
+
+Acceptance criteria:
+- Given Quests due in the next 1–7 days (in my timezone) that aren't in Urd, then they appear in a collapsible "Coming up" group after In progress, ordered by due date.
 
 ### 5.9 Mobile (`MOBILE`)
 
-> Which features must work on a phone, and which can be desktop-only? What's the smallest screen width you support?
+#### FR-MOBILE-01 — Everything works on a phone   [Must]
+As a member on my phone, I want every feature to work, so that Norn goes where I go.
+
+Acceptance criteria:
+- Given a screen 360 px wide or wider, then every feature in this document can be used, and the page never scrolls sideways (except the board's columns; see FR-MOBILE-02).
+- Given any button or control, then its touch target is at least 44 × 44 px.
+
+#### FR-MOBILE-02 — The board on a phone   [Must]
+As a member on my phone, I want a board designed for a small screen, so that I can update progress on the go.
+
+Acceptance criteria:
+- Given a narrow screen, then the board shows one column at a time, and I can swipe or tap tabs to switch columns.
+- Given a card, then I can move it with the "Move to…" menu, or by pressing and holding, then dragging.
+- Given scrolling a column, then the scroll never starts a drag by accident.
+
+#### FR-MOBILE-03 — One tap to what matters   [Must]
+As a member on my phone, I want Today, the board, the backlog, and Quick add one tap away, so that common actions are fast.
+
+Acceptance criteria:
+- Given any logged-in screen on a narrow display, then navigation to Today, Board, and Backlog, plus a Quick add button, is always visible.
+
+#### FR-MOBILE-04 — Add to home screen   [Could]
+As a member, I want to add Norn to my phone's home screen, so that it opens like an app.
+
+Acceptance criteria:
+- Given a supported phone browser, when I add Norn to my home screen, then it has the Norn icon and opens without the browser's address bar. (Offline use is still a non-goal.)
 
 ## 6. Non-functional requirements
 
-> Make each one measurable. "Fast" isn't a requirement; "p95 page load under X s on a mid-range phone" is. Use IDs like `NFR-PERF-01`.
+All NFRs are **Must** unless marked otherwise.
 
-- **Performance:** >
-- **Accessibility:** > Which WCAG level? Keyboard-only use? Contrast, given the dark theme?
-- **Security & privacy:** > What must user A never see or change of user B's? How are passwords handled?
-- **Concurrency / data integrity:** > What happens if you reorder cards in two tabs or devices at once? State the *guarantee* you want, not how you'll deliver it.
-- **Reliability & recovery:** > How much data can you afford to lose (RPO)? How long can the app be down (RTO)?
-- **Compatibility:** > Which browsers and devices?
+### Performance (`PERF`)
+- **NFR-PERF-01:** On a mid-range phone over a 4G connection, the Today view and a board with 200 Quests show their content within **2.5 s** (Largest Contentful Paint, measured with Lighthouse's mobile profile).
+- **NFR-PERF-02:** API requests respond in **≤ 300 ms at the 95th percentile**, measured on the production server under normal load.
+- **NFR-PERF-03:** A moved or edited card shows its new state **within 100 ms** of the action, without waiting for the server to confirm.
+- **NFR-PERF-04 [Should]:** Each member can have up to 50 Sagas and 500 Quests per Saga with no visible slowdown.
+
+### Accessibility (`A11Y`)
+- **NFR-A11Y-01:** Every screen meets **WCAG 2.2 Level AA**.
+- **NFR-A11Y-02:** Everything can be done with a keyboard alone, and the element with focus always has a visible indicator.
+- **NFR-A11Y-03:** Text contrast is at least **4.5:1** (3:1 for large text and UI controls) in the dark theme. Priority, overdue, and status are never shown by color alone.
+- **NFR-A11Y-04:** When the device asks for reduced motion, animations are reduced or removed.
+
+### Security & privacy (`SEC`)
+- **NFR-SEC-01 — Data isolation:** Any attempt to read, change, or delete another member's Saga, Quest, Task, or Link gets exactly the same response as if it didn't exist. Automated tests cover every operation (QR-TEST-02).
+- **NFR-SEC-02 — Passwords:** at least 12 characters and up to at least 64 characters, with no forced character-type rules, and commonly breached passwords rejected (following NIST SP 800-63B). Passwords are stored only as salted, deliberately slow hashes, and never logged or shown.
+- **NFR-SEC-03 — Sessions & transport:** all traffic uses HTTPS, and plain HTTP redirects to HTTPS. Session credentials can't be read by scripts in the page and can't be used by other websites to act on a member's behalf (cross-site request forgery).
+- **NFR-SEC-04 — Untrusted content:** anything a member types (titles, descriptions, links, Saga names) can never run as code in any browser.
+- **NFR-SEC-05 — Secrets:** no secrets (passwords, keys, connection strings) in the repository, images, or logs. CI fails if a secret is detected.
+- **NFR-SEC-06 — Abuse limits:** login, registration, and password-reset requests are rate-limited per IP address and per account (see FR-AUTH-05).
+- **NFR-SEC-07 — Dependencies:** no known *critical* vulnerabilities in dependencies at release time, checked automatically in CI.
+- **NFR-SEC-08 — Privacy:** logs and error reports contain no passwords, Quest content, or other personal data beyond what's needed to diagnose a problem.
+
+### Data integrity (`DATA`)
+- **NFR-DATA-01 — No lost updates:** a change based on an out-of-date view of a Quest never silently overwrites a newer change. It's either merged safely (e.g. two moves of different Quests) or rejected with a visible notice, after which the latest state is shown.
+- **NFR-DATA-02 — Consistent ordering:** after any sequence of concurrent moves, every client shows the same order after a refresh, and every Quest appears exactly once.
+- **NFR-DATA-03 — Visible saving:** if a change fails to save (e.g. the network drops), the member is told and the screen reverts to what's actually saved.
+
+### Reliability & recovery (`REL`)
+- **NFR-REL-01 — RPO ≤ 24 h:** at most one day of production data can be lost in a disaster.
+- **NFR-REL-02 — RTO ≤ 4 h:** production can be restored from backup within 4 hours by following the runbook.
+- **NFR-REL-03:** backups are kept **off the production server**, encrypted, and test-restored at least monthly (QR-BACKUP-01).
+- **NFR-REL-04:** 99% monthly availability. This is best effort, honest for a single server.
+- **NFR-REL-05 [Should]:** the Operator is alerted within 5 minutes when production stops responding.
+
+### Compatibility (`COMPAT`)
+- **NFR-COMPAT-01:** the latest two versions of Chrome, Edge, Firefox, and Safari on desktop; Safari on iOS 17+; current Chrome on Android.
+- **NFR-COMPAT-02:** layouts work from 360 px to 2560 px wide.
+
+### Look & feel (`UX`)
+- **NFR-UX-01:** the visual identity is a dark slate background, off-white text, a frost-blue accent, and subtle rune details. It will be finalized on the design board, and it must still meet NFR-A11Y-03.
+- **NFR-UX-02:** each column carries its Norse name and its plain meaning, so a first-time visitor understands the board without reading docs.
 
 ## 7. Quality & delivery requirements
 
-> These requirements exist because this is a resume project. Say what must be true, not how it's done.
+All QRs are **Must** unless marked otherwise.
 
-- **Testing:** > Which test layers must exist (unit, API, contract, E2E) and what each must cover at minimum.
-- **CI/CD:** > What must happen on every PR? On every merge to main?
-- **Demo instance:** > Who is it for? What data does it have? How does it stay clean?
-- **Backups:** >
-- **Documentation:** > What docs must exist for a stranger to run, understand, and evaluate the project?
+### Testing (`TEST`)
+- **QR-TEST-01 — Unit:** domain rules are covered by unit tests on both backend and frontend. That includes ordering, Today/overdue/timezone logic, Quick add shorthand parsing, and validation rules.
+- **QR-TEST-02 — API integration:** every API operation is tested against a **real PostgreSQL database** of the same major version as production, not mocks or an in-memory substitute. Each operation's tests cover the success path, validation errors, the unauthenticated case, cross-member isolation (NFR-SEC-01), and, for moves and edits, concurrent changes (NFR-DATA-01/02).
+- **QR-TEST-03 — Contract:** the frontend and API share one published API contract. CI fails if the API's actual behavior or the frontend's expectations drift from it.
+- **QR-TEST-04 — End-to-end:** real-browser tests cover the main path of every **Must** user story, in desktop and phone sizes, on at least Chromium and WebKit. They include a two-tab concurrent-move scenario (FR-BOARD-07).
+- **QR-TEST-05 — Accessibility:** automated accessibility scans run in the end-to-end tests and fail on any *serious* or *critical* issue.
+- **QR-TEST-06 [Should] — Coverage:** coverage is reported on every PR, and domain logic stays at ≥ 80% line coverage.
+- **QR-TEST-07 — Reliability:** a test that fails intermittently is fixed or quarantined (with an issue opened) within one week. A flaky test can't be "fixed" by re-running CI.
+- **QR-TEST-08 — Traceability:** tests are named or tagged with the requirement IDs they verify, so each Must requirement maps to at least one test.
+
+### CI/CD (`CI`)
+- **QR-CI-01 — Every pull request:** build; lint and formatting checks; type checks; all test layers; accessibility scan; dependency and secret scans. A PR can't be merged into `main` unless everything passes.
+- **QR-CI-02 — Every merge to `main`:** build versioned deployable artifacts, deploy them automatically to production and demo, then run smoke tests against both. A failed deploy can be rolled back to the previous version within 10 minutes by following the runbook.
+- **QR-CI-03 — Safe schema changes:** database changes are applied automatically during deploy, and they stay compatible with the previous app version, so a rollback never breaks.
+- **QR-CI-04 — One-command local setup:** the whole stack (frontend, API, database) starts locally with one documented command.
+
+### Demo instance (`DEMO`)
+- **QR-DEMO-01:** a public demo runs at its own address, and "Try the demo" logs a visitor in with one click and no sign-up.
+- **QR-DEMO-02:** the demo has realistic fake data: at least 3 Sagas and about 40 Quests, covering every status, every priority, overdue, due-today, and future dates, Tasks, and Links. That's enough to exercise every view.
+- **QR-DEMO-03:** the demo resets to its starting data every 24 hours and on every deploy. A banner says it's a demo and when the next reset happens.
+- **QR-DEMO-04:** the demo is completely separate from production: separate data, never a copy of production data. Registration, credential changes, and account deletion are turned off in the demo.
+
+### Backups (`BACKUP`)
+- **QR-BACKUP-01:** production data is backed up automatically every day, keeping 14 daily and 8 weekly backups, encrypted and stored off the server (NFR-REL-01/03). The restore procedure is documented and rehearsed monthly, and each rehearsal's outcome is recorded.
+
+### Documentation (`DOC`)
+- **QR-DOC-01 — README:** what Norn is and why it exists, screenshots or a GIF, a link to the live demo, the tech stack, an architecture diagram, a local quickstart, how to run the tests, and CI status badges.
+- **QR-DOC-02 — `docs/`:** this requirements doc, the design doc, architecture decision records (ADRs) for significant decisions, an API reference generated from the contract (QR-TEST-03), and an operations runbook (deploy, rollback, restore, rotate secrets).
+- **QR-DOC-03 [Should] — Workflow:** the branching strategy, commit message convention, and PR template are documented.
 
 ## 8. Constraints & assumptions
 
-> **Constraints** are things you can't change: the chosen stack, hosting on Hostinger, a solo developer, budget, time.
-> **Assumptions** are things you believe but haven't verified. Hint: which Hostinger *plan type* can actually run an ASP.NET Core API and PostgreSQL? Write down what you're assuming.
+### Constraints
+
+| ID | Constraint | Why |
+|---|---|---|
+| C1 | **Stack:** React + TypeScript (dnd-kit for drag and drop), ASP.NET Core (C#), PostgreSQL, Playwright, Testcontainers, Docker, GitHub Actions. | These are the skills this project exists to demonstrate. |
+| C2 | **Hosting:** Hostinger. | My chosen provider. |
+| C3 | **One developer, part-time.** | Scope must fit; Musts come first (§9). |
+| C4 | **Low budget:** one small server plus cheap off-server backup storage. | Personal project. The exact ceiling is open question 5. |
+| C5 | **Public source code** on GitHub. | It's a resume piece. This makes NFR-SEC-05 critical. |
+| C6 | **English only.** | Non-goal; dates are still shown in the member's local format. |
+
+### Assumptions (to verify)
+
+| ID | Assumption | Verify by |
+|---|---|---|
+| A1 | We'll use a **Hostinger VPS (KVM) plan**, not shared web hosting. Shared hosting can't run an ASP.NET Core API, PostgreSQL, or Docker. | Before the design doc |
+| A2 | One server can run production, the demo, and their databases at the expected load. | Load check before launch |
+| A3 | I'll have a domain name, with addresses for the app and the demo. | Before deploy milestone |
+| A4 | Cheap off-server storage is available for encrypted backups. | Before deploy milestone |
+| A5 | Expected load is fewer than 50 members and fewer than 10 people using it at the same time. | Revisit if the demo gets traffic |
+| A6 | Members use a modern browser with JavaScript enabled. | — |
 
 ## 9. Prioritization (MoSCoW)
 
-> Sort the requirement IDs into four buckets. Rule of thumb: if the Musts alone wouldn't be a usable v1 you'd show a recruiter, rebalance.
+| Bucket | Requirements |
+|---|---|
+| **Must** | FR-AUTH-01, 02, 03, 04, 06 · FR-SAGA-01, 02, 03 · FR-QUEST-01, 02, 04, 05, 06, 09 · FR-BOARD-01, 02, 03, 04, 07 · FR-BACKLOG-01, 02, 03, 04 · FR-QUICK-01, 02 · FR-FILTER-01 · FR-TODAY-01, 02, 03 · FR-MOBILE-01, 02, 03 · all NFRs and QRs not marked otherwise |
+| **Should** | FR-AUTH-05 · FR-SAGA-04, 05 · FR-QUEST-03, 07, 08 · FR-BOARD-05, 06 · FR-QUICK-03 · FR-FILTER-02, 03 · FR-TODAY-04 · NFR-PERF-04 · NFR-REL-05 · QR-TEST-06 · QR-DOC-03 |
+| **Could** | FR-AUTH-07, 08 · FR-QUEST-10 · FR-BACKLOG-05 · FR-TODAY-05 · FR-MOBILE-04 |
+| **Won't (v1)** | Links between Quests (pending open question 1) · Tasks with their own status or dates · everything listed in Non-goals (§2) |
 
-| Must | Should | Could | Won't (v1) |
-|---|---|---|---|
-| | | | |
+**Sanity check:** the Musts alone give a usable, demo-able v1: sign up, create Sagas and Quests, run them across the board and backlog, capture fast, see Today, and use it on a phone. All of that is tested, deployed by CI, and backed up.
 
 ## 10. Open questions
-
-> Anything undecided. Give each item an owner (you) and, if you can, a "decide by" milestone.
 
 | # | Question | Decide by |
 |---|---|---|
 | 1 | Should Quests be able to link to other Quests (e.g. "blocks", "relates to"), or only to URLs in v1? | Before design doc |
 | 2 | Does every demo visitor share one demo account (simple, but visitors see each other's changes until the reset), or does each visitor get a private sandbox? | Before design doc |
 | 3 | Should Tasks ever get their own status or due date, or stay a simple checklist? | v2 |
+| 4 | Password reset (FR-AUTH-07) needs an email-sending provider. Which one, and is it worth it for v1? | Before Auth milestone |
+| 5 | What's the monthly budget ceiling for hosting, domain, and backup storage? | Before design doc |
+| 6 | Which domain name and addresses will the app and demo use? | Before deploy milestone |
 
 ## 11. Success criteria
 
-> How will you know v1 is *done*? How will you know it's *resume-ready*? Make it a checklist you could tick off.
+**v1 is done when:**
+- [ ] Every Must requirement passes its acceptance criteria, verified by automated tests (QR-TEST-08).
+- [ ] I've used Norn as my **only** task tracker for two consecutive weeks.
+- [ ] Every Must NFR is verified: accessibility scans clean, performance budgets met, isolation and concurrency tests green.
+- [ ] Production and demo are live on HTTPS, deployed by CI from `main`.
+- [ ] A restore from backup has been rehearsed successfully and documented.
+
+**Norn is resume-ready when:**
+- [ ] A stranger can understand Norn from the README and run it locally within 15 minutes.
+- [ ] The demo works in one click on desktop and phone.
+- [ ] CI is green, and badges and test reports are publicly visible.
+- [ ] The design doc and at least 3 ADRs are published.
+- [ ] I've written a short piece on the hardest problem I solved (conflict-safe ordering), suitable for an interview conversation.
 
 ---
 
 ## Decision log
 
-> Record decisions already made, with a one-line reason each. You've already decided four things in conversation. Write them here in your own words, and ask yourself whether each one is a *requirement* or really a *design* choice.
-
-| Date | Decision | Reason |
-| 12/02/2026 | Wrote the project goals, users, glossary | To solidfy scope of project |
-| | | |
+| Date | Decision | Reason | Kind |
+|---|---|---|---|
+| 2026-12-02 | Wrote the project goals, users, and glossary. | To solidify the scope of the project. | — |
+| 2026-12-02 | Multi-user, with each member's data private. | Makes a public demo safe, and shows real authorization work. | Requirement |
+| 2026-12-02 | Log in with email + password, staying logged in across browser restarts. | Simple, with no third-party dependency. *How* sessions work (e.g. cookies) belongs in the design doc. | Requirement |
+| 2026-12-02 | Hosting on Hostinger. | Chosen provider. Requires a VPS plan (A1). | Constraint |
+| 2026-12-02 | Reorders are never silently lost across tabs or devices (FR-BOARD-07, NFR-DATA-01/02). | Trust (G5). The *approach* (fractional ranking + optimistic concurrency) is a design decision, recorded in the design doc. | Requirement |
+| 2026-12-02 | Hierarchy is Saga → Quest → Task, and Quests are the board cards. | One kind of thing has a status and a position, which keeps the board simple. | Requirement |
+| 2026-12-02 | Quick add puts Quests in the Backlog by default. | Capture shouldn't mean commitment; keeps the board focused (G4). | Requirement |
+| 2026-12-02 | A Saga's key can't change after creation. | Quest IDs stay stable wherever I've referenced them. | Requirement |
+| 2026-12-02 | Finishing every Task doesn't move a Quest to Urd automatically. | Done is a deliberate decision; avoids surprise moves. | Requirement |
+| 2026-12-02 | Four priority levels: Urgent, High, Medium (default), Low. | Enough to rank work; fewer choices for one person than Jira's five. | Requirement |
