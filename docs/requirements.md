@@ -5,8 +5,8 @@
 | **Status** | In review |
 | **Author** | Jonathan Mecham |
 | **Reviewers** | Claude (mentor) |
-| **Last updated** | 2026-12-02 |
-| **Version** | 0.2 |
+| **Last updated** | 2026-12-03 |
+| **Version** | 0.3 |
 
 This document covers **what** Norn must do and **why**. **How** it's built (architecture, data model, API, algorithms) belongs in [`design.md`](design.md).
 
@@ -52,7 +52,7 @@ Norn v1 will **not** include:
 | Persona | Who they are | What they want | What they must **not** be able to do |
 |---|---|---|---|
 | **Member** | Anyone with a registered account. I'm the primary member and power user. | Manage their own Sagas and Quests day to day, on desktop and phone. | See, change, or even detect the existence of another member's data. |
-| **Demo visitor** | Someone curious about the project, often sent from my resume or GitHub. | Try every feature immediately, with no sign-up, using realistic sample data. | Reach the real instance or its data; change the demo account's credentials or delete it; leave changes that outlive the next scheduled demo reset. |
+| **Demo visitor** | Someone curious about the project, often sent from my resume or GitHub. | Try every feature immediately, with no sign-up, in a private sandbox of realistic sample data. | Reach the real instance or its data; see or affect any other visitor's sandbox; keep a sandbox beyond its 24-hour lifetime. |
 | **Reviewer** | An interviewer or engineer evaluating my work. Usually never logs in. | Understand what Norn does, how it's built, and how it's verified, in about 10 minutes, from the README, docs, CI results, and the demo. | Needs nothing special. They get the same access as the public, so nothing sensitive (secrets, real data) may appear in the repo, docs, or CI logs. |
 | **Operator** | Me, wearing the "running it in production" hat. | Deploy changes, watch the app's health, and restore data after a failure, with documented steps. | Be forced into manual, undocumented steps on the server for routine work. |
 
@@ -65,7 +65,7 @@ Norn v1 will **not** include:
 | **Norn** | The app. | The three Norns of Norse mythology, who weave fate: Urd, Verdandi, and Skuld. |
 | **Saga** | A long-running area of work or goal that groups related Quests, e.g. "Job search" or "Home renovation". Each belongs to exactly one member. | A long story of deeds. |
 | **Saga key** | A short, unique code for a Saga (e.g. `JOB`), used as the prefix of its Quest IDs. | — |
-| **Quest** | A single piece of work you want to finish: the unit you plan, prioritize, and move across the board. Has a title, and optionally a description, due date, priority, Tasks, and Links. Belongs to exactly one Saga. | A hero's undertaking. |
+| **Quest** | A single piece of work you want to finish: the unit you plan, prioritize, and move across the board. Has a title, and optionally a description, due date, priority, Tasks, Links, and Relations. Belongs to exactly one Saga. | A hero's undertaking. |
 | **Quest ID** | A Quest's human-readable identifier: its Saga key plus a number, e.g. `JOB-12`. | — |
 | **Task** | One checklist step inside a Quest. It's either done or not done. In v1 it has no status, due date, or priority of its own. | — |
 | **Status** | Where a Quest is in its life. Every Quest has exactly one: Backlog, Skuld, Verdandi, or Urd. | — |
@@ -78,7 +78,8 @@ Norn v1 will **not** include:
 | **Due date** | The calendar date (no time of day) a Quest should be finished by. Optional. | — |
 | **Today** | The current calendar date in the **member's own timezone**, not the server's. | — |
 | **Overdue** | A Quest whose due date is before Today and whose status is not Urd. | — |
-| **Link** | A web address (URL) attached to a Quest, with an optional label, e.g. a job posting or a doc. Links *between* Quests are an open question (§10). | — |
+| **Link** | A web address (URL) attached to a Quest, with an optional label, e.g. a job posting or a doc. | — |
+| **Relation** | A connection between two of a member's Quests: **blocks / is blocked by**, or **relates to**. A Quest is **blocked** while a Quest that blocks it isn't in Urd. | — |
 | **Archive** | Hide a Quest or Saga from all default views without destroying it. Can be undone. | — |
 | **Delete** | Permanently remove a Quest or Saga and everything inside it. Cannot be undone. | — |
 | **Today view** | The screen that collects what needs the member today, across all their Sagas (§5.8). | — |
@@ -133,12 +134,20 @@ As a member, I want to change my display name and timezone, so that "today" and 
 Acceptance criteria:
 - Given I change my timezone, when I open the Today view, then it groups Quests using the new timezone (FR-TODAY-02).
 
-#### FR-AUTH-07 — Reset a forgotten password   [Could]
-As a member, I want to reset my password by email, so that I'm not locked out forever. *(Depends on open question 4.)*
+#### FR-AUTH-07 — Reset a forgotten password   [Won't (v1)]
+As a member, I want to reset my password by email, so that I'm not locked out forever.
 
-Acceptance criteria:
+*Deferred:* with only 1–3 real members, sending email isn't worth the extra provider, cost, and setup in v1. Until then, the Operator resets passwords by following the runbook (FR-AUTH-09). If it's built later, these criteria apply:
 - Given I request a reset for any email, then I see the same confirmation whether or not the email is registered.
 - Given I use a reset link more than 1 hour old, or one already used, then the reset is refused.
+
+#### FR-AUTH-09 — Operator-assisted password reset   [Must]
+As the Operator, I want a documented, safe way to reset a member's password, so that nobody is locked out while email reset doesn't exist.
+
+Acceptance criteria:
+- Given the runbook, when I follow the reset procedure for a member's email, then that member gets a one-time temporary password and must choose a new one at their next login.
+- Given a reset, then the member's existing sessions on every device are logged out.
+- Given the procedure, then it never requires editing the database by hand.
 
 #### FR-AUTH-08 — Delete my account   [Could]
 As a member, I want to delete my account, so that my data doesn't outlive my use of Norn.
@@ -199,7 +208,7 @@ Acceptance criteria:
 As a member, I want to open a Quest and edit its details, so that I can keep it up to date.
 
 Acceptance criteria:
-- Given I open a Quest from any view, then I see its ID, title, status, priority, due date, description, Tasks, Links, and when it was created, last updated, and (if in Urd) completed.
+- Given I open a Quest from any view, then I see its ID, title, status, priority, due date, description, Tasks, Links, Relations, and when it was created, last updated, and (if in Urd) completed.
 - Given I edit any field and save, when I refresh, then the change is still there.
 - Given an open Quest, then it has its own address, so reloading or bookmarking the page reopens that Quest.
 
@@ -262,7 +271,18 @@ Acceptance criteria:
 As a member, I want to move a Quest to a different Saga, so that I can fix where I filed it.
 
 Acceptance criteria:
-- Given I move `JOB-12` to the Saga with key `HOME`, then it gets the next `HOME` ID and keeps all its fields, Tasks, and Links.
+- Given I move `JOB-12` to the Saga with key `HOME`, then it gets the next `HOME` ID and keeps all its fields, Tasks, Links, and Relations.
+
+#### FR-QUEST-11 — Relate Quests to each other   [Should]
+As a member, I want to connect Quests that depend on or relate to each other, so that I can see what's holding work up.
+
+Acceptance criteria:
+- Given an open Quest, when I add a Relation, then I can find the other Quest by its ID or title across all my Sagas, and choose **blocks**, **is blocked by**, or **relates to**.
+- Given `JOB-3` blocks `JOB-7`, then `JOB-3` shows "blocks JOB-7" and `JOB-7` shows "is blocked by JOB-3". Each related Quest opens when selected.
+- Given `JOB-7` is blocked by a Quest that isn't in Urd, then `JOB-7`'s card shows a "Blocked" marker. Once every Quest blocking it is in Urd, the marker disappears.
+- Given I try to relate a Quest to itself, add the same Relation twice, or make two Quests block each other, then it's rejected and I'm told why.
+- Given a related Quest is deleted, then the Relation disappears from the other Quest. If a related Quest is archived, the Relation stays and shows it as archived.
+- Given a Quest already has 20 Relations, then I can't add another.
 
 ### 5.4 Board (`BOARD`)
 
@@ -271,7 +291,7 @@ As a member, I want to see a Saga's committed Quests in three columns, so that I
 
 Acceptance criteria:
 - Given a Saga, when I open its board, then I see the columns Skuld, Verdandi, and Urd, each with its plain-English meaning (To Do, In Progress, Done) and a count of its Quests.
-- Given a card, then it shows the Quest ID, title, priority, due date (with overdue marking), and Task progress.
+- Given a card, then it shows the Quest ID, title, priority, due date (with overdue marking), Task progress, and a "Blocked" marker when it applies (FR-QUEST-11).
 - Given Quests in the backlog or archived, then they're **not** on the board.
 
 #### FR-BOARD-02 — Move a Quest between columns by dragging   [Must]
@@ -492,7 +512,7 @@ All NFRs are **Must** unless marked otherwise.
 - **NFR-SEC-03 — Sessions & transport:** all traffic uses HTTPS, and plain HTTP redirects to HTTPS. Session credentials can't be read by scripts in the page and can't be used by other websites to act on a member's behalf (cross-site request forgery).
 - **NFR-SEC-04 — Untrusted content:** anything a member types (titles, descriptions, links, Saga names) can never run as code in any browser.
 - **NFR-SEC-05 — Secrets:** no secrets (passwords, keys, connection strings) in the repository, images, or logs. CI fails if a secret is detected.
-- **NFR-SEC-06 — Abuse limits:** login, registration, and password-reset requests are rate-limited per IP address and per account (see FR-AUTH-05).
+- **NFR-SEC-06 — Abuse limits:** login, registration, and demo-sandbox requests are rate-limited per IP address, and logins also per account (see FR-AUTH-05, QR-DEMO-05).
 - **NFR-SEC-07 — Dependencies:** no known *critical* vulnerabilities in dependencies at release time, checked automatically in CI.
 - **NFR-SEC-08 — Privacy:** logs and error reports contain no passwords, Quest content, or other personal data beyond what's needed to diagnose a problem.
 
@@ -537,17 +557,18 @@ All QRs are **Must** unless marked otherwise.
 - **QR-CI-04 — One-command local setup:** the whole stack (frontend, API, database) starts locally with one documented command.
 
 ### Demo instance (`DEMO`)
-- **QR-DEMO-01:** a public demo runs at its own address, and "Try the demo" logs a visitor in with one click and no sign-up.
-- **QR-DEMO-02:** the demo has realistic fake data: at least 3 Sagas and about 40 Quests, covering every status, every priority, overdue, due-today, and future dates, Tasks, and Links. That's enough to exercise every view.
-- **QR-DEMO-03:** the demo resets to its starting data every 24 hours and on every deploy. A banner says it's a demo and when the next reset happens.
-- **QR-DEMO-04:** the demo is completely separate from production: separate data, never a copy of production data. Registration, credential changes, and account deletion are turned off in the demo.
+- **QR-DEMO-01 — One-click private sandbox:** a public demo runs at its own address. "Try the demo" creates a **private sandbox** for that visitor, with its own copy of the sample data, and logs them in with one click and no sign-up. Visitors never see each other's changes.
+- **QR-DEMO-02 — Realistic sample data:** each sandbox starts with at least 3 Sagas and about 40 Quests, covering every status, every priority, Tasks, Links, and Relations. Due dates are set **relative to the visitor's today**, so there are always overdue, due-today, and upcoming Quests and the Today view is never empty.
+- **QR-DEMO-03 — Expiry:** a sandbox is permanently deleted 24 hours after it's created. Returning in the same browser before then resumes it. A banner says it's a demo and when it expires, and offers "Start over" (a fresh sandbox).
+- **QR-DEMO-04 — Isolation:** the demo is completely separate from production: separate data, never a copy of production data. In the demo, normal registration, credential changes, and account deletion are turned off.
+- **QR-DEMO-05 — Abuse limits:** sandbox creation is rate-limited per IP address (at most 10 per hour), and the number of live sandboxes is capped (e.g. 500). At the cap, visitors see a friendly "try again later" message instead of an error.
 
 ### Backups (`BACKUP`)
 - **QR-BACKUP-01:** production data is backed up automatically every day, keeping 14 daily and 8 weekly backups, encrypted and stored off the server (NFR-REL-01/03). The restore procedure is documented and rehearsed monthly, and each rehearsal's outcome is recorded.
 
 ### Documentation (`DOC`)
 - **QR-DOC-01 — README:** what Norn is and why it exists, screenshots or a GIF, a link to the live demo, the tech stack, an architecture diagram, a local quickstart, how to run the tests, and CI status badges.
-- **QR-DOC-02 — `docs/`:** this requirements doc, the design doc, architecture decision records (ADRs) for significant decisions, an API reference generated from the contract (QR-TEST-03), and an operations runbook (deploy, rollback, restore, rotate secrets).
+- **QR-DOC-02 — `docs/`:** this requirements doc, the design doc, architecture decision records (ADRs) for significant decisions, an API reference generated from the contract (QR-TEST-03), and an operations runbook (deploy, rollback, restore, rotate secrets, reset a member's password).
 - **QR-DOC-03 [Should] — Workflow:** the branching strategy, commit message convention, and PR template are documented.
 
 ## 8. Constraints & assumptions
@@ -559,7 +580,7 @@ All QRs are **Must** unless marked otherwise.
 | C1 | **Stack:** React + TypeScript (dnd-kit for drag and drop), ASP.NET Core (C#), PostgreSQL, Playwright, Testcontainers, Docker, GitHub Actions. | These are the skills this project exists to demonstrate. |
 | C2 | **Hosting:** Hostinger. | My chosen provider. |
 | C3 | **One developer, part-time.** | Scope must fit; Musts come first (§9). |
-| C4 | **Low budget:** one small server plus cheap off-server backup storage. | Personal project. The exact ceiling is open question 5. |
+| C4 | **As cheap as possible:** target **≤ US$10/month** for hosting and backup storage, plus a domain (~US$10–20/year). One entry-level server runs everything. | Personal project with 1–3 real members. |
 | C5 | **Public source code** on GitHub. | It's a resume piece. This makes NFR-SEC-05 critical. |
 | C6 | **English only.** | Non-goal; dates are still shown in the member's local format. |
 
@@ -568,33 +589,34 @@ All QRs are **Must** unless marked otherwise.
 | ID | Assumption | Verify by |
 |---|---|---|
 | A1 | We'll use a **Hostinger VPS (KVM) plan**, not shared web hosting. Shared hosting can't run an ASP.NET Core API, PostgreSQL, or Docker. | Before the design doc |
-| A2 | One server can run production, the demo, and their databases at the expected load. | Load check before launch |
-| A3 | I'll have a domain name, with addresses for the app and the demo. | Before deploy milestone |
-| A4 | Cheap off-server storage is available for encrypted backups. | Before deploy milestone |
-| A5 | Expected load is fewer than 50 members and fewer than 10 people using it at the same time. | Revisit if the demo gets traffic |
+| A2 | Hostinger's entry-level VPS plan (about 1 vCPU / 4 GB RAM) can run production, the demo, and their databases at the expected load, within C4's budget. | Check current plan pricing and specs before the design doc; load check before launch |
+| A3 | I'll buy a domain and use subdomains for the app and the demo (e.g. `norn.<domain>` and `demo.norn.<domain>`). | Before deploy milestone |
+| A4 | A free or nearly free off-server storage tier exists for encrypted backups (a few GB at most). | Before deploy milestone |
+| A5 | Expected load: 1–3 real members, plus occasional demo visitors (at most ~10 at the same time). | Revisit if the demo gets traffic |
 | A6 | Members use a modern browser with JavaScript enabled. | — |
 
 ## 9. Prioritization (MoSCoW)
 
 | Bucket | Requirements |
 |---|---|
-| **Must** | FR-AUTH-01, 02, 03, 04, 06 · FR-SAGA-01, 02, 03 · FR-QUEST-01, 02, 04, 05, 06, 09 · FR-BOARD-01, 02, 03, 04, 07 · FR-BACKLOG-01, 02, 03, 04 · FR-QUICK-01, 02 · FR-FILTER-01 · FR-TODAY-01, 02, 03 · FR-MOBILE-01, 02, 03 · all NFRs and QRs not marked otherwise |
-| **Should** | FR-AUTH-05 · FR-SAGA-04, 05 · FR-QUEST-03, 07, 08 · FR-BOARD-05, 06 · FR-QUICK-03 · FR-FILTER-02, 03 · FR-TODAY-04 · NFR-PERF-04 · NFR-REL-05 · QR-TEST-06 · QR-DOC-03 |
-| **Could** | FR-AUTH-07, 08 · FR-QUEST-10 · FR-BACKLOG-05 · FR-TODAY-05 · FR-MOBILE-04 |
-| **Won't (v1)** | Links between Quests (pending open question 1) · Tasks with their own status or dates · everything listed in Non-goals (§2) |
+| **Must** | FR-AUTH-01, 02, 03, 04, 06, 09 · FR-SAGA-01, 02, 03 · FR-QUEST-01, 02, 04, 05, 06, 09 · FR-BOARD-01, 02, 03, 04, 07 · FR-BACKLOG-01, 02, 03, 04 · FR-QUICK-01, 02 · FR-FILTER-01 · FR-TODAY-01, 02, 03 · FR-MOBILE-01, 02, 03 · all NFRs and QRs not marked otherwise |
+| **Should** | FR-AUTH-05 · FR-SAGA-04, 05 · FR-QUEST-03, 07, 08, 11 · FR-BOARD-05, 06 · FR-QUICK-03 · FR-FILTER-02, 03 · FR-TODAY-04 · NFR-PERF-04 · NFR-REL-05 · QR-TEST-06 · QR-DOC-03 |
+| **Could** | FR-AUTH-08 · FR-QUEST-10 · FR-BACKLOG-05 · FR-TODAY-05 · FR-MOBILE-04 |
+| **Won't (v1)** | FR-AUTH-07 (email password reset) · Tasks with their own status or dates (planned for v2) · everything listed in Non-goals (§2) |
 
 **Sanity check:** the Musts alone give a usable, demo-able v1: sign up, create Sagas and Quests, run them across the board and backlog, capture fast, see Today, and use it on a phone. All of that is tested, deployed by CI, and backed up.
 
 ## 10. Open questions
 
-| # | Question | Decide by |
-|---|---|---|
-| 1 | Should Quests be able to link to other Quests (e.g. "blocks", "relates to"), or only to URLs in v1? | Before design doc |
-| 2 | Does every demo visitor share one demo account (simple, but visitors see each other's changes until the reset), or does each visitor get a private sandbox? | Before design doc |
-| 3 | Should Tasks ever get their own status or due date, or stay a simple checklist? | v2 |
-| 4 | Password reset (FR-AUTH-07) needs an email-sending provider. Which one, and is it worth it for v1? | Before Auth milestone |
-| 5 | What's the monthly budget ceiling for hosting, domain, and backup storage? | Before design doc |
-| 6 | Which domain name and addresses will the app and demo use? | Before deploy milestone |
+| # | Question | Status / answer | Decide by |
+|---|---|---|---|
+| 1 | Should Quests be able to link to other Quests (e.g. "blocks", "relates to"), or only to URLs in v1? | **Resolved:** yes, see FR-QUEST-11. | — |
+| 2 | Does every demo visitor share one demo account, or does each visitor get a private sandbox? | **Resolved:** a private sandbox per visitor, see QR-DEMO-01–05. | — |
+| 3 | Should Tasks ever get their own status or due date, or stay a simple checklist? | **Resolved:** yes, but in v2. They stay a simple checklist in v1. | — |
+| 4 | Password reset needs an email-sending provider. Which one, and is it worth it for v1? | **Resolved:** not in v1. The Operator resets passwords via the runbook (FR-AUTH-09). Revisit if Norn gets more members. | — |
+| 5 | What's the monthly budget ceiling? | **Resolved:** as cheap as possible, see C4. | — |
+| 6 | Which domain name will the app and demo use? | **Open.** Recommendation: buy a personal domain (e.g. your name) that can also host a portfolio, and put Norn on subdomains (A3). | Before deploy milestone |
+| 7 | Which off-server storage will hold backups, within C4? | **Open.** | Before deploy milestone |
 
 ## 11. Success criteria
 
@@ -628,3 +650,8 @@ All QRs are **Must** unless marked otherwise.
 | 2026-12-02 | A Saga's key can't change after creation. | Quest IDs stay stable wherever I've referenced them. | Requirement |
 | 2026-12-02 | Finishing every Task doesn't move a Quest to Urd automatically. | Done is a deliberate decision; avoids surprise moves. | Requirement |
 | 2026-12-02 | Four priority levels: Urgent, High, Medium (default), Low. | Enough to rank work; fewer choices for one person than Jira's five. | Requirement |
+| 2026-12-03 | Quests can relate to other Quests (blocks / relates to). | Shows what's holding work up; feels like a real issue tracker. | Requirement |
+| 2026-12-03 | The demo gives each visitor a private, 24-hour sandbox. | An interviewer always gets a clean, populated demo that nobody else can have vandalized. | Requirement |
+| 2026-12-03 | No email password reset in v1; the Operator resets passwords via the runbook. | With 1–3 real members, an email provider isn't worth the cost and setup. | Requirement |
+| 2026-12-03 | Budget is as low as possible (≤ US$10/month plus a domain). | Only 1–3 real members. | Constraint |
+| 2026-12-03 | Tasks get their own status/dates in v2, not v1. | Keeps v1 scope tight. | Requirement |
