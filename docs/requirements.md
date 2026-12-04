@@ -2,11 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | In review |
+| **Status** | Approved |
 | **Author** | Jonathan Mecham |
 | **Reviewers** | Claude (mentor) |
-| **Last updated** | 2026-12-03 |
-| **Version** | 0.3 |
+| **Last updated** | 2026-12-04 |
+| **Version** | 1.0 |
+| **Design board** | [Norn — Design Board](https://claude.ai/artifact/5xBtG5huUSCtXFfRGBZjTv) |
 
 This document covers **what** Norn must do and **why**. **How** it's built (architecture, data model, API, algorithms) belongs in [`design.md`](design.md).
 
@@ -41,7 +42,8 @@ Norn v1 will **not** include:
 - Real-time collaboration, or Sagas shared between members.
 - File attachments.
 - Notifications or reminders (email, push, SMS).
-- Native mobile or desktop apps. The web app works on phones instead (§5.9).
+- Native mobile or desktop apps.
+- A phone-optimized experience. Norn is desktop-first; on a phone it's usable, not polished (§5.9).
 - Offline use.
 - Integrations with other tools (calendars, GitHub, Slack, etc.) or import/export.
 - Recurring Quests, comments, time tracking, labels/tags, or custom workflows and columns.
@@ -51,7 +53,7 @@ Norn v1 will **not** include:
 
 | Persona | Who they are | What they want | What they must **not** be able to do |
 |---|---|---|---|
-| **Member** | Anyone with a registered account. I'm the primary member and power user. | Manage their own Sagas and Quests day to day, on desktop and phone. | See, change, or even detect the existence of another member's data. |
+| **Member** | Anyone with a registered account. I'm the primary member and power user. | Manage their own Sagas and Quests day to day, mainly on a desktop or laptop. | See, change, or even detect the existence of another member's data. |
 | **Demo visitor** | Someone curious about the project, often sent from my resume or GitHub. | Try every feature immediately, with no sign-up, in a private sandbox of realistic sample data. | Reach the real instance or its data; see or affect any other visitor's sandbox; keep a sandbox beyond its 24-hour lifetime. |
 | **Reviewer** | An interviewer or engineer evaluating my work. Usually never logs in. | Understand what Norn does, how it's built, and how it's verified, in about 10 minutes, from the README, docs, CI results, and the demo. | Needs nothing special. They get the same access as the public, so nothing sensitive (secrets, real data) may appear in the repo, docs, or CI logs. |
 | **Operator** | Me, wearing the "running it in production" hat. | Deploy changes, watch the app's health, and restore data after a failure, with documented steps. | Be forced into manual, undocumented steps on the server for routine work. |
@@ -284,6 +286,15 @@ Acceptance criteria:
 - Given a related Quest is deleted, then the Relation disappears from the other Quest. If a related Quest is archived, the Relation stays and shows it as archived.
 - Given a Quest already has 20 Relations, then I can't add another.
 
+#### FR-QUEST-12 — Edit beside the board   [Should]
+As a member on a wide screen, I want a Quest's details to open beside the board instead of covering it, so that I can edit while still seeing my columns.
+
+Acceptance criteria:
+- Given a window 1440 px wide or wider, when I open a Quest, then its details appear in a side panel and all three columns stay visible (narrower, but readable).
+- Given the side panel is open, when I open a different card, then the panel switches to that Quest without closing.
+- Given a narrower window, then details open over the board instead (as in FR-QUEST-02).
+- Given the panel is open, when I press Esc, then it closes and focus returns to the card I opened.
+
 ### 5.4 Board (`BOARD`)
 
 #### FR-BOARD-01 — View a Saga's board   [Must]
@@ -336,6 +347,33 @@ Acceptance criteria:
 - Given the same board open in tabs 1 and 2, when I move Quest A in tab 1 and then Quest B in tab 2 without refreshing, then both moves are kept, and both tabs show both moves after a refresh.
 - Given tab 2 is out of date and I move a Quest there, then my move is either applied on top of the latest state, or rejected with a visible notice that the board changed, after which tab 2 shows the current state. A move is **never** silently lost or reverted.
 - Given any sequence of moves, then every Quest appears exactly once on the board, never duplicated or missing (NFR-DATA-02).
+
+#### FR-BOARD-08 — Saga progress bar   [Could]
+As a member, I want a small progress bar for the Saga I'm viewing, so that I get a sense of momentum as Quests reach Urd.
+
+Acceptance criteria:
+- Given a board with 9 Quests, 3 of them in Urd, then the progress bar reads "3 / 9" and is one-third filled. Backlog and archived Quests don't count.
+- Given a Quest moves into or out of Urd, then the bar updates immediately, without a refresh.
+- Given a screen reader, then the bar is announced as text (e.g. "3 of 9 Quests on the board done"), not just shown as a shape.
+- Given I turn it off in my profile settings, then it isn't shown.
+
+#### FR-BOARD-09 — "Quest complete" moment   [Could]
+As a member, I want a brief, satisfying confirmation when I finish a Quest, so that finishing work feels rewarding.
+
+Acceptance criteria:
+- Given I move a Quest into Urd by any method (drag, keyboard, menu, Today view), then a "Quest complete" notice shows its ID and title for about 3 seconds, then fades.
+- Given several Quests finish quickly one after another, then notices don't pile up: each new one replaces the last.
+- Given my device asks for reduced motion, then the notice appears and disappears without animation (NFR-A11Y-04).
+- Given a screen reader, then the notice is announced once, politely, without moving focus.
+
+#### FR-BOARD-10 — Move several Quests at once   [Could]
+As a member, I want to select several cards and move them together, so that tidying the board is quick.
+
+Acceptance criteria:
+- Given I Shift-click or Ctrl/Cmd-click cards, then each selected card is visibly marked, and a bar shows how many are selected.
+- Given several selected cards, when I drag one of them or use "Move to…", then all of them move, keeping their relative order.
+- Given a selection, when I press Esc, then the selection clears.
+- Given I turn it off in my profile settings, then it isn't shown.
 
 ### 5.5 Backlog (`BACKLOG`)
 
@@ -461,16 +499,27 @@ As a member, I want to see what's due in the next 7 days, so that I can plan ahe
 Acceptance criteria:
 - Given Quests due in the next 1–7 days (in my timezone) that aren't in Urd, then they appear in a collapsible "Coming up" group after In progress, ordered by due date.
 
-### 5.9 Mobile (`MOBILE`)
-
-#### FR-MOBILE-01 — Everything works on a phone   [Must]
-As a member on my phone, I want every feature to work, so that Norn goes where I go.
+#### FR-TODAY-06 — Old Norse day name   [Could]
+As a member, I want today's date shown with its Old Norse weekday name, so that Norn's theme feels fun without getting in the way.
 
 Acceptance criteria:
-- Given a screen 360 px wide or wider, then every feature in this document can be used, and the page never scrolls sideways (except the board's columns; see FR-MOBILE-02).
+- Given the Today view header and the board's status bar, then today's date shows the Old Norse weekday alongside the plain date, e.g. "Þórsdagr · Thursday, December 4".
+- Given the weekday is calculated, then it uses Today (the member's timezone), exactly like FR-TODAY-02.
+- Weekday names: Sunnudagr, Mánadagr, Týsdagr, Óðinsdagr, Þórsdagr, Frjádagr, Laugardagr.
+- Given a screen reader, then the plain English date is read; the Norse name is treated as decoration.
+
+### 5.9 Mobile (`MOBILE`)
+
+Norn is **desktop-first**. On a phone it must be *usable* (so a reviewer opening the demo from their phone doesn't hit a broken page), but it isn't optimized for phones in v1.
+
+#### FR-MOBILE-01 — Usable on a phone   [Should]
+As a member or demo visitor on a phone, I want Norn to work, even if it's not tailored to a small screen, so that I'm never blocked.
+
+Acceptance criteria:
+- Given a screen 360 px wide or wider, then every Must feature can be completed (using menus instead of dragging is fine), and the page never scrolls sideways except inside the board.
 - Given any button or control, then its touch target is at least 44 × 44 px.
 
-#### FR-MOBILE-02 — The board on a phone   [Must]
+#### FR-MOBILE-02 — The board on a phone   [Could]
 As a member on my phone, I want a board designed for a small screen, so that I can update progress on the go.
 
 Acceptance criteria:
@@ -478,24 +527,44 @@ Acceptance criteria:
 - Given a card, then I can move it with the "Move to…" menu, or by pressing and holding, then dragging.
 - Given scrolling a column, then the scroll never starts a drag by accident.
 
-#### FR-MOBILE-03 — One tap to what matters   [Must]
+#### FR-MOBILE-03 — One tap to what matters   [Should]
 As a member on my phone, I want Today, the board, the backlog, and Quick add one tap away, so that common actions are fast.
 
 Acceptance criteria:
 - Given any logged-in screen on a narrow display, then navigation to Today, Board, and Backlog, plus a Quick add button, is always visible.
 
-#### FR-MOBILE-04 — Add to home screen   [Could]
+#### FR-MOBILE-04 — Add to home screen   [Won't (v1)]
 As a member, I want to add Norn to my phone's home screen, so that it opens like an app.
 
-Acceptance criteria:
+*Deferred:* Norn is desktop-first (decision log, 2026-12-04). If it's built later:
 - Given a supported phone browser, when I add Norn to my home screen, then it has the Norn icon and opens without the browser's address bar. (Offline use is still a non-goal.)
+
+### 5.10 Keyboard shortcuts (`KEYS`)
+
+Desktop power use. These go beyond FR-BOARD-04, which exists so that everything is *possible* without a mouse; these exist to make common actions *fast*.
+
+#### FR-KEYS-01 — Shortcuts for common actions   [Should]
+As a desktop member, I want single-key shortcuts for what I do most, so that I can work without reaching for the mouse.
+
+Acceptance criteria:
+- Given the board or backlog, then `J` / `K` move focus to the next / previous card, `Enter` opens it, and `1` / `2` / `3` send the focused card to Skuld / Verdandi / Urd (`B` sends it to the Backlog).
+- Given any logged-in screen, then `Q` opens Quick add, `/` focuses search, and `G` then `T` / `B` / `L` go to Today / Board / Backlog.
+- Given I'm typing in a text field, then no single-key shortcut fires.
+- Given a shortcut moves a card, then it behaves exactly like the equivalent "Move to…" choice, including screen-reader announcements and conflict handling (FR-BOARD-04, FR-BOARD-07).
+
+#### FR-KEYS-02 — Shortcut cheat sheet   [Should]
+As a desktop member, I want to see every shortcut in one place, so that I can learn them.
+
+Acceptance criteria:
+- Given any logged-in screen, when I press `?`, then a cheat sheet lists every shortcut, grouped by screen. `Esc` closes it.
+- Given a button that has a shortcut, then its tooltip shows the key.
 
 ## 6. Non-functional requirements
 
 All NFRs are **Must** unless marked otherwise.
 
 ### Performance (`PERF`)
-- **NFR-PERF-01:** On a mid-range phone over a 4G connection, the Today view and a board with 200 Quests show their content within **2.5 s** (Largest Contentful Paint, measured with Lighthouse's mobile profile).
+- **NFR-PERF-01:** On a typical laptop over broadband, the Today view and a board with 200 Quests show their content within **1.5 s** (Largest Contentful Paint, Lighthouse desktop profile). On a mid-range phone over 4G, within **4 s** (Lighthouse mobile profile).
 - **NFR-PERF-02:** API requests respond in **≤ 300 ms at the 95th percentile**, measured on the production server under normal load.
 - **NFR-PERF-03:** A moved or edited card shows its new state **within 100 ms** of the action, without waiting for the server to confirm.
 - **NFR-PERF-04 [Should]:** Each member can have up to 50 Sagas and 500 Quests per Saga with no visible slowdown.
@@ -530,7 +599,7 @@ All NFRs are **Must** unless marked otherwise.
 
 ### Compatibility (`COMPAT`)
 - **NFR-COMPAT-01:** the latest two versions of Chrome, Edge, Firefox, and Safari on desktop; Safari on iOS 17+; current Chrome on Android.
-- **NFR-COMPAT-02:** layouts work from 360 px to 2560 px wide.
+- **NFR-COMPAT-02:** layouts are designed for **1280 px to 2560 px** wide. At 1366 × 768 (a common laptop), all three board columns are visible with no sideways scrolling. From 360 px up, the layout stays usable (FR-MOBILE-01).
 
 ### Look & feel (`UX`)
 - **NFR-UX-01:** the visual identity is a dark slate background, off-white text, a frost-blue accent, and subtle rune details. It will be finalized on the design board, and it must still meet NFR-A11Y-03.
@@ -544,7 +613,7 @@ All QRs are **Must** unless marked otherwise.
 - **QR-TEST-01 — Unit:** domain rules are covered by unit tests on both backend and frontend. That includes ordering, Today/overdue/timezone logic, Quick add shorthand parsing, and validation rules.
 - **QR-TEST-02 — API integration:** every API operation is tested against a **real PostgreSQL database** of the same major version as production, not mocks or an in-memory substitute. Each operation's tests cover the success path, validation errors, the unauthenticated case, cross-member isolation (NFR-SEC-01), and, for moves and edits, concurrent changes (NFR-DATA-01/02).
 - **QR-TEST-03 — Contract:** the frontend and API share one published API contract. CI fails if the API's actual behavior or the frontend's expectations drift from it.
-- **QR-TEST-04 — End-to-end:** real-browser tests cover the main path of every **Must** user story, in desktop and phone sizes, on at least Chromium and WebKit. They include a two-tab concurrent-move scenario (FR-BOARD-07).
+- **QR-TEST-04 — End-to-end:** real-browser tests cover the main path of every **Must** user story at desktop size, on at least Chromium and WebKit, plus one phone-size smoke test (sign in, open the board, move a card with "Move to…"). They include a two-tab concurrent-move scenario (FR-BOARD-07).
 - **QR-TEST-05 — Accessibility:** automated accessibility scans run in the end-to-end tests and fail on any *serious* or *critical* issue.
 - **QR-TEST-06 [Should] — Coverage:** coverage is reported on every PR, and domain logic stays at ≥ 80% line coverage.
 - **QR-TEST-07 — Reliability:** a test that fails intermittently is fixed or quarantined (with an issue opened) within one week. A flaky test can't be "fixed" by re-running CI.
@@ -599,12 +668,12 @@ All QRs are **Must** unless marked otherwise.
 
 | Bucket | Requirements |
 |---|---|
-| **Must** | FR-AUTH-01, 02, 03, 04, 06, 09 · FR-SAGA-01, 02, 03 · FR-QUEST-01, 02, 04, 05, 06, 09 · FR-BOARD-01, 02, 03, 04, 07 · FR-BACKLOG-01, 02, 03, 04 · FR-QUICK-01, 02 · FR-FILTER-01 · FR-TODAY-01, 02, 03 · FR-MOBILE-01, 02, 03 · all NFRs and QRs not marked otherwise |
-| **Should** | FR-AUTH-05 · FR-SAGA-04, 05 · FR-QUEST-03, 07, 08, 11 · FR-BOARD-05, 06 · FR-QUICK-03 · FR-FILTER-02, 03 · FR-TODAY-04 · NFR-PERF-04 · NFR-REL-05 · QR-TEST-06 · QR-DOC-03 |
-| **Could** | FR-AUTH-08 · FR-QUEST-10 · FR-BACKLOG-05 · FR-TODAY-05 · FR-MOBILE-04 |
-| **Won't (v1)** | FR-AUTH-07 (email password reset) · Tasks with their own status or dates (planned for v2) · everything listed in Non-goals (§2) |
+| **Must** | FR-AUTH-01, 02, 03, 04, 06, 09 · FR-SAGA-01, 02, 03 · FR-QUEST-01, 02, 04, 05, 06, 09 · FR-BOARD-01, 02, 03, 04, 07 · FR-BACKLOG-01, 02, 03, 04 · FR-QUICK-01, 02 · FR-FILTER-01 · FR-TODAY-01, 02, 03 · all NFRs and QRs not marked otherwise |
+| **Should** | FR-AUTH-05 · FR-SAGA-04, 05 · FR-QUEST-03, 07, 08, 11, 12 · FR-BOARD-05, 06 · FR-QUICK-03 · FR-FILTER-02, 03 · FR-TODAY-04 · FR-MOBILE-01, 03 · FR-KEYS-01, 02 · NFR-PERF-04 · NFR-REL-05 · QR-TEST-06 · QR-DOC-03 |
+| **Could** | FR-AUTH-08 · FR-QUEST-10 · FR-BOARD-08, 09, 10 · FR-BACKLOG-05 · FR-TODAY-05, 06 · FR-MOBILE-02 |
+| **Won't (v1)** | FR-AUTH-07 (email password reset) · FR-MOBILE-04 (add to home screen) · Tasks with their own status or dates (planned for v2) · everything listed in Non-goals (§2) |
 
-**Sanity check:** the Musts alone give a usable, demo-able v1: sign up, create Sagas and Quests, run them across the board and backlog, capture fast, see Today, and use it on a phone. All of that is tested, deployed by CI, and backed up.
+**Sanity check:** the Musts alone give a usable, demo-able desktop v1: sign up, create Sagas and Quests, run them across the board and backlog, capture fast, and see Today. All of that is tested, deployed by CI, and backed up.
 
 ## 10. Open questions
 
@@ -655,3 +724,6 @@ All QRs are **Must** unless marked otherwise.
 | 2026-12-03 | No email password reset in v1; the Operator resets passwords via the runbook. | With 1–3 real members, an email provider isn't worth the cost and setup. | Requirement |
 | 2026-12-03 | Budget is as low as possible (≤ US$10/month plus a domain). | Only 1–3 real members. | Constraint |
 | 2026-12-03 | Tasks get their own status/dates in v2, not v1. | Keeps v1 scope tight. | Requirement |
+| 2026-12-04 | Visual direction approved on the design board: dark, clean, Nordic, inspired by fantasy-RPG menus, all assets original. | Matches the "clean, simple, dark, fun" brief while staying accessible. | Design |
+| 2026-12-04 | Added three "fun" extras as **Could**: Saga progress bar (FR-BOARD-08), "Quest complete" moment (FR-BOARD-09), Old Norse day name (FR-TODAY-06). | They came up during design. Recording them keeps scope controlled: they're built only after every Must and Should. | Requirement |
+| 2026-12-04 | **Desktop-first.** The phone Musts drop (FR-MOBILE-01/03 → Should, 02 → Could, 04 → Won't). Performance, layout, and E2E targets are now desktop. Added keyboard shortcuts (FR-KEYS-01/02), the detail side panel (FR-QUEST-12), and multi-select (FR-BOARD-10). | Norn will mostly be used at a desk. The phone stays *usable* because reviewers often open demo links on a phone. The effort saved goes where desktop users notice it. | Requirement |
