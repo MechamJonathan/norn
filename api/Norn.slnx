@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Norn.Api/Norn.Api.csproj" />
+  </Folder>
+</Solution>
