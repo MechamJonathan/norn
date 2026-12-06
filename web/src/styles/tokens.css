@@ -1,0 +1,33 @@
+/* Design tokens from the Norn design board (Foundations artboard). Design §9.6. */
+:root {
+  /* Surfaces */
+  --color-abyss: #0b0e12;   /* app background */
+  --color-slate: #12161b;   /* panels, columns, drawers */
+  --color-raised: #1a2027;  /* cards, inputs */
+  --color-line: #262d35;    /* subtle dividers */
+  --color-iron: #5d666f;    /* frames (3.1:1 on slate) */
+
+  /* Text */
+  --color-bone: #ece8e1;    /* primary text (14.9:1) */
+  --color-silver: #a3abb3;  /* secondary text (7.8:1) */
+  --color-dim: #858e97;     /* labels (≥4.5:1 on cards) */
+
+  /* Accent */
+  --color-frost: #8ec5e8;   /* focus, active tab, "Due today" (9.8:1) */
+
+  /* Priority & state: never used without a word or icon (NFR-A11Y-03) */
+  --color-urgent: #f08a6c;
+  --color-high: #e8b85c;
+  --color-medium: #b8c0c7;
+  --color-low: #8a949e;
+
+  /* Type */
+  --font-head: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", system-ui, sans-serif;
+  --font-rune: "Noto Sans Runic", serif;
+  --tracking-caps: 0.16em;
+
+  /* Shape */
+  --chamfer: 14px;
+  --chamfer-sm: 6px;
+}

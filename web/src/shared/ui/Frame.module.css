@@ -1,0 +1,40 @@
+/*
+ * The chamfered border from the design board: an outer layer in the border colour,
+ * clipped to a cut-corner shape, with an inner layer inset by 1px (design §9.6).
+ */
+.wrap {
+  position: relative;
+}
+
+.wrap.knots {
+  padding: 7px;
+}
+
+.outer {
+  --c: var(--chamfer);
+  background: var(--frame-color, var(--color-iron));
+  padding: 1px;
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+}
+
+.inner {
+  --ci: calc(var(--c) - 0.5px);
+  background: var(--frame-fill, var(--color-slate));
+  clip-path: polygon(var(--ci) 0, calc(100% - var(--ci)) 0, 100% var(--ci), 100% calc(100% - var(--ci)),
+    calc(100% - var(--ci)) 100%, var(--ci) 100%, 0 calc(100% - var(--ci)), 0 var(--ci));
+}
+
+.small .outer {
+  --c: var(--chamfer-sm);
+}
+
+.knot {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+}
+.knot.tl { left: 0; top: 0; }
+.knot.tr { right: 0; top: 0; }
+.knot.bl { left: 0; bottom: 0; }
+.knot.br { right: 0; bottom: 0; }

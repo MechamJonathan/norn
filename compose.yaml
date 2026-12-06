@@ -1,0 +1,25 @@
+# Local development stack (design §13.1).
+# Start:  docker compose up -d      Stop:  docker compose down
+#
+# The password below is a throwaway for a database that only exists on this laptop.
+# Real credentials never live in the repo (design §8.7).
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: norn
+      POSTGRES_USER: norn
+      POSTGRES_PASSWORD: norn_local_dev
+    ports:
+      # Host port 5433, because a separate PostgreSQL is already using 5432 on this Mac.
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U norn -d norn"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
