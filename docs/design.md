@@ -1005,7 +1005,8 @@ norn/
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), which makes the history readable and a changelog easy to generate. PRs are **squash-merged**, giving one commit per change on `main`.
 - **PR template:** what and why, the **requirement IDs** covered, how it was tested, screenshots for UI changes, and a checklist (tests added, docs updated, no secrets).
 - **C#:** `.editorconfig` + `dotnet format`, nullable reference types on, analyzers with **warnings as errors**, plus the banned-API rule for `DateTime.Now` (§10.3).
-- **TypeScript:** `strict` mode, ESLint (including `jsx-a11y` for accessibility and a rule banning `dangerouslySetInnerHTML` outside the Markdown component, §8.6), and Prettier.
+- **TypeScript:** `strict` mode and **oxlint** (the linter Vite's template now ships; much faster than ESLint, with the same `jsx-a11y` accessibility rules and `react/no-danger` banning `dangerouslySetInnerHTML`, §8.6).
+- **Tests:** .NET tests use the **Microsoft Testing Platform** runner (opted in through `global.json`), which .NET 10's `dotnet test` requires for xUnit v3.
 
 ## 15. Risks & open questions
 
@@ -1038,7 +1039,18 @@ An ADR (architecture decision record) is a one-page record of a single significa
 
 ## 17. Build plan
 
-The plan serves the project's two real goals: **a tool I use every day during my master's**, and **learning software design and architecture**. Four principles shape it:
+**Target: a complete, deployed tool by December 31, 2026.** Claude writes the code and opens a pull request for each chunk of work. I review, test, and merge, and handle anything involving accounts or money (the VPS, the domain).
+
+| Week | Dates | Milestones |
+|---|---|---|
+| 1 | Dec 5–11 | M0 + M1 |
+| 2 | Dec 12–18 | M2 (buy the VPS and domain around Dec 12) + M3 |
+| 3 | Dec 19–25 | M4: every Must done |
+| 4 | Dec 26–31 | Top Shoulds from M5, plus buffer |
+
+**Deferred to January (optional):** M6 (demo sandboxes, restore-drill automation, Lighthouse CI) and M7 (Coulds, ADRs, portfolio write-up). One manual restore test happens in M2.
+
+Four principles shape the order:
 
 1. **Usable early.** A basic personal board ships by M2. Everything after that improves a tool I already rely on.
 2. **Deploy early.** Shipping to the real server happens in M2, not at the end. Leaving deployment until the end is the classic way projects fail in their final week.
@@ -1056,7 +1068,7 @@ The plan serves the project's two real goals: **a tool I use every day during my
 | **M6 — Demo & operations hardening** | Demo mode + sandboxes + cleanup, monthly restore drill, monitoring and alerts, the runbook, Lighthouse CI | QR-DEMO-01–05 · NFR-REL-02–05 · NFR-PERF-01 | A restore drill passes. The demo works on desktop and phone |
 | **M7 — Coulds & portfolio polish** | Chosen Coulds (progress bar, completion moment, Norse weekday…), README with screenshots, API reference, ADRs, the write-up on conflict-safe ordering | Coulds · QR-DOC-01, 02 · requirements §11 | Every box in requirements §11 is ticked |
 
-**How each milestone is taught:** it's broken into small steps, each ending with something visibly working. Each step gives the exact commands and code, explains *why* as it goes, and finishes with a quick check that it works. New patterns are shown once in full, then reused, so each repetition gets more familiar.
+**How each milestone is delivered:** as one or more pull requests, each with a plain-language summary of what changed and how to try it, followed by a short review and an optional self-check quiz.
 
 ---
 
@@ -1068,3 +1080,4 @@ The plan serves the project's two real goals: **a tool I use every day during my
 | 2026-12-04 | Round 2 drafted: §6 API, §8 Security, §10 Time, §11 Demo sandboxes. Stale-version responses changed from 409 to 412 in §3 and §7 to match HTTP semantics. Member deletion cascades added to §5.2. |
 | 2026-12-04 | Round 3 drafted: §1, §2, §4, §9 Frontend, §12 Testing, §13 Deployment & operations, §14 Repository, §15 Risks, §16 ADRs, §17 Build plan. Deployment moved to M0 (walking skeleton). |
 | 2026-12-04 | §17 re-sequenced around the real goals (daily tool for my master's + learning architecture): a usable personal board by M2, deploy + backups in M2, "make it work, then make it right" with concurrency hardening in M3. Now M0–M7. |
+| 2026-12-06 | §17: December 31 target and delivery model (Claude builds via PRs; I review and merge). M6/M7 deferred to January. §14.2: oxlint instead of ESLint/Prettier; Microsoft Testing Platform for .NET tests. Local PostgreSQL uses host port 5433. |

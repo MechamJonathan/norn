@@ -11,3 +11,36 @@ A desktop-first kanban app for planning my work as **Sagas** and **Quests**, mov
 
 ## Tech stack
 React + TypeScript · ASP.NET Core (.NET 10) · PostgreSQL · Docker · Playwright · GitHub Actions
+
+## Run it locally
+
+**You need:** .NET 10 SDK, Node 24+, Docker Desktop (running).
+
+Use three terminal tabs, all starting in the repo folder.
+
+1. **Database** (PostgreSQL in Docker, on port 5433):
+   ```bash
+   docker compose up -d
+   ```
+2. **API** (http://localhost:5080):
+   ```bash
+   dotnet run --project api/src/Norn.Api
+   ```
+3. **Web app** (http://localhost:5173). The first time, run `npm install --prefix web`, then:
+   ```bash
+   npm run dev --prefix web
+   ```
+
+Open **http://localhost:5173**. The status panel should show **API: Healthy** and **Database: Healthy**.
+
+Stop everything with **Ctrl + C** in the API and web tabs, then `docker compose down`.
+
+## Run the tests
+
+```bash
+dotnet test --solution api/Norn.slnx   # API integration tests (starts a throwaway PostgreSQL container)
+npm test --prefix web                  # Web app tests
+npm run lint --prefix web              # Web app lint
+```
+
+CI runs all of these automatically on every pull request.
