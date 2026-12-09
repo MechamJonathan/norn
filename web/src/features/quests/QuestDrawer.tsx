@@ -1,0 +1,133 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import { type FormEvent, useState } from "react";
+import { ApiError } from "../../shared/api/client";
+import { type QuestPatch, useDeleteQuest, useQuest, useUpdateQuest } from "../../shared/api/queries";
+import { PRIORITIES, type Quest, type QuestPriority, STATUS_LABELS } from "../../shared/api/types";
+import { Button, GhostButton, TextField } from "../../shared/ui/controls";
+import controlStyles from "../../shared/ui/controls.module.css";
+import { useNotices } from "../../shared/ui/notices";
+import { Rune } from "../../shared/ui/Rune";
+import { RUNES } from "../../shared/ui/runes";
+import styles from "./QuestDrawer.module.css";
+
+/** View and edit one Quest in a drawer over the board (FR-QUEST-02, 04, 05, 09). */
+export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | null; sagaId: string; onClose: () => void }) {
+  const quest = useQuest(questId);
+
+  return (
+    <Dialog.Root open={questId !== null} onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={styles.overlay} />
+        <Dialog.Content className={styles.drawer} aria-describedby={undefined}>
+          {quest.data ? (
+            // Re-mount the form when a different Quest (or a newer version) loads.
+            <QuestForm key={`${quest.data.id}:${quest.data.updatedAt}`} quest={quest.data} sagaId={sagaId} onClose={onClose} />
+          ) : (
+            <div className={styles.loading}>
+              <Dialog.Title className={styles.srOnly}>Quest</Dialog.Title>
+              {quest.isError ? "This Quest couldn't be found." : "Loading…"}
+            </div>
+          )}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function QuestForm({ quest, sagaId, onClose }: { quest: Quest; sagaId: string; onClose: () => void }) {
+  const update = useUpdateQuest(sagaId);
+  const remove = useDeleteQuest(sagaId);
+  const { notify } = useNotices();
+  const [title, setTitle] = useState(quest.title);
+  const [description, setDescription] = useState(quest.description ?? "");
+  const [priority, setPriority] = useState<QuestPriority>(quest.priority);
+  const [dueDate, setDueDate] = useState(quest.dueDate ?? "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const apiError = update.error instanceof ApiError ? update.error : null;
+  const status = STATUS_LABELS[quest.status];
+  const dirty =
+    title !== quest.title || description !== (quest.description ?? "") || priority !== quest.priority || dueDate !== (quest.dueDate ?? "");
+
+  async function onSave(event: FormEvent) {
+    event.preventDefault();
+    const patch: QuestPatch = {};
+    if (title !== quest.title) patch.title = title;
+    if (description !== (quest.description ?? "")) patch.description = description || null;
+    if (priority !== quest.priority) patch.priority = priority;
+    if (dueDate !== (quest.dueDate ?? "")) patch.dueDate = dueDate || null;
+    try {
+      await update.mutateAsync({ id: quest.id, patch });
+      notify({ tone: "info", title: "Saved", body: `${quest.key} is up to date.` });
+    } catch {
+      // Field errors are shown in the form.
+    }
+  }
+
+  async function onDelete() {
+    await remove.mutateAsync(quest.id);
+    notify({ tone: "info", title: "Deleted", body: `${quest.key} is gone for good.` });
+    onClose();
+  }
+
+  return (
+    <form className={styles.form} onSubmit={onSave}>
+      <div className={styles.top}>
+        <span className={styles.key}>{quest.key}</span>
+        <span className={styles.status}>
+          {quest.status !== "backlog" && <Rune glyph={RUNES[quest.status]} color="var(--color-frost)" />}
+          {status.name} · {status.plain}
+        </span>
+        <Dialog.Close asChild>
+          <button type="button" className={styles.close} aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M2 2l12 12M14 2L2 14" />
+            </svg>
+          </button>
+        </Dialog.Close>
+      </div>
+
+      <Dialog.Title className={styles.srOnly}>{quest.key}: {quest.title}</Dialog.Title>
+
+      <TextField label="Title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} error={apiError?.fieldError("title")} />
+
+      <div className={styles.row}>
+        <div className={controlStyles.field}>
+          <label htmlFor="quest-priority" className={controlStyles.label}>Priority</label>
+          <select id="quest-priority" className={controlStyles.input} value={priority} onChange={(e) => setPriority(e.target.value as QuestPriority)}>
+            {PRIORITIES.map((p) => (
+              <option key={p} value={p}>{p[0]!.toUpperCase() + p.slice(1)}</option>
+            ))}
+          </select>
+        </div>
+        <TextField label="Due date" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} error={apiError?.fieldError("dueDate")} />
+      </div>
+
+      <div className={controlStyles.field}>
+        <label htmlFor="quest-description" className={controlStyles.label}>Description</label>
+        <textarea id="quest-description" className={controlStyles.input} value={description} maxLength={10000}
+          onChange={(e) => setDescription(e.target.value)} placeholder="Notes, links, anything that helps." />
+        {apiError?.fieldError("description") && <span className={controlStyles.error}>{apiError.fieldError("description")}</span>}
+      </div>
+
+      <div className={styles.actions}>
+        <Button type="submit" variant="primary" disabled={!dirty || update.isPending}>
+          {update.isPending ? "Saving…" : "Save"}
+        </Button>
+        <span className={styles.spacer} />
+        {confirmDelete ? (
+          <>
+            <GhostButton onClick={() => setConfirmDelete(false)}>Keep it</GhostButton>
+            <Button variant="danger" onClick={onDelete} disabled={remove.isPending}>Delete forever</Button>
+          </>
+        ) : (
+          <GhostButton className={styles.deleteButton} onClick={() => setConfirmDelete(true)}>Delete</GhostButton>
+        )}
+      </div>
+
+      <p className={styles.meta}>
+        Created {new Date(quest.createdAt).toLocaleDateString()} · Updated {new Date(quest.updatedAt).toLocaleString()}
+      </p>
+    </form>
+  );
+}
