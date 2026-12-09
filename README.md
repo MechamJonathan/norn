@@ -22,7 +22,7 @@ Use three terminal tabs, all starting in the repo folder.
    ```bash
    docker compose up -d
    ```
-2. **API** (http://localhost:5080):
+2. **API** (http://localhost:5080). In development it creates or updates the database tables automatically on startup:
    ```bash
    dotnet run --project api/src/Norn.Api
    ```
@@ -44,3 +44,12 @@ npm run lint --prefix web              # Web app lint
 ```
 
 CI runs all of these automatically on every pull request.
+
+## Database changes (migrations)
+
+The schema lives in code (`api/src/Norn.Api/Shared/Persistence`). After changing it, create a migration:
+
+```bash
+dotnet tool restore   # first time only: installs the pinned dotnet-ef tool
+ASPNETCORE_ENVIRONMENT=Development dotnet ef migrations add <Name> --project api/src/Norn.Api --output-dir Shared/Persistence/Migrations
+```
