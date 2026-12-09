@@ -285,6 +285,166 @@ namespace Norn.Api.Shared.Persistence.Migrations
                     b.ToTable("members", (string)null);
                 });
 
+            modelBuilder.Entity("Norn.Api.Modules.Quests.Quest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archived_at");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("priority");
+
+                    b.Property<string>("Rank")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("rank")
+                        .UseCollation("C");
+
+                    b.Property<Guid>("SagaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("saga_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_quests");
+
+                    b.HasIndex("MemberId", "DueDate")
+                        .HasDatabaseName("ix_quests_member_id_due_date")
+                        .HasFilter("archived_at IS NULL AND status <> 'Urd'");
+
+                    b.HasIndex("SagaId", "MemberId")
+                        .HasDatabaseName("ix_quests_saga_id_member_id");
+
+                    b.HasIndex("SagaId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_quests_saga_id_number");
+
+                    b.HasIndex("SagaId", "Status", "Rank")
+                        .IsUnique()
+                        .HasDatabaseName("ix_quests_saga_id_status_rank")
+                        .HasFilter("archived_at IS NULL");
+
+                    b.ToTable("quests", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_quests_completed", "(status = 'Urd') = (completed_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_quests_description", "description IS NULL OR char_length(description) <= 10000");
+
+                            t.HasCheckConstraint("ck_quests_title", "char_length(title) BETWEEN 1 AND 200");
+                        });
+                });
+
+            modelBuilder.Entity("Norn.Api.Modules.Sagas.Saga", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archived_at");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("color");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("key");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("NextQuestNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("next_quest_number");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sagas");
+
+                    b.HasAlternateKey("Id", "MemberId")
+                        .HasName("ak_sagas_id_member_id");
+
+                    b.HasIndex("MemberId", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sagas_member_id_key");
+
+                    b.ToTable("sagas", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sagas_key", "key ~ '^[A-Z]{2,5}$'");
+
+                            t.HasCheckConstraint("ck_sagas_name", "char_length(name) BETWEEN 1 AND 80");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -340,6 +500,27 @@ namespace Norn.Api.Shared.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_identity_user_tokens_members_user_id");
+                });
+
+            modelBuilder.Entity("Norn.Api.Modules.Quests.Quest", b =>
+                {
+                    b.HasOne("Norn.Api.Modules.Sagas.Saga", null)
+                        .WithMany()
+                        .HasForeignKey("SagaId", "MemberId")
+                        .HasPrincipalKey("Id", "MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_quests_sagas_saga_id_member_id");
+                });
+
+            modelBuilder.Entity("Norn.Api.Modules.Sagas.Saga", b =>
+                {
+                    b.HasOne("Norn.Api.Modules.Accounts.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sagas_members_member_id");
                 });
 #pragma warning restore 612, 618
         }

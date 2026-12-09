@@ -1,6 +1,11 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Norn.Api.Modules.Accounts;
+using Norn.Api.Modules.Board;
+using Norn.Api.Modules.Quests;
+using Norn.Api.Modules.Sagas;
 using Norn.Api.Shared.Health;
 using Norn.Api.Shared.Persistence;
 using Norn.Api.Shared.Security;
@@ -21,6 +26,11 @@ builder.Services.AddDbContext<NornDbContext>((services, options) => options
 // ── Platform services ───────────────────────────────────────────────────────
 builder.Services.AddSingleton(TimeProvider.System);   // never DateTime.Now in logic (design §10.3)
 builder.Services.AddProblemDetails();                 // RFC 9457 error bodies (design §6.3)
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentMember, HttpCurrentMember>();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    // Enums travel as lowercase strings: "verdandi", "high" (design §6.1).
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
 // ── Feature modules (design §3.1) ───────────────────────────────────────────
 builder.Services.AddNornAccounts(builder.Environment);
@@ -51,6 +61,9 @@ app.MapHealthChecks("/api/v1/health/ready", new HealthCheckOptions { Predicate =
 
 var api = app.MapGroup("/api/v1").AddEndpointFilter<AntiforgeryFilter>();
 api.MapAccounts();
+api.MapSagas();
+api.MapQuests();
+api.MapBoard();
 
 app.Run();
 
