@@ -1,0 +1,47 @@
+import { useEffect } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
+import { TopBar } from "../../app/TopBar";
+import { useBoard, useSagas } from "../../shared/api/queries";
+import { QuestDrawer } from "../quests/QuestDrawer";
+import { rememberSaga } from "../sagas/lastSaga";
+import { BoardView } from "./BoardView";
+import styles from "./board.module.css";
+
+/** /s/:sagaKey/board: one Saga's board. ?q=<questId> opens that Quest's drawer (bookmarkable, FR-QUEST-02). */
+export function BoardPage() {
+  const { sagaKey } = useParams();
+  const sagas = useSagas();
+  const saga = sagas.data?.find((s) => s.key === sagaKey);
+  const board = useBoard(saga?.id);
+  const [params, setParams] = useSearchParams();
+  const openQuestId = params.get("q");
+
+  useEffect(() => {
+    if (saga) rememberSaga(saga.key);
+  }, [saga]);
+
+  if (sagas.isPending) return <TopBar />;
+
+  if (!saga) {
+    return (
+      <>
+        <TopBar />
+        <p className={styles.message}>
+          There's no Saga with the key <strong>{sagaKey}</strong>. <Link to="/">Go to your Sagas</Link>
+        </p>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <TopBar currentSaga={saga} />
+      <main className={styles.main}>
+        <h1 className={styles.srOnly}>{saga.name} board</h1>
+        {board.isError && <p className={styles.message}>Couldn't load the board. Refresh to try again.</p>}
+        {board.data && <BoardView board={board.data} sagaId={saga.id} onOpen={(id) => setParams({ q: id })} />}
+      </main>
+      <QuestDrawer questId={openQuestId} sagaId={saga.id} onClose={() => setParams({})} />
+    </>
+  );
+}

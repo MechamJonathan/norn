@@ -1,0 +1,79 @@
+/* Buttons and form fields in the design-board style. */
+
+.button {
+  --c: var(--chamfer-sm);
+  border: 0;
+  padding: 1px;
+  min-height: 44px;
+  cursor: pointer;
+  background: var(--btn-edge, var(--color-iron));
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+  font: 600 15px/1 var(--font-head);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.button > span {
+  --ci: calc(var(--c) - 0.4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  background: var(--btn-fill, var(--color-slate));
+  color: var(--btn-text, var(--color-bone));
+  clip-path: polygon(var(--ci) 0, calc(100% - var(--ci)) 0, 100% var(--ci), 100% calc(100% - var(--ci)),
+    calc(100% - var(--ci)) 100%, var(--ci) 100%, 0 calc(100% - var(--ci)), 0 var(--ci));
+}
+
+.button:hover > span { background: var(--btn-hover, var(--color-raised)); }
+.button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+.primary { --btn-edge: var(--color-frost); --btn-fill: var(--color-frost); --btn-text: var(--color-abyss); --btn-hover: #a9d3ef; }
+.accent { --btn-edge: var(--color-frost); --btn-text: var(--color-frost); }
+.danger { --btn-edge: #6e3b2e; --btn-text: var(--color-urgent); }
+
+.ghost {
+  border: 0;
+  background: none;
+  min-height: 40px;
+  padding: 0 8px;
+  cursor: pointer;
+  color: var(--color-silver);
+  font: 600 14px/1 var(--font-head);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+.ghost:hover { color: var(--color-bone); }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font: 600 13px/1 var(--font-head);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-silver);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-iron);
+  background: #0f1317;
+  color: var(--color-bone);
+  font: 15px var(--font-body);
+}
+.input:focus { outline: 2px solid var(--color-frost); outline-offset: 0; border-color: var(--color-frost); }
+
+textarea.input { padding: 10px 14px; min-height: 120px; resize: vertical; line-height: 1.5; }
+select.input { appearance: none; }
+
+.hint { font-size: 13px; color: var(--color-dim); }
+.error { font-size: 13px; color: var(--color-urgent); }

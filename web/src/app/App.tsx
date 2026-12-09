@@ -1,0 +1,72 @@
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import { LoginPage } from "../features/auth/LoginPage";
+import { RegisterPage } from "../features/auth/RegisterPage";
+import { BoardPage } from "../features/board/BoardPage";
+import { HomePage } from "../features/sagas/HomePage";
+import { ApiError } from "../shared/api/client";
+import { keys, useMe } from "../shared/api/queries";
+import { NoticesProvider } from "../shared/ui/notices";
+
+/** Any 401 means the session ended: forget who we were, and the route guard sends us to /login. */
+function onUnauthorized(error: unknown) {
+  if (error instanceof ApiError && error.status === 401) queryClient.setQueryData(keys.me, null);
+}
+
+// oxlint-disable-next-line react/only-export-components
+export const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: onUnauthorized }),
+  mutationCache: new MutationCache({ onError: onUnauthorized }),
+  defaultOptions: {
+    queries: {
+      retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
+    },
+  },
+});
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <NoticesProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </NoticesProvider>
+    </QueryClientProvider>
+  );
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<PublicOnly />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/s/:sagaKey/board" element={<BoardPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+/** FR-AUTH-04: every page with data needs a session; afterwards, return to where you were. */
+function RequireAuth() {
+  const me = useMe();
+  const location = useLocation();
+  if (me.isPending) return null;
+  if (!me.data) {
+    const returnTo = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/login?returnTo=${returnTo}`} replace />;
+  }
+  return <Outlet />;
+}
+
+/** Signed-in members skip the login and register pages. */
+function PublicOnly() {
+  const me = useMe();
+  if (me.isPending) return null;
+  return me.data ? <Navigate to="/" replace /> : <Outlet />;
+}

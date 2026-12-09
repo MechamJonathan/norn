@@ -1,0 +1,53 @@
+// Shapes returned by the API (design §6.5). Hand-written for now; M3 generates them from OpenAPI (design §6.6).
+
+export type QuestStatus = "backlog" | "skuld" | "verdandi" | "urd";
+export type QuestPriority = "urgent" | "high" | "medium" | "low";
+export type BoardStatus = Exclude<QuestStatus, "backlog">;
+
+export type Me = {
+  id: string;
+  email: string;
+  displayName: string;
+  timeZone: string;
+  mustChangePassword: boolean;
+};
+
+export type Saga = { id: string; key: string; name: string; color: string };
+
+export type BoardCard = {
+  id: string;
+  key: string;
+  title: string;
+  status: QuestStatus;
+  priority: QuestPriority;
+  dueDate: string | null;
+};
+
+export type BoardColumn = { status: BoardStatus; quests: BoardCard[] };
+export type Board = { saga: Saga; columns: BoardColumn[] };
+
+export type Quest = {
+  id: string;
+  key: string;
+  sagaId: string;
+  number: number;
+  title: string;
+  description: string | null;
+  status: QuestStatus;
+  priority: QuestPriority;
+  dueDate: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const BOARD_STATUSES: BoardStatus[] = ["skuld", "verdandi", "urd"];
+
+export const STATUS_LABELS: Record<QuestStatus, { name: string; plain: string }> = {
+  backlog: { name: "Backlog", plain: "Not committed" },
+  skuld: { name: "Skuld", plain: "To do" },
+  verdandi: { name: "Verdandi", plain: "In progress" },
+  urd: { name: "Urd", plain: "Done" },
+};
+
+export const PRIORITIES: QuestPriority[] = ["urgent", "high", "medium", "low"];

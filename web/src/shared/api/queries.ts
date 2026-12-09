@@ -1,0 +1,137 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError, api } from "./client";
+import type { Board, BoardStatus, Me, Quest, QuestPriority, QuestStatus, Saga } from "./types";
+
+// Server state lives in TanStack Query's cache (design §9.2). These hooks are the only place
+// the UI talks to the API.
+
+export const keys = {
+  me: ["me"] as const,
+  sagas: ["sagas"] as const,
+  board: (sagaId: string) => ["board", sagaId] as const,
+  quest: (id: string) => ["quest", id] as const,
+};
+
+// ── Accounts ───────────────────────────────────────────────────────────────
+
+/** The signed-in member, or null when nobody is signed in. */
+export function useMe() {
+  return useQuery({
+    queryKey: keys.me,
+    queryFn: async () => {
+      try {
+        return await api<Me>("GET", "/auth/me");
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) return null;
+        throw error;
+      }
+    },
+    staleTime: Infinity,
+  });
+}
+
+export function useLogin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { email: string; password: string }) => api<Me>("POST", "/auth/login", input),
+    onSuccess: (me) => queryClient.setQueryData(keys.me, me),
+  });
+}
+
+export function useRegister() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { email: string; password: string; displayName: string; timeZone: string }) =>
+      api<Me>("POST", "/auth/register", input),
+    onSuccess: (me) => queryClient.setQueryData(keys.me, me),
+  });
+}
+
+export function useLogout() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>("POST", "/auth/logout"),
+    onSuccess: () => {
+      queryClient.clear();                     // forget everything cached for this member
+      queryClient.setQueryData(keys.me, null);
+    },
+  });
+}
+
+// ── Sagas ──────────────────────────────────────────────────────────────────
+
+export function useSagas() {
+  return useQuery({ queryKey: keys.sagas, queryFn: () => api<Saga[]>("GET", "/sagas") });
+}
+
+export function useCreateSaga() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { name: string; key: string }) => api<Saga>("POST", "/sagas", input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.sagas }),
+  });
+}
+
+// ── Board & Quests ─────────────────────────────────────────────────────────
+
+export function useBoard(sagaId: string | undefined) {
+  return useQuery({
+    queryKey: keys.board(sagaId ?? "none"),
+    queryFn: () => api<Board>("GET", `/sagas/${sagaId}/board`),
+    enabled: sagaId !== undefined,
+  });
+}
+
+export function useQuest(id: string | null) {
+  return useQuery({
+    queryKey: keys.quest(id ?? "none"),
+    queryFn: () => api<Quest>("GET", `/quests/${id}`),
+    enabled: id !== null,
+  });
+}
+
+export function useCreateQuest(sagaId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { title: string; status: BoardStatus }) => api<Quest>("POST", `/sagas/${sagaId}/quests`, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+  });
+}
+
+export type QuestPatch = Partial<{
+  title: string;
+  description: string | null;
+  priority: QuestPriority;
+  dueDate: string | null;
+}>;
+
+export function useUpdateQuest(sagaId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: QuestPatch }) => api<Quest>("PATCH", `/quests/${id}`, patch),
+    onSuccess: (quest) => {
+      queryClient.setQueryData(keys.quest(quest.id), quest);
+      return queryClient.invalidateQueries({ queryKey: keys.board(sagaId) });
+    },
+  });
+}
+
+export function useDeleteQuest(sagaId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>("DELETE", `/quests/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+  });
+}
+
+export type MoveInput = { id: string; toStatus: QuestStatus; aboveId: string | null; belowId: string | null };
+
+export function useMoveQuest(sagaId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: MoveInput) => api<Quest>("POST", `/quests/${id}/move`, body),
+    // Moves of the same card from this tab run one after another, so a tab never races itself (design §7.8).
+    scope: { id: `move:${sagaId}` },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+  });
+}
