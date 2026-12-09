@@ -1,0 +1,180 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Norn.Api.Modules.Board;
+using Norn.Api.Shared;
+using Norn.Api.Shared.Persistence;
+using Norn.Api.Shared.Security;
+
+namespace Norn.Api.Modules.Quests;
+
+public sealed record CreateQuestRequest(
+    string? Title, string? Description, QuestStatus? Status, QuestPriority? Priority, DateOnly? DueDate);
+
+public sealed record QuestDto(
+    Guid Id, string Key, Guid SagaId, int Number, string Title, string? Description,
+    QuestStatus Status, QuestPriority Priority, DateOnly? DueDate,
+    DateTimeOffset? CompletedAt, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
+{
+    public static QuestDto From(Quest q, string sagaKey) => new(
+        q.Id, $"{sagaKey}-{q.Number}", q.SagaId, q.Number, q.Title, q.Description,
+        q.Status, q.Priority, q.DueDate, q.CompletedAt, q.CreatedAt, q.UpdatedAt);
+}
+
+/// <summary>Create, read, edit, and delete Quests (FR-QUEST-01, 02, 04, 05, 09).</summary>
+public static class QuestsEndpoints
+{
+    public static RouteGroupBuilder MapQuests(this RouteGroupBuilder api)
+    {
+        api.MapPost("/sagas/{sagaId:guid}/quests", Create).WithTags("Quests").RequireAuthorization();
+
+        var quests = api.MapGroup("/quests").WithTags("Quests").RequireAuthorization();
+        quests.MapGet("/{id:guid}", Get);
+        quests.MapPatch("/{id:guid}", Update);
+        quests.MapDelete("/{id:guid}", Delete);
+
+        return api;
+    }
+
+    private static async Task<IResult> Create(
+        Guid sagaId, CreateQuestRequest request, NornDbContext db, ICurrentMember member, TimeProvider clock)
+    {
+        var saga = await db.Sagas.FirstOrDefaultAsync(s => s.Id == sagaId && s.ArchivedAt == null);
+        if (saga is null) return Problems.NotFound();
+
+        var title = request.Title?.Trim() ?? "";
+        var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description;
+        var validation = new Validation()
+            .Require(title.Length is >= 1 and <= QuestRules.MaxTitleLength, "title", $"Title must be 1–{QuestRules.MaxTitleLength} characters.")
+            .Require(description is null || description.Length <= QuestRules.MaxDescriptionLength, "description",
+                $"Description can be at most {QuestRules.MaxDescriptionLength:N0} characters.");
+        if (!validation.IsValid) return validation.Problem();
+
+        var status = request.Status ?? QuestStatus.Skuld;
+        var now = clock.GetUtcNow();
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        // Take the next number from the Saga's counter. The UPDATE locks the Saga row, so two
+        // concurrent creates can't get the same number, and a rollback gives the number back (design §5.4).
+        var number = (await db.Database
+            .SqlQuery<int>($"""
+                UPDATE sagas SET next_quest_number = next_quest_number + 1
+                WHERE id = {saga.Id} AND member_id = {member.Id}
+                RETURNING next_quest_number - 1 AS "Value"
+                """)
+            .ToListAsync()).Single();
+
+        // New Quests go to the top of their column (FR-QUEST-01).
+        var firstRank = await db.Quests
+            .Where(q => q.SagaId == saga.Id && q.Status == status && q.ArchivedAt == null)
+            .OrderBy(q => q.Rank)
+            .Select(q => q.Rank)
+            .FirstOrDefaultAsync();
+
+        var quest = new Quest
+        {
+            SagaId = saga.Id,
+            MemberId = member.Id,
+            Number = number,
+            Title = title,
+            Description = description,
+            Status = status,
+            Rank = Rank.Between(null, firstRank),
+            Priority = request.Priority ?? QuestPriority.Medium,   // FR-QUEST-04: default Medium
+            DueDate = request.DueDate,
+            CompletedAt = status == QuestStatus.Urd ? now : null,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        db.Quests.Add(quest);
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Created($"/api/v1/quests/{quest.Id}", QuestDto.From(quest, saga.Key));
+    }
+
+    private static async Task<IResult> Get(Guid id, NornDbContext db)
+    {
+        var found = await FindWithSagaKey(db, id);
+        return found is null ? Problems.NotFound() : Results.Ok(QuestDto.From(found.Value.Quest, found.Value.SagaKey));
+    }
+
+    /// <summary>
+    /// Partial update with JSON Merge Patch semantics (design §6.1): a field left out stays the same,
+    /// a field set to null is cleared. Status changes go through the move endpoint instead.
+    /// </summary>
+    private static async Task<IResult> Update(Guid id, JsonElement patch, NornDbContext db, TimeProvider clock)
+    {
+        var found = await FindWithSagaKey(db, id);
+        if (found is null) return Problems.NotFound();
+        var quest = found.Value.Quest;
+
+        if (patch.ValueKind != JsonValueKind.Object) return Validation.Single("body", "Expected a JSON object.");
+        var validation = new Validation();
+
+        if (patch.TryGetProperty("title", out var titleJson))
+        {
+            var title = titleJson.ValueKind == JsonValueKind.String ? titleJson.GetString()!.Trim() : "";
+            validation.Require(title.Length is >= 1 and <= QuestRules.MaxTitleLength, "title",
+                $"Title must be 1–{QuestRules.MaxTitleLength} characters.");
+            if (validation.IsValid) quest.Title = title;
+        }
+
+        if (patch.TryGetProperty("description", out var descriptionJson))
+        {
+            var description = descriptionJson.ValueKind == JsonValueKind.String ? descriptionJson.GetString() : null;
+            if (string.IsNullOrWhiteSpace(description)) description = null;
+            validation.Require(description is null || description.Length <= QuestRules.MaxDescriptionLength, "description",
+                $"Description can be at most {QuestRules.MaxDescriptionLength:N0} characters.");
+            if (validation.IsValid) quest.Description = description;
+        }
+
+        if (patch.TryGetProperty("priority", out var priorityJson))
+        {
+            var ok = priorityJson.ValueKind == JsonValueKind.String
+                     && Enum.TryParse<QuestPriority>(priorityJson.GetString(), ignoreCase: true, out var priority)
+                     && Enum.IsDefined(priority);
+            validation.Require(ok, "priority", "Priority must be urgent, high, medium, or low.");
+            if (ok) quest.Priority = Enum.Parse<QuestPriority>(priorityJson.GetString()!, ignoreCase: true);
+        }
+
+        if (patch.TryGetProperty("dueDate", out var dueJson))
+        {
+            if (dueJson.ValueKind == JsonValueKind.Null)
+            {
+                quest.DueDate = null;   // FR-QUEST-05: a due date can be cleared
+            }
+            else
+            {
+                var ok = dueJson.ValueKind == JsonValueKind.String && DateOnly.TryParseExact(dueJson.GetString(), "yyyy-MM-dd", out _);
+                validation.Require(ok, "dueDate", "Due date must look like 2026-12-31.");
+                if (ok) quest.DueDate = DateOnly.ParseExact(dueJson.GetString()!, "yyyy-MM-dd");
+            }
+        }
+
+        if (!validation.IsValid) return validation.Problem();
+
+        quest.UpdatedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync();
+        return Results.Ok(QuestDto.From(quest, found.Value.SagaKey));
+    }
+
+    private static async Task<IResult> Delete(Guid id, NornDbContext db)
+    {
+        var quest = await db.Quests.FirstOrDefaultAsync(q => q.Id == id);
+        if (quest is null) return Problems.NotFound();
+
+        db.Quests.Remove(quest);
+        await db.SaveChangesAsync();
+        return Results.NoContent();
+    }
+
+    internal static async Task<(Quest Quest, string SagaKey)?> FindWithSagaKey(NornDbContext db, Guid id)
+    {
+        var row = await db.Quests
+            .Where(q => q.Id == id)
+            .Join(db.Sagas, q => q.SagaId, s => s.Id, (q, s) => new { Quest = q, s.Key })
+            .FirstOrDefaultAsync();
+        return row is null ? null : (row.Quest, row.Key);
+    }
+}

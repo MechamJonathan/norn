@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Norn.Api.Modules.Accounts;
+using Norn.Api.Modules.Quests;
+using Norn.Api.Modules.Sagas;
+using Norn.Api.Shared.Security;
 
 namespace Norn.Api.Shared.Persistence;
 
@@ -9,9 +12,18 @@ namespace Norn.Api.Shared.Persistence;
 /// The single EF Core context for Norn's PostgreSQL database (design §5).
 /// Tables and columns use snake_case (configured where the context is registered).
 /// </summary>
-public sealed class NornDbContext(DbContextOptions<NornDbContext> options)
+public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurrentMember currentMember)
     : IdentityDbContext<Member, IdentityRole<Guid>, Guid>(options)
 {
+    public DbSet<Saga> Sagas => Set<Saga>();
+    public DbSet<Quest> Quests => Set<Quest>();
+
+    /// <summary>
+    /// Read by the global query filters below. EF evaluates it per query, so every query is
+    /// automatically limited to the signed-in member's rows (design §5.5, NFR-SEC-01).
+    /// </summary>
+    private Guid CurrentMemberId => currentMember.Id;
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -30,5 +42,51 @@ public sealed class NornDbContext(DbContextOptions<NornDbContext> options)
         builder.Entity<IdentityUserLogin<Guid>>().ToTable("identity_user_logins");
         builder.Entity<IdentityUserRole<Guid>>().ToTable("identity_user_roles");
         builder.Entity<IdentityUserToken<Guid>>().ToTable("identity_user_tokens");
+
+        builder.Entity<Saga>(saga =>
+        {
+            saga.ToTable("sagas", t =>
+            {
+                t.HasCheckConstraint("ck_sagas_key", "key ~ '^[A-Z]{2,5}$'");
+                t.HasCheckConstraint("ck_sagas_name", "char_length(name) BETWEEN 1 AND 80");
+            });
+            saga.Property(s => s.Key).HasMaxLength(5);
+            saga.Property(s => s.Name).HasMaxLength(SagaRules.MaxNameLength);
+            saga.Property(s => s.Color).HasMaxLength(16);
+            saga.HasIndex(s => new { s.MemberId, s.Key }).IsUnique();          // FR-SAGA-01
+            saga.HasAlternateKey(s => new { s.Id, s.MemberId });               // target of composite FKs (design §5.5)
+            saga.HasOne<Member>().WithMany().HasForeignKey(s => s.MemberId).OnDelete(DeleteBehavior.Cascade);
+            saga.HasQueryFilter(s => s.MemberId == CurrentMemberId);
+        });
+
+        builder.Entity<Quest>(quest =>
+        {
+            quest.ToTable("quests", t =>
+            {
+                t.HasCheckConstraint("ck_quests_title", "char_length(title) BETWEEN 1 AND 200");
+                t.HasCheckConstraint("ck_quests_description", "description IS NULL OR char_length(description) <= 10000");
+                // A completion date exists exactly when the Quest is done (FR-BOARD-02).
+                t.HasCheckConstraint("ck_quests_completed", "(status = 'Urd') = (completed_at IS NOT NULL)");
+            });
+            quest.Property(q => q.Title).HasMaxLength(QuestRules.MaxTitleLength);
+            quest.Property(q => q.Status).HasConversion<string>().HasMaxLength(16);
+            quest.Property(q => q.Priority).HasConversion<string>().HasMaxLength(16);
+            quest.Property(q => q.Rank).HasMaxLength(64).UseCollation("C");      // byte order (design §5.2)
+
+            quest.HasIndex(q => new { q.SagaId, q.Number }).IsUnique();       // Quest IDs never collide
+            quest.HasIndex(q => new { q.SagaId, q.Status, q.Rank })           // board order; no shared positions
+                .IsUnique()
+                .HasFilter("archived_at IS NULL");
+            quest.HasIndex(q => new { q.MemberId, q.DueDate })                // the Today view (M4)
+                .HasFilter("archived_at IS NULL AND status <> 'Urd'");
+
+            // The Quest's member must be its Saga's member: enforced by the database (design §5.5).
+            quest.HasOne<Saga>().WithMany()
+                .HasForeignKey(q => new { q.SagaId, q.MemberId })
+                .HasPrincipalKey(s => new { s.Id, s.MemberId })
+                .OnDelete(DeleteBehavior.Cascade);
+
+            quest.HasQueryFilter(q => q.MemberId == CurrentMemberId);
+        });
     }
 }
