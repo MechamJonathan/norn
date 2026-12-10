@@ -1,0 +1,116 @@
+.region {
+  position: fixed;
+  top: 92px;
+  left: 50%;
+  z-index: 45;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.banner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 24px 20px;
+  overflow: hidden;
+  background: rgba(18, 22, 27, 0.96);
+  border-top: 1px solid var(--color-iron);
+  border-bottom: 1px solid var(--color-iron);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  animation: banner 3.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* A faint frost sheen sweeps across once. */
+.banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(142, 197, 232, 0.12) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: sheen 1.1s 0.25s ease-out both;
+}
+
+.rune {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 64px/1 var(--font-rune);
+  color: var(--color-frost);
+  opacity: 0.18;
+  animation: rune 1.6s 0.1s ease-out both;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.line {
+  flex-grow: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-iron));
+  transform-origin: right;
+  animation: grow 0.7s 0.15s ease-out both;
+}
+.line:last-child {
+  background: linear-gradient(90deg, var(--color-iron), transparent);
+  transform-origin: left;
+}
+
+.title {
+  font: 600 14px/1 var(--font-head);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--color-frost);
+  text-shadow: 0 0 18px rgba(142, 197, 232, 0.45);
+}
+
+.quest {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-bone);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* NFR-A11Y-04: with reduced motion, the banner simply appears and disappears. */
+@media (prefers-reduced-motion: reduce) {
+  .banner,
+  .line,
+  .rune {
+    animation: none;
+  }
+  .banner::after {
+    display: none;
+  }
+}
+
+@keyframes banner {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.98); }
+  10% { opacity: 1; transform: translateY(0) scale(1); }
+  85% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+
+@keyframes grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes sheen {
+  to { transform: translateX(100%); }
+}
+
+@keyframes rune {
+  0% { opacity: 0; text-shadow: none; }
+  40% { opacity: 0.55; text-shadow: 0 0 24px rgba(142, 197, 232, 0.8); }
+  100% { opacity: 0.18; text-shadow: none; }
+}

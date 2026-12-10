@@ -14,13 +14,15 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { useMoveQuest } from "../../shared/api/queries";
 import { BOARD_STATUSES, type Board, type BoardCard, type BoardStatus, STATUS_LABELS } from "../../shared/api/types";
 import { useNotices } from "../../shared/ui/notices";
 import { Column } from "./Column";
 import { CardBody } from "./QuestCard";
+import { type Completion, QuestComplete } from "./QuestComplete";
+import { StatusBar } from "./StatusBar";
 import styles from "./board.module.css";
 
 type Columns = Record<BoardStatus, BoardCard[]>;
@@ -52,6 +54,8 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
   const origin = useRef<{ status: BoardStatus; index: number } | null>(null);
   const move = useMoveQuest(sagaId);
   const { notify } = useNotices();
+  const [completion, setCompletion] = useState<Completion | null>(null);
+  const clearCompletion = useCallback(() => setCompletion(null), []);
 
   // The keyboard handler runs outside React's render, so it reads the latest columns from a ref.
   const columnsRef = useRef(columns);
@@ -91,11 +95,17 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
     isStatus(id) ? id : BOARD_STATUSES.find((s) => columns[s].some((c) => c.id === id));
   const cardOf = (id: UniqueIdentifier) => BOARD_STATUSES.flatMap((s) => columns[s]).find((c) => c.id === id);
 
-  function commit(card: BoardCard, status: BoardStatus, items: BoardCard[]) {
+  function commit(card: BoardCard, status: BoardStatus, items: BoardCard[], fromStatus: BoardStatus) {
     const index = items.findIndex((c) => c.id === card.id);
     move.mutate(
       { id: card.id, toStatus: status, aboveId: items[index - 1]?.id ?? null, belowId: items[index + 1]?.id ?? null },
       {
+        // FR-BOARD-09: celebrate once the server confirms the Quest is done, however it got there.
+        onSuccess: () => {
+          if (status === "urd" && fromStatus !== "urd") {
+            setCompletion({ id: Date.now(), questKey: card.key, title: card.title });
+          }
+        },
         onError: (error) =>
           notify(
             error instanceof ApiError && error.status === 409
@@ -156,7 +166,7 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
 
     const newIndex = items.findIndex((c) => c.id === active.id);
     if (status === start.status && newIndex === start.index) return;   // dropped where it started
-    commit(items[newIndex]!, status, items);
+    commit(items[newIndex]!, status, items, start.status);
   }
 
   // "Move to…" menu (FR-BOARD-04).
@@ -170,7 +180,7 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
       next[status] = items;
       return next;
     });
-    commit(moved, status, items);
+    commit(moved, status, items, card.status as BoardStatus);
   }
 
   // What screen readers hear while dragging (FR-BOARD-04).
@@ -216,6 +226,8 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
           <Column key={status} status={status} cards={columns[status]} sagaId={sagaId} onOpen={onOpen} onMoveTo={moveTo} />
         ))}
       </div>
+      <StatusBar done={columns.urd.length} total={BOARD_STATUSES.reduce((sum, s) => sum + columns[s].length, 0)} />
+      <QuestComplete completion={completion} onDone={clearCompletion} />
       <DragOverlay>
         {activeCard ? (
           <div className={`${styles.card} ${styles.cardLifted}`}>

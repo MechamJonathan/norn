@@ -20,6 +20,10 @@ const board: Board = {
   ],
 };
 
+// A fresh response per call: a Response body can only be read once.
+const okResponse = async () =>
+  new Response(JSON.stringify({}), { status: 200, headers: { "content-type": "application/json" } });
+
 describe("BoardView", () => {
   it("shows the three Norn columns with their cards in order (FR-BOARD-01)", () => {
     renderWithApp(<BoardView board={board} sagaId="saga-1" onOpen={() => {}} />);
@@ -42,9 +46,7 @@ describe("BoardView", () => {
   });
 
   it("moves a card to the top of Urd from the Move to… menu (FR-BOARD-04)", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({}), { status: 200, headers: { "content-type": "application/json" } }),
-    );
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(okResponse);
     const user = userEvent.setup();
     renderWithApp(<BoardView board={board} sagaId="saga-1" onOpen={() => {}} />);
 
@@ -55,5 +57,35 @@ describe("BoardView", () => {
     expect(moveCall).toBeDefined();
     expect(JSON.parse(String(moveCall![1]!.body))).toEqual({ toStatus: "urd", aboveId: null, belowId: null });
     expect(within(screen.getByRole("region", { name: "Urd" })).getByText("Fix resume")).toBeInTheDocument();
+  });
+
+  it("celebrates a Quest reaching Urd and advances the Saga progress bar (FR-BOARD-08, 09)", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(okResponse);
+    const user = userEvent.setup();
+    renderWithApp(<BoardView board={board} sagaId="saga-1" onOpen={() => {}} />);
+
+    const progress = screen.getByRole("progressbar", { name: "Saga progress" });
+    expect(progress).toHaveAttribute("aria-valuetext", "0 of 2 Quests on the board done");
+
+    await user.click(screen.getByRole("button", { name: "Move JOB-2 to…" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Urd · top/ }));
+
+    // dnd-kit has its own screen-reader status region too, so find our banner by its text.
+    const banner = (await screen.findByText("Quest complete")).closest("output")!;
+    expect(banner).toHaveAttribute("aria-live", "polite");
+    expect(within(banner).getByText("JOB-2 · Email recruiter")).toBeInTheDocument();
+    expect(progress).toHaveAttribute("aria-valuetext", "1 of 2 Quests on the board done");
+  });
+
+  it("doesn't celebrate moves that aren't into Urd", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(okResponse);
+    const user = userEvent.setup();
+    renderWithApp(<BoardView board={board} sagaId="saga-1" onOpen={() => {}} />);
+
+    await user.click(screen.getByRole("button", { name: "Move JOB-1 to…" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Verdandi · top/ }));
+
+    expect(within(screen.getByRole("region", { name: "Verdandi" })).getByText("Fix resume")).toBeInTheDocument();
+    expect(screen.queryByText("Quest complete")).not.toBeInTheDocument();
   });
 });
