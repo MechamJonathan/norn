@@ -1,0 +1,84 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  margin-top: 20px;
+  padding: 14px 8px 4px;
+  border-top: 1px solid var(--color-line);
+}
+
+.day {
+  flex: 1 1 240px;
+  font-size: 13px;
+  color: var(--color-silver);
+}
+
+.norse {
+  font: 600 13px/1 var(--font-head);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-bone);
+}
+
+.progress {
+  flex: 1 1 380px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.label {
+  font: 600 13px/1 var(--font-head);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-silver);
+}
+
+.track {
+  display: flex;
+  align-items: center;
+  width: 240px;
+}
+
+.cap {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-silver);
+  transform: rotate(45deg);
+}
+
+.rail {
+  flex-grow: 1;
+  height: 8px;
+  margin: 0 3px;
+  border: 1px solid var(--color-iron);
+  display: flex;
+  overflow: hidden;
+}
+
+.fill {
+  background: linear-gradient(90deg, #6aa9d1, var(--color-frost));
+  transition: width 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.count {
+  font-size: 13px;
+  color: var(--color-bone);
+  font-variant-numeric: tabular-nums;
+}
+
+.spacer {
+  flex: 1 1 240px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
