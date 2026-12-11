@@ -29,6 +29,9 @@ public sealed class IsolationTests(NornApiFactory factory) : IClassFixture<NornA
             ("edit quest", () => bob.PatchAsync($"/api/v1/quests/{quest}", new { title = "Hacked" })),
             ("move quest", () => bob.PostAsync($"/api/v1/quests/{quest}/move", new { toStatus = "urd" })),
             ("delete quest", () => bob.DeleteAsync($"/api/v1/quests/{quest}")),
+            ("complete saga", () => bob.PostAsync($"/api/v1/sagas/{saga}/archive")),
+            ("restore saga", () => bob.PostAsync($"/api/v1/sagas/{saga}/restore")),
+            ("delete saga", () => bob.SendAsync(HttpMethod.Delete, $"/api/v1/sagas/{saga}", new { confirmName = "Alice's secrets" })),
         };
 
         foreach (var (what, call) in attempts)
@@ -39,7 +42,9 @@ public sealed class IsolationTests(NornApiFactory factory) : IClassFixture<NornA
 
         // Bob's own list is empty, and Alice's data is untouched.
         (await bob.JsonAsync(HttpMethod.Get, "/api/v1/sagas")).GetArrayLength().ShouldBe(0);
+        (await bob.JsonAsync(HttpMethod.Get, "/api/v1/sagas/overview")).GetArrayLength().ShouldBe(0);
         (await alice.JsonAsync(HttpMethod.Get, $"/api/v1/quests/{quest}")).GetProperty("title").GetString().ShouldBe("Private quest");
+        (await alice.JsonAsync(HttpMethod.Get, "/api/v1/sagas")).GetArrayLength().ShouldBe(1);   // still active, not completed by Bob
     }
 
     [Fact]

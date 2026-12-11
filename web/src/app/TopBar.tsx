@@ -10,7 +10,8 @@ import { rememberSaga } from "../features/sagas/lastSaga";
 import styles from "./TopBar.module.css";
 
 /** The framed top bar from the design board: logo, Saga switcher, tabs, account. */
-export function TopBar({ currentSaga }: { currentSaga?: Saga }) {
+/** `section` is the name shown in the centre, e.g. "Board" or "Sagas". */
+export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga; section?: string }) {
   const sagas = useSagas();
   const me = useMe();
   const logout = useLogout();
@@ -50,6 +51,7 @@ export function TopBar({ currentSaga }: { currentSaga?: Saga }) {
                   ))}
                   <Menu.Separator className={styles.separator} />
                   <Menu.Item className={styles.menuItem} onSelect={() => setNewSagaOpen(true)}>+ New Saga</Menu.Item>
+                  <Menu.Item className={styles.menuItem} onSelect={() => navigate("/sagas")}>Manage Sagas…</Menu.Item>
                 </Menu.Content>
               </Menu.Portal>
             </Menu.Root>
@@ -57,7 +59,7 @@ export function TopBar({ currentSaga }: { currentSaga?: Saga }) {
 
           <div className={styles.tabs}>
             <span className={styles.tabArrow} aria-hidden="true">◁</span>
-            <span className={styles.activeTab} aria-current="page">Board</span>
+            <span className={styles.activeTab} aria-current="page">{section}</span>
             <span className={styles.tabArrow} aria-hidden="true">▷</span>
           </div>
 

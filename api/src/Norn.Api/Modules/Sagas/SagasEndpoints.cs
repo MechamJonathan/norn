@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Norn.Api.Modules.Quests;
 using Norn.Api.Shared;
 using Norn.Api.Shared.Persistence;
 using Norn.Api.Shared.Security;
@@ -8,12 +9,19 @@ namespace Norn.Api.Modules.Sagas;
 
 public sealed record CreateSagaRequest(string? Name, string? Key, string? Color);
 public sealed record UpdateSagaRequest(string? Name, string? Color);
-public sealed record SagaDto(Guid Id, string Key, string Name, string Color)
+public sealed record DeleteSagaRequest(string? ConfirmName);
+
+/// <summary>A Saga. <c>CompletedAt</c> is set when it has been marked completed (archived, FR-SAGA-04).</summary>
+public sealed record SagaDto(Guid Id, string Key, string Name, string Color, DateTimeOffset? CompletedAt)
 {
-    public static SagaDto From(Saga s) => new(s.Id, s.Key, s.Name, s.Color);
+    public static SagaDto From(Saga s) => new(s.Id, s.Key, s.Name, s.Color, s.ArchivedAt);
 }
 
-/// <summary>Create, list, and edit Sagas (FR-SAGA-01–03).</summary>
+/// <summary>One row of the Manage Sagas page: the Saga plus how much of it is done.</summary>
+public sealed record SagaOverviewDto(
+    Guid Id, string Key, string Name, string Color, DateTimeOffset? CompletedAt, int QuestCount, int DoneCount);
+
+/// <summary>Create, list, edit, complete (archive), restore, and delete Sagas (FR-SAGA-01–05).</summary>
 public static partial class SagasEndpoints
 {
     [GeneratedRegex("^[A-Z]{2,5}$")] private static partial Regex KeyPattern();
@@ -26,6 +34,10 @@ public static partial class SagasEndpoints
         sagas.MapGet("", List);
         sagas.MapPost("", Create);
         sagas.MapPatch("/{id:guid}", Update);
+        sagas.MapGet("/overview", Overview);
+        sagas.MapPost("/{id:guid}/archive", Archive);
+        sagas.MapPost("/{id:guid}/restore", Restore);
+        sagas.MapDelete("/{id:guid}", Delete);
 
         return api;
     }
@@ -35,7 +47,7 @@ public static partial class SagasEndpoints
         Results.Ok(await db.Sagas
             .Where(s => s.ArchivedAt == null)
             .OrderBy(s => s.Name)
-            .Select(s => new SagaDto(s.Id, s.Key, s.Name, s.Color))
+            .Select(s => new SagaDto(s.Id, s.Key, s.Name, s.Color, s.ArchivedAt))
             .ToListAsync());
 
     private static async Task<IResult> Create(CreateSagaRequest request, NornDbContext db, ICurrentMember member, TimeProvider clock)
@@ -81,5 +93,77 @@ public static partial class SagasEndpoints
         await db.SaveChangesAsync();
 
         return Results.Ok(SagaDto.From(saga));
+    }
+
+    // The Manage Sagas page: every Saga, active first (alphabetical), then completed (newest first).
+    private static async Task<IResult> Overview(NornDbContext db)
+    {
+        var sagas = await db.Sagas.ToListAsync();
+        var counts = await db.Quests
+            .Where(q => q.ArchivedAt == null)
+            .GroupBy(q => q.SagaId)
+            .Select(g => new { SagaId = g.Key, Total = g.Count(), Done = g.Count(q => q.Status == QuestStatus.Urd) })
+            .ToDictionaryAsync(c => c.SagaId);
+
+        var rows = sagas
+            .OrderBy(s => s.ArchivedAt is not null)
+            .ThenBy(s => s.ArchivedAt is null ? s.Name : null)
+            .ThenByDescending(s => s.ArchivedAt)
+            .Select(s =>
+            {
+                var c = counts.GetValueOrDefault(s.Id);
+                return new SagaOverviewDto(s.Id, s.Key, s.Name, s.Color, s.ArchivedAt, c?.Total ?? 0, c?.Done ?? 0);
+            });
+
+        return Results.Ok(rows);
+    }
+
+    // FR-SAGA-04: "Mark as completed" in the UI. Hidden from the switcher, untouched otherwise.
+    private static async Task<IResult> Archive(Guid id, NornDbContext db, TimeProvider clock)
+    {
+        var saga = await db.Sagas.FirstOrDefaultAsync(s => s.Id == id);
+        if (saga is null) return Problems.NotFound();
+
+        if (saga.ArchivedAt is null)
+        {
+            var now = clock.GetUtcNow();
+            saga.ArchivedAt = now;
+            saga.UpdatedAt = now;
+            await db.SaveChangesAsync();
+        }
+        return Results.Ok(SagaDto.From(saga));
+    }
+
+    // FR-SAGA-04: bring a completed Saga back exactly as it was.
+    private static async Task<IResult> Restore(Guid id, NornDbContext db, TimeProvider clock)
+    {
+        var saga = await db.Sagas.FirstOrDefaultAsync(s => s.Id == id);
+        if (saga is null) return Problems.NotFound();
+
+        if (saga.ArchivedAt is not null)
+        {
+            saga.ArchivedAt = null;
+            saga.UpdatedAt = clock.GetUtcNow();
+            await db.SaveChangesAsync();
+        }
+        return Results.Ok(SagaDto.From(saga));
+    }
+
+    /// <summary>
+    /// FR-SAGA-05: permanent delete. The request must repeat the Saga's name, so a stray click or
+    /// script can't delete one by accident. The database cascades to its Quests.
+    /// </summary>
+    private static async Task<IResult> Delete(Guid id, [Microsoft.AspNetCore.Mvc.FromBody] DeleteSagaRequest request, NornDbContext db)
+    {
+        var saga = await db.Sagas.FirstOrDefaultAsync(s => s.Id == id);
+        if (saga is null) return Problems.NotFound();
+
+        var typed = request.ConfirmName?.Trim() ?? "";
+        if (!string.Equals(typed, saga.Name.Trim(), StringComparison.OrdinalIgnoreCase))
+            return Validation.Single("confirmName", $"Type the Saga's name, {saga.Name}, to confirm.");
+
+        db.Sagas.Remove(saga);
+        await db.SaveChangesAsync();
+        return Results.NoContent();
     }
 }

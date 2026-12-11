@@ -4,6 +4,7 @@ import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { BoardPage } from "../features/board/BoardPage";
 import { HomePage } from "../features/sagas/HomePage";
+import { ManageSagasPage } from "../features/sagas/ManageSagasPage";
 import { ApiError } from "../shared/api/client";
 import { keys, useMe } from "../shared/api/queries";
 import { NoticesProvider } from "../shared/ui/notices";
@@ -46,6 +47,7 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/s/:sagaKey/board" element={<BoardPage />} />
+        <Route path="/sagas" element={<ManageSagasPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

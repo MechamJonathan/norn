@@ -12,7 +12,10 @@ export type Me = {
   mustChangePassword: boolean;
 };
 
-export type Saga = { id: string; key: string; name: string; color: string };
+export type Saga = { id: string; key: string; name: string; color: string; completedAt?: string | null };
+
+/** A row on the Manage Sagas page: the Saga plus how much of it is done. */
+export type SagaOverview = Saga & { completedAt: string | null; questCount: number; doneCount: number };
 
 export type BoardCard = {
   id: string;
