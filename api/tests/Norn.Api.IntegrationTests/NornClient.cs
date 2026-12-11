@@ -74,9 +74,9 @@ public sealed class NornClient(HttpClient http)
     public async Task<(string Email, string Password)> RegisterNewMemberAsync(string displayName = "Test Member")
     {
         var email = $"member-{Guid.NewGuid():N}@example.com";
-        const string password = "correct horse battery staple";
+        const string password = "quiet lantern by the fjord";
         var response = await PostAsync("/api/v1/auth/register",
-            new { email, password, displayName, timeZone = "America/Denver" });
+            new { email, password, displayName, timeZone = "America/Denver", inviteCode = NornApiFactory.InviteCode });
         response.EnsureSuccessStatusCode();
         return (email, password);
     }

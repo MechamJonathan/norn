@@ -1,0 +1,13 @@
+# Secret scanning for CI (NFR-SEC-05). Uses gitleaks' built-in rules, plus an allowlist for
+# values that are deliberately public because they only work on a developer's own laptop.
+title = "Norn"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Local-development-only values: the throwaway local database password and the dev invite code"
+paths = [
+  '''api/src/Norn\.Api/appsettings\.Development\.json''',
+  '''compose\.yaml''',
+]

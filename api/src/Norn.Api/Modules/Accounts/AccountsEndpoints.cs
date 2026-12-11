@@ -2,10 +2,13 @@ using System.Net.Mail;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using Norn.Api.Shared.Security;
 
 namespace Norn.Api.Modules.Accounts;
 
-public sealed record RegisterRequest(string? Email, string? Password, string? DisplayName, string? TimeZone);
+public sealed record RegisterRequest(string? Email, string? Password, string? DisplayName, string? TimeZone, string? InviteCode);
+public sealed record RegistrationStatus(bool Open);
 public sealed record LoginRequest(string? Email, string? Password);
 public sealed record MeResponse(Guid Id, string Email, string DisplayName, string TimeZone, bool MustChangePassword)
 {
@@ -24,8 +27,9 @@ public static class AccountsEndpoints
         var auth = api.MapGroup("/auth").WithTags("Accounts");
 
         auth.MapGet("/csrf", IssueCsrfToken);
-        auth.MapPost("/register", Register);
-        auth.MapPost("/login", Login);
+        auth.MapGet("/registration", (IOptions<RegistrationOptions> options) => Results.Ok(new RegistrationStatus(options.Value.IsOpen)));
+        auth.MapPost("/register", Register).RequireRateLimiting(RateLimits.Register);
+        auth.MapPost("/login", Login).RequireRateLimiting(RateLimits.Login);
         auth.MapPost("/logout", Logout).RequireAuthorization();
         auth.MapGet("/me", Me).RequireAuthorization();
 
@@ -40,8 +44,19 @@ public static class AccountsEndpoints
 
     private static async Task<IResult> Register(
         RegisterRequest request, UserManager<Member> users, SignInManager<Member> signIn,
-        HttpContext http, IAntiforgery antiforgery, IWebHostEnvironment env, TimeProvider clock)
+        HttpContext http, IAntiforgery antiforgery, IWebHostEnvironment env, TimeProvider clock,
+        IOptions<RegistrationOptions> registration)
     {
+        // Sign-up is by invite only. Check the code before anything else, so strangers and bots
+        // learn nothing (not even whether an email is already registered).
+        if (!registration.Value.IsOpen)
+            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Sign-up is closed.");
+        if (!registration.Value.Accepts(request.InviteCode))
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["inviteCode"] = ["That invite code isn't valid."],
+            });
+
         var errors = new Dictionary<string, string[]>();
         var email = request.Email?.Trim() ?? "";
         var displayName = request.DisplayName?.Trim() ?? "";

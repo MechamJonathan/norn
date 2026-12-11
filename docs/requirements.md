@@ -94,7 +94,9 @@ Priorities are shown in brackets: **[Must]**, **[Should]**, **[Could]**. §9 col
 ### 5.1 Accounts & authentication (`AUTH`)
 
 #### FR-AUTH-01 — Register   [Must]
-As a visitor, I want to create an account with my email and a password, so that I have my own private space in Norn.
+As a visitor **with an invite code**, I want to create an account with my email and a password, so that I have my own private space in Norn.
+
+*Sign-up is invite-only (decision log 2026-12-11): the form asks for an invite code that the Operator configures on the server. With no code configured, sign-up is closed.*
 
 Acceptance criteria:
 - Given a valid email, a display name, and a password that meets NFR-SEC-02, when I register, then my account is created, I'm logged in, and I see an empty state that invites me to create my first Saga.
@@ -729,3 +731,4 @@ All QRs are **Must** unless marked otherwise.
 | 2026-12-04 | **Desktop-first.** The phone Musts drop (FR-MOBILE-01/03 → Should, 02 → Could, 04 → Won't). Performance, layout, and E2E targets are now desktop. Added keyboard shortcuts (FR-KEYS-01/02), the detail side panel (FR-QUEST-12), and multi-select (FR-BOARD-10). | Norn will mostly be used at a desk. The phone stays *usable* because reviewers often open demo links on a phone. The effort saved goes where desktop users notice it. | Requirement |
 | 2026-12-10 | Built the three "fun" Coulds early, before M2: Saga progress bar (FR-BOARD-08), "Quest complete" moment (FR-BOARD-09), Old Norse day name (FR-TODAY-06). Their on/off switch waits for the profile settings page (FR-AUTH-06, M4). | My choice: they make the board feel rewarding, and they were small (about an hour or two). | Priority |
 | 2026-12-11 | Built the Manage Sagas page (FR-SAGA-03–05). In the UI, archiving a Saga is called **"Mark as completed"** and archived Sagas are listed as **Completed**. Delete is allowed on any Saga, active or completed, behind the type-the-name confirmation. | "Completed" matches how I think about finished Sagas; the confirmation makes deleting deliberate without forcing an extra step. | Requirement |
+| 2026-12-11 | **Sign-up is invite-only.** The register form needs an invite code set on the server (`Registration__InviteCode`); with none set, sign-up is closed. Added before going online, together with per-IP rate limits, a common-password check, and persisted cookie-encryption keys. | Norn is for me and one or two others, so open sign-up is only a risk: it would let bots create accounts. | Requirement |

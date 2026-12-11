@@ -20,19 +20,34 @@ function readCookie(name: string): string | undefined {
   return match ? decodeURIComponent(match.slice(name.length + 1)) : undefined;
 }
 
-async function ensureCsrfToken(): Promise<string> {
-  if (!readCookie("XSRF-TOKEN")) await fetch("/api/v1/auth/csrf", { credentials: "same-origin" });
+async function ensureCsrfToken(forceRefresh = false): Promise<string> {
+  if (forceRefresh || !readCookie("XSRF-TOKEN")) await fetch("/api/v1/auth/csrf", { credentials: "same-origin" });
   return readCookie("XSRF-TOKEN") ?? "";
 }
+
+/** The API's answer when the CSRF token is missing or was issued with keys that have since changed. */
+const CSRF_REJECTED = "Missing or invalid CSRF token.";
 
 /**
  * Calls the API. Same origin, cookie session, and the CSRF header on every
  * state-changing request (design §8.3).
  */
 export async function api<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+  try {
+    return await send<T>(method, path, body, false);
+  } catch (error) {
+    // A stale CSRF token (e.g. after a deploy rotated the server's keys): fetch a fresh one and retry once.
+    if (method !== "GET" && error instanceof ApiError && error.status === 403 && error.message === CSRF_REJECTED) {
+      return send<T>(method, path, body, true);
+    }
+    throw error;
+  }
+}
+
+async function send<T>(method: string, path: string, body: unknown, refreshCsrf: boolean): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (method !== "GET") headers["X-XSRF-TOKEN"] = await ensureCsrfToken();
+  if (method !== "GET") headers["X-XSRF-TOKEN"] = await ensureCsrfToken(refreshCsrf);
 
   const response = await fetch(`/api/v1${path}`, {
     method,

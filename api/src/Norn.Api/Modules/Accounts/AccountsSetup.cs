@@ -23,7 +23,7 @@ public static class AccountsSetup
                 options.Password.RequireLowercase = false;
                 options.Password.RequireUppercase = false;
                 options.Password.RequireNonAlphanumeric = false;
-                options.Password.RequiredUniqueChars = 1;
+                options.Password.RequiredUniqueChars = 4;   // refuses "aaaaaaaaaaaa", "121212121212"
 
                 // FR-AUTH-05: 5 failures in a row locks the account for 15 minutes.
                 options.Lockout.MaxFailedAccessAttempts = 5;
@@ -31,7 +31,8 @@ public static class AccountsSetup
                 options.Lockout.AllowedForNewUsers = true;
             })
             .AddEntityFrameworkStores<NornDbContext>()
-            .AddSignInManager();
+            .AddSignInManager()
+            .AddPasswordValidator<CommonPasswordValidator>();   // NFR-SEC-02
 
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
 

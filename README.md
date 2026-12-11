@@ -31,7 +31,7 @@ Use three terminal tabs, all starting in the repo folder.
    npm run dev --prefix web
    ```
 
-Open **http://localhost:5173**. The status panel should show **API: Healthy** and **Database: Healthy**.
+Open **http://localhost:5173**. To create an account locally, use the development invite code **`local-dev-invite`** (set in `appsettings.Development.json`; production uses its own secret code).
 
 Stop everything with **Ctrl + C** in the API and web tabs, then `docker compose down`.
 

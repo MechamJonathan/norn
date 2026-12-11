@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Norn.Api.Modules.Accounts;
@@ -32,8 +33,18 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     // Enums travel as lowercase strings: "verdandi", "high" (design §6.1).
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
+// ── Security (design §8) ────────────────────────────────────────────────────
+// Keys that encrypt login cookies and CSRF tokens live in the database, not inside the
+// container, so a redeploy doesn't log everyone out.
+builder.Services.AddDataProtection()
+    .SetApplicationName("Norn")
+    .PersistKeysToDbContext<NornDbContext>();
+builder.Services.AddNornRateLimits(builder.Configuration);
+builder.Services.AddNornForwardedHeaders(builder.Configuration);
+
 // ── Feature modules (design §3.1) ───────────────────────────────────────────
 builder.Services.AddNornAccounts(builder.Environment);
+builder.Services.Configure<RegistrationOptions>(builder.Configuration.GetSection(RegistrationOptions.Section));
 
 // ── Health checks (design §6.5) ─────────────────────────────────────────────
 //  /live  : is the process up? Runs no checks, so it never touches the database.
@@ -43,10 +54,12 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();   // first, so everything after sees the real client IP (trusted proxies only)
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // Local development only: bring the database schema up to date on startup.
 // Production runs migrations as a separate deploy step instead (design §4, §13.4).
