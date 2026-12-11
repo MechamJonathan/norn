@@ -381,7 +381,8 @@ Every error uses **Problem Details** (RFC 9457), which ASP.NET Core produces nat
 | `POST` | `/sagas` | Create | FR-SAGA-01 |
 | `PATCH` | `/sagas/{id}` | Rename or recolor (the key can't change) | FR-SAGA-03 |
 | `POST` | `/sagas/{id}/archive` · `/restore` | Archive or restore | FR-SAGA-04 |
-| `DELETE` | `/sagas/{id}` | Delete; the body must contain `confirmName` matching the name | FR-SAGA-05 |
+| `DELETE` | `/sagas/{id}` | Delete; the body must contain `confirmName` matching the name (case and surrounding spaces ignored) | FR-SAGA-05 |
+| `GET` | `/sagas/overview` | Every Saga, active and completed, with Quest and done counts, for the Manage Sagas page | FR-SAGA-03–05 |
 | **Board & backlog** | | | |
 | `GET` | `/sagas/{id}/board` | The three columns in order, with card summaries and `dueState` (§10) | FR-BOARD-01 |
 | `GET` | `/sagas/{id}/backlog` | Backlog in order | FR-BACKLOG-01 |

@@ -36,6 +36,13 @@
   margin-top: 4px;
 }
 
+.warning {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #d6d2cb;
+}
+
 .onboarding {
   max-width: 640px;
   margin: 12vh auto 0;

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
-import type { Board, BoardStatus, Me, Quest, QuestPriority, QuestStatus, Saga } from "./types";
+import type { Board, BoardStatus, Me, Quest, QuestPriority, QuestStatus, Saga, SagaOverview } from "./types";
 
 // Server state lives in TanStack Query's cache (design §9.2). These hooks are the only place
 // the UI talks to the API.
@@ -8,6 +8,7 @@ import type { Board, BoardStatus, Me, Quest, QuestPriority, QuestStatus, Saga } 
 export const keys = {
   me: ["me"] as const,
   sagas: ["sagas"] as const,
+  sagaOverview: ["sagas", "overview"] as const,
   board: (sagaId: string) => ["board", sagaId] as const,
   quest: (id: string) => ["quest", id] as const,
 };
@@ -71,6 +72,34 @@ export function useCreateSaga() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.sagas }),
   });
 }
+
+// ── Managing Sagas (FR-SAGA-03–05) ────────────────────────────────────────
+
+export function useSagaOverview() {
+  return useQuery({ queryKey: keys.sagaOverview, queryFn: () => api<SagaOverview[]>("GET", "/sagas/overview") });
+}
+
+/** After any change to a Saga, refresh the switcher list, the overview, and that Saga's board. */
+function useSagaMutation<TInput extends { id: string }, TResult>(call: (input: TInput) => Promise<TResult>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: call,
+    onSuccess: (_result, input) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.sagas }),   // also covers keys.sagaOverview
+        queryClient.invalidateQueries({ queryKey: keys.board(input.id) }),
+      ]),
+  });
+}
+
+/** "Mark as completed" = archive (FR-SAGA-04). */
+export const useCompleteSaga = () => useSagaMutation(({ id }: { id: string }) => api<Saga>("POST", `/sagas/${id}/archive`));
+export const useRestoreSaga = () => useSagaMutation(({ id }: { id: string }) => api<Saga>("POST", `/sagas/${id}/restore`));
+export const useRenameSaga = () =>
+  useSagaMutation(({ id, name }: { id: string; name: string }) => api<Saga>("PATCH", `/sagas/${id}`, { name }));
+/** Permanent; the API requires the Saga's name as confirmation (FR-SAGA-05). */
+export const useDeleteSaga = () =>
+  useSagaMutation(({ id, confirmName }: { id: string; confirmName: string }) => api<void>("DELETE", `/sagas/${id}`, { confirmName }));
 
 // ── Board & Quests ─────────────────────────────────────────────────────────
 
