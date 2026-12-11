@@ -21,7 +21,7 @@ export function Column({ status, cards, sagaId, onOpen, onMoveTo }: Props) {
   const label = STATUS_LABELS[status];
 
   return (
-    <Frame color="#3a424b" className={styles.columnFrame}>
+    <Frame variant="ornate" className={styles.columnFrame}>
       <section className={styles.column} aria-labelledby={`col-${status}`}>
         <span className={styles.columnRune} aria-hidden="true">{RUNES[status]}</span>
         <header className={styles.columnHeader}>

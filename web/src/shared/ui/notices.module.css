@@ -15,15 +15,15 @@
   gap: 4px;
   padding: 14px 16px;
   background: var(--color-slate);
-  border: 1px solid var(--color-iron);
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--color-silver-line);
+  box-shadow: inset 0 0 0 3px var(--color-slate), inset 0 0 0 4px #3a424b, 0 16px 32px rgba(0, 0, 0, 0.45);
 }
 
 .warning { border-color: #6b5a33; }
 .warning .title { color: var(--color-high); }
 .error { border-color: #6e3b2e; }
 .error .title { color: var(--color-urgent); }
-.info .title { color: var(--color-frost); }
+.info .title { color: var(--color-white); text-shadow: var(--glow-strong); }
 
 .title {
   font: 600 14px/1.2 var(--font-head);

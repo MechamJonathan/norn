@@ -12,8 +12,15 @@
   --color-silver: #a3abb3;  /* secondary text (7.8:1) */
   --color-dim: #858e97;     /* labels (≥4.5:1 on cards) */
 
-  /* Accent */
-  --color-frost: #8ec5e8;   /* focus, active tab, "Due today" (9.8:1) */
+  --color-white: #f4f1ea;   /* brightest text: active tabs, highlighted menu items */
+
+  /* Highlight: silver-white, like a northern fantasy-RPG menu (decision log 2026-12-11) */
+  --color-silver-line: #8b949c;   /* ornate frame outer line */
+  --glow-soft: 0 0 10px rgba(236, 232, 225, 0.28);
+  --glow-strong: 0 0 14px rgba(244, 241, 234, 0.55), 0 0 2px rgba(244, 241, 234, 0.7);
+
+  /* Accent: frost is now reserved for keyboard focus and "Due today" (9.8:1) */
+  --color-frost: #8ec5e8;
 
   /* Priority & state: never used without a word or icon (NFR-A11Y-03) */
   --color-urgent: #f08a6c;

@@ -75,7 +75,7 @@ function QuestForm({ quest, sagaId, onClose }: { quest: Quest; sagaId: string; o
       <div className={styles.top}>
         <span className={styles.key}>{quest.key}</span>
         <span className={styles.status}>
-          {quest.status !== "backlog" && <Rune glyph={RUNES[quest.status]} color="var(--color-frost)" />}
+          {quest.status !== "backlog" && <Rune glyph={RUNES[quest.status]} color="var(--color-white)" />}
           {status.name} · {status.plain}
         </span>
         <Dialog.Close asChild>

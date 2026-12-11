@@ -25,7 +25,13 @@ body {
 }
 
 a {
-  color: var(--color-frost);
+  color: var(--color-bone);
+  text-decoration-color: var(--color-silver-line);
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: var(--color-white);
+  text-shadow: var(--glow-soft);
 }
 
 :focus-visible {

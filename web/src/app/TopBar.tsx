@@ -24,7 +24,7 @@ export function TopBar({ currentSaga }: { currentSaga?: Saga }) {
 
   return (
     <header className={styles.header}>
-      <Frame>
+      <Frame variant="ornate" knots={false}>
         <nav className={styles.bar} aria-label="Main">
           <div className={styles.left}>
             <Logo size={30} />
@@ -55,10 +55,15 @@ export function TopBar({ currentSaga }: { currentSaga?: Saga }) {
             </Menu.Root>
           </div>
 
+          {/* Category tabs, compass-style: the current one large and glowing between arrows. */}
           <div className={styles.tabs}>
-            <span className={styles.tabArrow} aria-hidden="true">◁</span>
-            <span className={styles.activeTab} aria-current="page">Board</span>
-            <span className={styles.tabArrow} aria-hidden="true">▷</span>
+            <button type="button" className={styles.tab} disabled title="Today — coming soon">Today</button>
+            <span className={styles.activeGroup}>
+              <TabArrow direction="left" />
+              <span className={styles.activeTab} aria-current="page">Board</span>
+              <TabArrow direction="right" />
+            </span>
+            <button type="button" className={styles.tab} disabled title="Backlog — coming soon">Backlog</button>
           </div>
 
           <div className={styles.right}>
@@ -81,6 +86,7 @@ export function TopBar({ currentSaga }: { currentSaga?: Saga }) {
           </div>
         </nav>
       </Frame>
+      <CompassStar />
       <NewSagaDialog
         open={newSagaOpen}
         onOpenChange={setNewSagaOpen}
@@ -96,6 +102,26 @@ export function TopBar({ currentSaga }: { currentSaga?: Saga }) {
 function initials(name?: string) {
   if (!name) return "·";
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+}
+
+/** Outlined triangle beside the active tab. */
+function TabArrow({ direction }: { direction: "left" | "right" }) {
+  return (
+    <svg className={styles.tabArrow} width="12" height="14" viewBox="0 0 12 14" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+      <path d={direction === "left" ? "M10 1.5L2.5 7 10 12.5Z" : "M2 1.5L9.5 7 2 12.5Z"} />
+    </svg>
+  );
+}
+
+/** Original four-point star that sits on the top bar's lower edge, under the active tab. */
+function CompassStar() {
+  return (
+    <svg className={styles.star} width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
+      <path d="M23 1 L26 20 L45 23 L26 26 L23 45 L20 26 L1 23 L20 20 Z" fill="var(--color-abyss)" stroke="var(--color-silver-line)" strokeWidth="1.1" />
+      <path d="M23 8 L24.6 21.4 L38 23 L24.6 24.6 L23 38 L21.4 24.6 L8 23 L21.4 21.4 Z" fill="var(--color-bone)" opacity="0.85" />
+      <circle cx="23" cy="23" r="2.4" fill="var(--color-abyss)" stroke="var(--color-white)" strokeWidth="1" />
+    </svg>
+  );
 }
 
 function Chevron() {

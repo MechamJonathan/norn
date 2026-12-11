@@ -602,7 +602,7 @@ All NFRs are **Must** unless marked otherwise.
 - **NFR-COMPAT-02:** layouts are designed for **1280 px to 2560 px** wide. At 1366 × 768 (a common laptop), all three board columns are visible with no sideways scrolling. From 360 px up, the layout stays usable (FR-MOBILE-01).
 
 ### Look & feel (`UX`)
-- **NFR-UX-01:** the visual identity is a dark slate background, off-white text, a frost-blue accent, and subtle rune details. It will be finalized on the design board, and it must still meet NFR-A11Y-03.
+- **NFR-UX-01:** the visual identity is a dark slate background, off-white text with a **silver-white glowing highlight**, ornate double-line frames, and subtle rune details, in the spirit of northern fantasy-RPG menus. **Frost blue is reserved for keyboard focus** and "Due today". All ornaments are original, and it must still meet NFR-A11Y-03.
 - **NFR-UX-02:** each column carries its Norse name and its plain meaning, so a first-time visitor understands the board without reading docs.
 
 ## 7. Quality & delivery requirements
@@ -728,3 +728,4 @@ All QRs are **Must** unless marked otherwise.
 | 2026-12-04 | Added three "fun" extras as **Could**: Saga progress bar (FR-BOARD-08), "Quest complete" moment (FR-BOARD-09), Old Norse day name (FR-TODAY-06). | They came up during design. Recording them keeps scope controlled: they're built only after every Must and Should. | Requirement |
 | 2026-12-04 | **Desktop-first.** The phone Musts drop (FR-MOBILE-01/03 → Should, 02 → Could, 04 → Won't). Performance, layout, and E2E targets are now desktop. Added keyboard shortcuts (FR-KEYS-01/02), the detail side panel (FR-QUEST-12), and multi-select (FR-BOARD-10). | Norn will mostly be used at a desk. The phone stays *usable* because reviewers often open demo links on a phone. The effort saved goes where desktop users notice it. | Requirement |
 | 2026-12-10 | Built the three "fun" Coulds early, before M2: Saga progress bar (FR-BOARD-08), "Quest complete" moment (FR-BOARD-09), Old Norse day name (FR-TODAY-06). Their on/off switch waits for the profile settings page (FR-AUTH-06, M4). | My choice: they make the board feel rewarding, and they were small (about an hour or two). | Priority |
+| 2026-12-11 | Leaned the visual design closer to Skyrim-style menus: silver-white glowing text, ornate double frames with knotwork corners, compass-style tabs, and a larger "Quest completed" moment. Frost blue is now only for keyboard focus. | I want the app to feel like the game menus I had in mind. Everything is original artwork and free fonts, with no game assets. | Design |

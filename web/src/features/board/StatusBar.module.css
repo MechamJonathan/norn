@@ -30,6 +30,7 @@
 }
 
 .label {
+  white-space: nowrap;
   font: 600 13px/1 var(--font-head);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
@@ -39,14 +40,15 @@
 .track {
   display: flex;
   align-items: center;
-  width: 240px;
+  flex: 0 1 240px;
+  min-width: 120px;
 }
 
 .cap {
   width: 8px;
   height: 8px;
   flex-shrink: 0;
-  border: 1px solid var(--color-silver);
+  border: 1px solid var(--color-silver-line);
   transform: rotate(45deg);
 }
 
@@ -60,11 +62,13 @@
 }
 
 .fill {
-  background: linear-gradient(90deg, #6aa9d1, var(--color-frost));
+  background: linear-gradient(90deg, #9aa2aa, var(--color-white));
+  box-shadow: 0 0 10px rgba(244, 241, 234, 0.45);
   transition: width 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .count {
+  white-space: nowrap;
   font-size: 13px;
   color: var(--color-bone);
   font-variant-numeric: tabular-nums;

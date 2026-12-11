@@ -1,6 +1,7 @@
 /*
  * The chamfered border from the design board: an outer layer in the border colour,
  * clipped to a cut-corner shape, with an inner layer inset by 1px (design §9.6).
+ * The ornate variant nests two more clipped layers for a double line.
  */
 .wrap {
   position: relative;
@@ -8,6 +9,10 @@
 
 .wrap.knots {
   padding: 7px;
+}
+
+.wrap.ornate.knots {
+  padding: 9px;
 }
 
 .outer {
@@ -29,12 +34,48 @@
   --c: var(--chamfer-sm);
 }
 
+/* ── Ornate: silver line · dark gap · faint inner line · fill ── */
+
+.ornate .outer {
+  background: var(--frame-color, var(--color-silver-line));
+}
+
+.gap {
+  --cg: calc(var(--c) - 0.5px);
+  padding: 3px;
+  background: var(--frame-fill, var(--color-slate));
+  clip-path: polygon(var(--cg) 0, calc(100% - var(--cg)) 0, 100% var(--cg), 100% calc(100% - var(--cg)),
+    calc(100% - var(--cg)) 100%, var(--cg) 100%, 0 calc(100% - var(--cg)), 0 var(--cg));
+}
+
+.innerLine {
+  --cl: calc(var(--c) - 1.7px);
+  padding: 1px;
+  background: #3a424b;
+  clip-path: polygon(var(--cl) 0, calc(100% - var(--cl)) 0, 100% var(--cl), 100% calc(100% - var(--cl)),
+    calc(100% - var(--cl)) 100%, var(--cl) 100%, 0 calc(100% - var(--cl)), 0 var(--cl));
+}
+
+.ornate .inner {
+  --ci: calc(var(--c) - 2.2px);
+}
+
+/* ── Corner ornaments ── */
+
 .knot {
   position: absolute;
   width: 18px;
   height: 18px;
 }
-.knot.tl { left: 0; top: 0; }
-.knot.tr { right: 0; top: 0; }
-.knot.bl { left: 0; bottom: 0; }
-.knot.br { right: 0; bottom: 0; }
+
+.knotwork {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 0 4px rgba(244, 241, 234, 0.18));
+}
+
+.knot.tl, .knotwork.tl { left: 0; top: 0; }
+.knot.tr, .knotwork.tr { right: 0; top: 0; }
+.knot.bl, .knotwork.bl { left: 0; bottom: 0; }
+.knot.br, .knotwork.br { right: 0; bottom: 0; }

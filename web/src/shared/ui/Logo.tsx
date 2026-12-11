@@ -5,7 +5,7 @@ export function Logo({ size = 32 }: { size?: number }) {
       <path d="M22 2 L42 22 L22 42 L2 22 Z" stroke="var(--color-iron)" />
       <path d="M15 10 C15 20 29 24 29 34" stroke="var(--color-bone)" />
       <path d="M29 10 C29 20 15 24 15 34" stroke="var(--color-bone)" />
-      <path d="M22 8 V36" stroke="var(--color-frost)" />
+      <path d="M22 8 V36" stroke="var(--color-white)" />
     </svg>
   );
 }

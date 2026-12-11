@@ -18,7 +18,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <h1 className={styles.wordmark}>Norn</h1>
         <p className={styles.tagline}>What has been, what is, what shall be.</p>
       </div>
-      <Frame knots className={styles.panel}>
+      <Frame variant="ornate" className={styles.panel}>
         {children}
       </Frame>
     </div>

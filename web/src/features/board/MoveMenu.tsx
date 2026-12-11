@@ -36,7 +36,7 @@ export function MoveMenu({
             <div key={status}>
               {(["top", "bottom"] as const).map((position) => (
                 <Menu.Item key={position} className={menuStyles.menuItem} onSelect={() => onMoveTo(card, status, position)}>
-                  <Rune glyph={RUNES[status]} color={status === "verdandi" ? "var(--color-frost)" : "var(--color-silver)"} />
+                  <Rune glyph={RUNES[status]} color={status === "verdandi" ? "var(--color-white)" : "var(--color-silver)"} />
                   {STATUS_LABELS[status].name} · {position}
                 </Menu.Item>
               ))}

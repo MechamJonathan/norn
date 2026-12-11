@@ -14,7 +14,8 @@
   width: min(600px, 100vw);
   overflow-y: auto;
   background: var(--color-slate);
-  border-left: 1px solid var(--color-iron);
+  border-left: 1px solid var(--color-silver-line);
+  box-shadow: inset 4px 0 0 var(--color-slate), inset 5px 0 0 #3a424b;
   clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 calc(100% - 18px), 0 18px);
 }
 
@@ -30,7 +31,8 @@
 .key {
   font: 600 13px/1 var(--font-head);
   letter-spacing: 0.16em;
-  color: var(--color-silver);
+  color: var(--color-white);
+  text-shadow: var(--glow-soft);
 }
 
 .status {

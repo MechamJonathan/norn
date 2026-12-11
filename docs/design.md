@@ -694,7 +694,7 @@ Field edits in the Quest panel use the same snapshot/rollback pattern, with the 
 
 ### 9.6 Styling and accessibility
 
-- `styles/tokens.css` defines the design-board tokens as CSS custom properties: `--color-abyss`, `--color-slate`, `--color-frost`, the priority colors, the type scale, and spacing.
+- `styles/tokens.css` defines the design-board tokens as CSS custom properties: `--color-abyss`, `--color-slate`, `--color-white` and `--color-silver-line` (the main highlight), the glow shadows `--glow-soft` and `--glow-strong`, `--color-frost` (keyboard focus only), the priority colors, the type scale, and spacing. `<Frame variant="ornate">` draws the double-line frame with knotwork corners.
 - A **`<Frame>` component** implements the chamfered border: an outer element with the border color and `clip-path`, and an inner element inset by 1 px. It optionally adds the corner knots. Cards, columns, dialogs, and the top bar all use it, so the look is defined once.
 - `<Rune>` renders runes with `aria-hidden="true"`. They're decoration, never information.
 - **Fonts** (Barlow, Barlow Condensed, and a subset of Noto Sans Runic) are self-hosted as `woff2` (§8.6).

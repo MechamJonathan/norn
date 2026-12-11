@@ -51,7 +51,7 @@ export function NewSagaDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content className={styles.dialog} aria-describedby={undefined}>
-          <Frame knots>
+          <Frame variant="ornate">
             <form className={styles.form} onSubmit={onSubmit} noValidate>
               <Dialog.Title className={styles.title}>New Saga</Dialog.Title>
               <TextField label="Name" placeholder="Job search" value={name}

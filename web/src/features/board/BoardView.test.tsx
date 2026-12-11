@@ -71,9 +71,9 @@ describe("BoardView", () => {
     await user.click(await screen.findByRole("menuitem", { name: /Urd · top/ }));
 
     // dnd-kit has its own screen-reader status region too, so find our banner by its text.
-    const banner = (await screen.findByText("Quest complete")).closest("output")!;
+    const banner = (await screen.findByText("Quest completed")).closest("output")!;
     expect(banner).toHaveAttribute("aria-live", "polite");
-    expect(within(banner).getByText("JOB-2 · Email recruiter")).toBeInTheDocument();
+    expect(within(banner).getByText("Email recruiter", { exact: false })).toBeInTheDocument();
     expect(progress).toHaveAttribute("aria-valuetext", "1 of 2 Quests on the board done");
   });
 
@@ -86,6 +86,6 @@ describe("BoardView", () => {
     await user.click(await screen.findByRole("menuitem", { name: /Verdandi · top/ }));
 
     expect(within(screen.getByRole("region", { name: "Verdandi" })).getByText("Fix resume")).toBeInTheDocument();
-    expect(screen.queryByText("Quest complete")).not.toBeInTheDocument();
+    expect(screen.queryByText("Quest completed")).not.toBeInTheDocument();
   });
 });

@@ -41,6 +41,8 @@
 
 .columnName {
   margin: 0;
+  color: var(--color-white);
+  text-shadow: var(--glow-soft);
   font: 600 22px/1 var(--font-head);
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -82,15 +84,17 @@
     calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
 }
 .card:focus-visible { outline: none; background: var(--color-frost); }
+.card:hover { background: var(--color-silver-line); }
 .card:hover .cardInner { background: #1f262e; }
 
 .cardPlaceholder { opacity: 0.35; }
 
 .cardLifted {
-  background: var(--color-frost);
+  background: var(--color-white);
   cursor: grabbing;
   transform: rotate(1.2deg);
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55);
+  filter: drop-shadow(0 0 8px rgba(244, 241, 234, 0.3));
 }
 
 .cardInner {

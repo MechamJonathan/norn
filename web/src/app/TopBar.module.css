@@ -1,5 +1,6 @@
 .header {
-  padding: 20px 32px 0;
+  position: relative;
+  padding: 20px 32px 12px;
 }
 
 .bar {
@@ -26,30 +27,67 @@
   font: 500 15px var(--font-body);
   cursor: pointer;
 }
+.sagaButton:hover { color: var(--color-white); text-shadow: var(--glow-soft); }
 
 .key {
   font: 600 13px/1 var(--font-head);
   letter-spacing: 0.14em;
-  color: var(--color-frost);
-  border: 1px solid #3a424b;
+  color: var(--color-white);
+  text-shadow: var(--glow-soft);
+  border: 1px solid var(--color-silver-line);
   padding: 3px 6px;
 }
 
+/* ── Compass-style category tabs ── */
+
 .tabs {
-  flex: 1 1 300px;
+  flex: 1 1 360px;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 34px;
+}
+
+.tab {
+  border: 0;
+  background: none;
+  padding: 10px 2px;
+  font: 600 17px/1 var(--font-head);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+  text-shadow: var(--glow-soft);
+}
+.tab:disabled { cursor: default; }
+
+.activeGroup {
+  display: inline-flex;
+  align-items: center;
   gap: 14px;
 }
 
 .activeTab {
-  font: 600 20px/1 var(--font-head);
-  letter-spacing: 0.2em;
+  font: 600 22px/1 var(--font-head);
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
   text-transform: uppercase;
+  color: var(--color-white);
+  text-shadow: var(--glow-strong);
 }
 
-.tabArrow { color: var(--color-silver); font-size: 13px; }
+.tabArrow { color: var(--color-silver); flex-shrink: 0; }
+
+/* The four-point star sits across the bar's lower edge, centred under the active tab. */
+.star {
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 6px rgba(244, 241, 234, 0.25));
+  pointer-events: none;
+}
+
+/* ── Account ── */
 
 .account {
   width: 44px;
@@ -62,6 +100,7 @@
   cursor: pointer;
   color: var(--color-bone);
 }
+.account:hover .initials { border-color: var(--color-white); box-shadow: 0 0 10px rgba(244, 241, 234, 0.3); }
 
 .initials {
   width: 32px;
@@ -69,7 +108,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--color-iron);
+  border: 1px solid var(--color-silver-line);
   transform: rotate(45deg);
 }
 .initials > span {
@@ -78,35 +117,63 @@
   letter-spacing: 0.06em;
 }
 
+/* ── Menus (Saga switcher, account, and "Move to…", which reuses these) ── */
+
 .menu {
   z-index: 30;
-  min-width: 240px;
-  padding: 8px 0;
-  background: var(--color-slate);
-  border: 1px solid #8b949c;
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.5);
+  min-width: 250px;
+  padding: 10px 0;
+  background: rgba(18, 22, 27, 0.97);
+  border: 1px solid var(--color-silver-line);
+  /* A dark gap and a faint second line, like the ornate frames. */
+  box-shadow: inset 0 0 0 3px var(--color-slate), inset 0 0 0 4px #3a424b, 0 18px 36px rgba(0, 0, 0, 0.55);
 }
 
 .menuLabel {
-  padding: 4px 16px 8px;
+  padding: 4px 18px 8px;
   font: 600 12px/1 var(--font-head);
-  letter-spacing: 0.18em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--color-dim);
 }
 
+/* The selected entry brightens, glows, and gets a diamond marker, like an RPG menu. */
 .menuItem {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 40px;
-  padding: 0 16px;
+  padding: 0 18px 0 30px;
   font-size: 15px;
-  color: var(--color-bone);
+  color: var(--color-silver);
   cursor: pointer;
   outline: none;
+  transition: color 120ms ease, text-shadow 120ms ease;
 }
-.menuItem[data-highlighted] { background: var(--color-raised); }
+.menuItem::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--color-white);
+  background: var(--color-white);
+  transform: translate(-6px, -50%) rotate(45deg);
+  opacity: 0;
+  transition: opacity 120ms ease, transform 160ms ease;
+}
+.menuItem[data-highlighted] {
+  color: var(--color-white);
+  text-shadow: var(--glow-strong);
+  background: linear-gradient(90deg, rgba(244, 241, 234, 0.07), transparent 80%);
+}
+.menuItem[data-highlighted]::before {
+  opacity: 1;
+  transform: translate(0, -50%) rotate(45deg);
+  box-shadow: 0 0 8px rgba(244, 241, 234, 0.7);
+}
 .menuItem[data-disabled] { color: var(--color-dim); cursor: default; }
 
-.separator { height: 1px; margin: 6px 0; background: var(--color-line); }
+.separator { height: 1px; margin: 6px 14px; background: var(--color-line); }

@@ -31,8 +31,10 @@
 .button:hover > span { background: var(--btn-hover, var(--color-raised)); }
 .button:disabled { cursor: not-allowed; opacity: 0.55; }
 
-.primary { --btn-edge: var(--color-frost); --btn-fill: var(--color-frost); --btn-text: var(--color-abyss); --btn-hover: #a9d3ef; }
-.accent { --btn-edge: var(--color-frost); --btn-text: var(--color-frost); }
+.primary { --btn-edge: var(--color-white); --btn-fill: var(--color-slate); --btn-text: var(--color-white); --btn-hover: #1f262e; }
+.primary > span, .accent > span { text-shadow: var(--glow-strong); }
+.primary:hover { filter: drop-shadow(0 0 6px rgba(244, 241, 234, 0.35)); }
+.accent { --btn-edge: var(--color-silver-line); --btn-text: var(--color-white); }
 .danger { --btn-edge: #6e3b2e; --btn-text: var(--color-urgent); }
 
 .ghost {
@@ -46,7 +48,7 @@
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
 }
-.ghost:hover { color: var(--color-bone); }
+.ghost:hover { color: var(--color-white); text-shadow: var(--glow-strong); }
 
 .field {
   display: flex;
@@ -55,6 +57,7 @@
 }
 
 .label {
+  text-shadow: var(--glow-soft);
   font: 600 13px/1 var(--font-head);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
