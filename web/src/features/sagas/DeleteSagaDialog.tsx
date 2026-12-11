@@ -53,7 +53,7 @@ function DeleteForm({ saga, onDeleted }: { saga: SagaOverview; onClose: () => vo
   const quests = saga.questCount === 1 ? "1 Quest" : `${saga.questCount} Quests`;
 
   return (
-    <Frame color="#6e3b2e" knots>
+    <Frame color="var(--color-danger-edge)" knots>
       <form className={styles.form} onSubmit={onSubmit} noValidate>
         <Dialog.Title className={styles.title}>Delete “{saga.name}”?</Dialog.Title>
         <p id="delete-saga-warning" className={styles.warning}>

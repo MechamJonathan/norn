@@ -23,7 +23,7 @@ export function NoticesProvider({ children }: { children: ReactNode }) {
       {children}
       <div className={styles.stack} aria-live="polite">
         {notices.map((n) => (
-          <div key={n.id} className={`${styles.notice} ${styles[n.tone]}`} role={n.tone === "info" ? "status" : "alert"}>
+          <div key={n.id} data-surface="paper" className={`${styles.notice} ${styles[n.tone]}`} role={n.tone === "info" ? "status" : "alert"}>
             <strong className={styles.title}>{n.title}</strong>
             {n.body && <span className={styles.body}>{n.body}</span>}
           </div>

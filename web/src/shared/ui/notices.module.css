@@ -19,19 +19,19 @@
   box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
 }
 
-.warning { border-color: #6b5a33; }
+.warning { border-color: var(--color-warning-edge); }
 .warning .title { color: var(--color-high); }
-.error { border-color: #6e3b2e; }
+.error { border-color: var(--color-danger-edge); }
 .error .title { color: var(--color-urgent); }
 .info .title { color: var(--color-frost); }
 
 .title {
-  font: 600 14px/1.2 var(--font-head);
+  font: 600 calc(14px * var(--head-scale))/1.2 var(--font-head);
   letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  text-transform: var(--caps-transform);
 }
 
 .body {
   font-size: 14px;
-  color: #d6d2cb;
+  color: var(--color-soft);
 }

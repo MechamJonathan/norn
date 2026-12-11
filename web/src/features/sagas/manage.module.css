@@ -16,9 +16,9 @@
 .title {
   margin: 0;
   flex-grow: 1;
-  font: 600 36px/1 var(--font-head);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font: 600 calc(36px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.2em * var(--tracking-scale));
+  text-transform: var(--caps-transform);
 }
 
 .section { display: flex; flex-direction: column; gap: 12px; }
@@ -27,9 +27,9 @@
 
 .sectionTitle {
   margin: 0;
-  font: 600 16px/1 var(--font-head);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font: 600 calc(16px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.22em * var(--tracking-scale));
+  text-transform: var(--caps-transform);
   color: var(--color-silver);
 }
 
@@ -53,10 +53,10 @@
 
 .key {
   justify-self: start;
-  font: 600 13px/1 var(--font-head);
-  letter-spacing: 0.14em;
+  font: 600 calc(13px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.14em * var(--tracking-scale));
   color: var(--color-frost);
-  border: 1px solid #3a424b;
+  border: 1px solid var(--color-dashed);
   padding: 3px 6px;
 }
 .rowCompleted .key { color: var(--color-silver); }
@@ -90,7 +90,7 @@
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: wrap; }
 
 .delete { color: var(--color-urgent); }
-.delete:hover { color: #f6a68e; }
+.delete:hover { color: var(--color-urgent-hover); }
 
 .srOnly {
   position: absolute;

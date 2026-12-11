@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { WaxSeal } from "../../shared/ui/Candlelit";
 import { Frame } from "../../shared/ui/Frame";
 import { Logo } from "../../shared/ui/Logo";
 import { RUNES } from "../../shared/ui/runes";
@@ -18,9 +19,12 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <h1 className={styles.wordmark}>Norn</h1>
         <p className={styles.tagline}>What has been, what is, what shall be.</p>
       </div>
-      <Frame knots className={styles.panel}>
-        {children}
-      </Frame>
+      <div className={styles.panelWrap}>
+        <Frame knots className={styles.panel}>
+          {children}
+        </Frame>
+        <WaxSeal size={64} className={styles.seal} />
+      </div>
     </div>
   );
 }

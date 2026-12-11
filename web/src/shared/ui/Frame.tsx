@@ -28,25 +28,32 @@ export function Frame({ children, size = "large", knots = false, color, fill, cl
   return (
     <div className={wrapClass} style={vars}>
       <div className={styles.outer}>
-        <div className={styles.inner}>{children}</div>
+        {/* Knotted frames (dialogs, the sign-in panel) are parchment in the Candlelit theme. */}
+        <div className={styles.inner} data-surface={knots ? "paper" : undefined}>{children}</div>
       </div>
       {knots && (["tl", "tr", "bl", "br"] as const).map((corner) => <Knot key={corner} corner={corner} />)}
     </div>
   );
 }
 
+/** A diamond knot (Norse) or a gold star (Candlelit); CSS shows the one for the current theme. */
 function Knot({ corner }: { corner: "tl" | "tr" | "bl" | "br" }) {
   return (
-    <svg
-      className={`${styles.knot} ${styles[corner]}`}
-      viewBox="0 0 18 18"
-      fill="var(--color-abyss)"
-      stroke="var(--color-silver)"
-      strokeWidth="1.2"
-      aria-hidden="true"
-    >
-      <path d="M9 1L17 9L9 17L1 9Z" />
-      <path d="M9 5L13 9L9 13L5 9Z" />
-    </svg>
+    <>
+      <svg
+        className={`${styles.knot} ${styles.knotNorse} ${styles[corner]}`}
+        viewBox="0 0 18 18"
+        fill="var(--color-abyss)"
+        stroke="var(--color-silver)"
+        strokeWidth="1.2"
+        aria-hidden="true"
+      >
+        <path d="M9 1L17 9L9 17L1 9Z" />
+        <path d="M9 5L13 9L9 13L5 9Z" />
+      </svg>
+      <svg className={`${styles.knot} ${styles.knotStar} ${styles[corner]}`} viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M9 1L10.8 7.2L17 9L10.8 10.8L9 17L7.2 10.8L1 9L7.2 7.2Z" fill="var(--color-frost)" />
+      </svg>
+    </>
   );
 }

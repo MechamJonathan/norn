@@ -18,7 +18,7 @@ export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | nu
     <Dialog.Root open={questId !== null} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={styles.drawer} aria-describedby={undefined}>
+        <Dialog.Content className={styles.drawer} aria-describedby={undefined} data-surface="paper">
           {quest.data ? (
             // Re-mount the form when a different Quest (or a newer version) loads.
             <QuestForm key={`${quest.data.id}:${quest.data.updatedAt}`} quest={quest.data} sagaId={sagaId} onClose={onClose} />

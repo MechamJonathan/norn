@@ -5,6 +5,14 @@
 @import "@fontsource/barlow-condensed/500.css";
 @import "@fontsource/barlow-condensed/600.css";
 @import "@fontsource/noto-sans-runic/400.css";
+/* Candlelit theme fonts. Browsers only download a font when the page actually uses it. */
+@import "@fontsource/eb-garamond/400.css";
+@import "@fontsource/eb-garamond/500.css";
+@import "@fontsource/eb-garamond/600.css";
+@import "@fontsource/eb-garamond/400-italic.css";
+@import "@fontsource/im-fell-english/400.css";
+@import "@fontsource/im-fell-english/400-italic.css";
+@import "@fontsource/im-fell-english-sc/400.css";
 @import "./tokens.css";
 
 *,
@@ -22,6 +30,26 @@ body {
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  font-size-adjust: var(--body-size-adjust);
+}
+
+/* Candlelit: castle stone lit by candles from above, filling the whole window. */
+[data-theme="candlelit"] body {
+  background: transparent;
+}
+
+html[data-theme="candlelit"] {
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -5%, rgba(230, 169, 74, 0.16), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.55)),
+    url("./stone.svg") repeat,
+    var(--color-abyss);
+  background-attachment: fixed;
+}
+
+/* Elements that set their font with the `font` shorthand reset font-size-adjust; restore it. */
+[data-theme="candlelit"] :where(input, textarea, select, button) {
+  font-size-adjust: var(--body-size-adjust);
 }
 
 a {

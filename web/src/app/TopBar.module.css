@@ -28,10 +28,10 @@
 }
 
 .key {
-  font: 600 13px/1 var(--font-head);
-  letter-spacing: 0.14em;
+  font: 600 calc(13px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.14em * var(--tracking-scale));
   color: var(--color-frost);
-  border: 1px solid #3a424b;
+  border: 1px solid var(--color-dashed);
   padding: 3px 6px;
 }
 
@@ -44,9 +44,9 @@
 }
 
 .activeTab {
-  font: 600 20px/1 var(--font-head);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font: 600 calc(20px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.2em * var(--tracking-scale));
+  text-transform: var(--caps-transform);
 }
 
 .tabArrow { color: var(--color-silver); font-size: 13px; }
@@ -74,8 +74,8 @@
 }
 .initials > span {
   transform: rotate(-45deg);
-  font: 600 13px/1 var(--font-head);
-  letter-spacing: 0.06em;
+  font: 600 calc(13px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.06em * var(--tracking-scale));
 }
 
 .menu {
@@ -83,15 +83,15 @@
   min-width: 240px;
   padding: 8px 0;
   background: var(--color-slate);
-  border: 1px solid #8b949c;
+  border: 1px solid var(--color-iron);
   box-shadow: 0 16px 32px rgba(0, 0, 0, 0.5);
 }
 
 .menuLabel {
   padding: 4px 16px 8px;
-  font: 600 12px/1 var(--font-head);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font: 600 calc(12px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.18em * var(--tracking-scale));
+  text-transform: var(--caps-transform);
   color: var(--color-dim);
 }
 
@@ -110,3 +110,6 @@
 .menuItem[data-disabled] { color: var(--color-dim); cursor: default; }
 
 .separator { height: 1px; margin: 6px 0; background: var(--color-line); }
+
+.menuItem[data-state="checked"] { color: var(--color-frost); }
+.check { margin-left: auto; color: var(--color-frost); }

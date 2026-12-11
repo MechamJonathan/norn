@@ -38,3 +38,21 @@
 .knot.tr { right: 0; top: 0; }
 .knot.bl { left: 0; bottom: 0; }
 .knot.br { right: 0; bottom: 0; }
+
+.knotStar { display: none; }
+
+/* Candlelit: square corners with a gold double rule, and star corners instead of knots. */
+:global([data-theme="candlelit"]) .outer,
+:global([data-theme="candlelit"]) .inner {
+  clip-path: none;
+}
+:global([data-theme="candlelit"]) .inner {
+  box-shadow:
+    inset 0 0 0 3px var(--frame-fill, var(--color-slate)),
+    inset 0 0 0 4px rgba(179, 138, 69, 0.55);
+}
+:global([data-theme="candlelit"]) .outer {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+:global([data-theme="candlelit"]) .knotNorse { display: none; }
+:global([data-theme="candlelit"]) .knotStar { display: block; }

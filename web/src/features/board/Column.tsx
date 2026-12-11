@@ -3,6 +3,7 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { type BoardCard, type BoardStatus, STATUS_LABELS } from "../../shared/api/types";
 import { Frame } from "../../shared/ui/Frame";
 import { RUNES } from "../../shared/ui/runes";
+import type { CSSProperties } from "react";
 import { AddQuest } from "./AddQuest";
 import { QuestCard } from "./QuestCard";
 import styles from "./board.module.css";
@@ -21,8 +22,13 @@ export function Column({ status, cards, sagaId, onOpen, onMoveTo }: Props) {
   const label = STATUS_LABELS[status];
 
   return (
-    <Frame color="#3a424b" className={styles.columnFrame}>
-      <section className={styles.column} aria-labelledby={`col-${status}`}>
+    <Frame color="var(--color-column-edge)" fill="var(--color-column)" className={styles.columnFrame}>
+      {/* --banner colours the column's hanging banner in the Candlelit theme. */}
+      <section
+        className={styles.column}
+        aria-labelledby={`col-${status}`}
+        style={{ "--banner": `var(--banner-${status})` } as CSSProperties}
+      >
         <span className={styles.columnRune} aria-hidden="true">{RUNES[status]}</span>
         <header className={styles.columnHeader}>
           <h2 id={`col-${status}`} className={styles.columnName}>{label.name}</h2>

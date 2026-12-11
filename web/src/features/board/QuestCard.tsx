@@ -53,7 +53,7 @@ export function QuestCard({ card, onOpen, onMoveTo }: Props) {
 /** The card's contents, shared by the real card and the floating copy shown while dragging. */
 export function CardBody({ card, menu }: { card: BoardCard; menu?: React.ReactNode }) {
   return (
-    <div className={styles.cardInner}>
+    <div className={styles.cardInner} data-surface="paper">
       <div className={styles.cardTop}>
         <span className={styles.cardKey}>{card.key}</span>
         <Priority value={card.priority} />

@@ -26,7 +26,7 @@
   right: 14px;
   top: 4px;
   font: 72px/1 var(--font-rune);
-  color: #1c2228;
+  color: var(--color-rune-faint);
   pointer-events: none;
 }
 
@@ -41,9 +41,9 @@
 
 .columnName {
   margin: 0;
-  font: 600 22px/1 var(--font-head);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font: 600 calc(22px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.2em * var(--tracking-scale));
+  text-transform: var(--caps-transform);
 }
 
 .columnPlain { font-size: 13px; color: var(--color-silver); }
@@ -58,14 +58,14 @@
   flex-grow: 1;
 }
 
-.cardListOver { outline: 1px dashed #3a424b; outline-offset: 4px; }
+.cardListOver { outline: 1px dashed var(--color-dashed); outline-offset: 4px; }
 
 .emptyColumn {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 64px;
-  border: 1px dashed #3a424b;
+  border: 1px dashed var(--color-dashed);
   color: var(--color-dim);
   font-size: 13px;
 }
@@ -75,14 +75,14 @@
 .card {
   --c: var(--chamfer-sm);
   padding: 1px;
-  background: #2e353e;
+  background: var(--color-card-edge);
   cursor: grab;
   touch-action: none;
   clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)),
     calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
 }
 .card:focus-visible { outline: none; background: var(--color-frost); }
-.card:hover .cardInner { background: #1f262e; }
+.card:hover .cardInner { background: var(--color-card-hover); }
 
 .cardPlaceholder { opacity: 0.35; }
 
@@ -99,7 +99,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px 12px 14px;
-  background: var(--color-raised);
+  background: var(--color-card);
   clip-path: polygon(var(--ci) 0, calc(100% - var(--ci)) 0, 100% var(--ci), 100% calc(100% - var(--ci)),
     calc(100% - var(--ci)) 100%, var(--ci) 100%, 0 calc(100% - var(--ci)), 0 var(--ci));
 }
@@ -107,8 +107,8 @@
 .cardTop { display: flex; align-items: center; gap: 10px; min-height: 28px; }
 
 .cardKey {
-  font: 600 12px/1 var(--font-head);
-  letter-spacing: 0.14em;
+  font: 600 calc(12px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.14em * var(--tracking-scale));
   color: var(--color-dim);
   margin-right: auto;
 }
@@ -135,13 +135,13 @@
 .addButton {
   position: relative;
   min-height: 44px;
-  border: 1px dashed #3a424b;
+  border: 1px dashed var(--color-dashed);
   background: none;
   color: var(--color-silver);
   cursor: pointer;
-  font: 600 13px/1 var(--font-head);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font: 600 calc(13px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.16em * var(--tracking-scale));
+  text-transform: var(--caps-transform);
 }
 .addButton:hover { color: var(--color-bone); border-color: var(--color-iron); }
 
@@ -167,4 +167,80 @@
   .main { padding: 14px; }
   .columns { grid-template-columns: minmax(0, 1fr); }
   .column { min-height: 0; }
+}
+
+/* ── Candlelit: candles above the board, a hanging banner on each column, parchment cards ── */
+
+:global([data-theme="candlelit"]) .main {
+  position: relative;
+  padding-top: 84px;
+}
+
+:global([data-theme="candlelit"]) .column {
+  padding-top: 142px;
+}
+
+/* The banner hangs from the top of the column, in the column's colour (--banner). */
+:global([data-theme="candlelit"]) .columnHeader {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(210px, 86%);
+  height: 126px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  column-gap: 8px;
+  padding: 44px 10px 0;
+  border: 0;
+  background: var(--banner);
+  box-shadow:
+    inset 0 0 0 2px var(--banner-trim),
+    inset 0 0 0 5px var(--banner),
+    inset 0 0 0 6px rgba(230, 191, 106, 0.55);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+}
+
+:global([data-theme="candlelit"]) .columnName {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 26px;
+  color: var(--banner-text);
+}
+
+:global([data-theme="candlelit"]) .columnPlain,
+:global([data-theme="candlelit"]) .columnCount {
+  font: italic 15px var(--font-italic);
+  color: #e8dcc2;   /* 9:1 on every banner */
+}
+
+/* The rune sits at the top of the banner, in gold. */
+:global([data-theme="candlelit"]) .columnRune {
+  z-index: 1;
+  top: 10px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  font-size: 28px;
+  color: var(--color-frost);
+}
+
+:global([data-theme="candlelit"]) .card,
+:global([data-theme="candlelit"]) .cardInner {
+  clip-path: none;
+}
+
+:global([data-theme="candlelit"]) .card {
+  box-shadow: 0 2px 0 #b39c74, 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+:global([data-theme="candlelit"]) .cardLifted {
+  box-shadow: 0 18px 28px rgba(0, 0, 0, 0.6), 0 0 18px rgba(230, 191, 106, 0.35);
+  transform: rotate(-2deg);
+}
+
+:global([data-theme="candlelit"]) .cardTitle {
+  font-size: 16px;
 }

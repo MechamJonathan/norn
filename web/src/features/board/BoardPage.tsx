@@ -5,6 +5,7 @@ import { useBoard, useSagas } from "../../shared/api/queries";
 import { QuestDrawer } from "../quests/QuestDrawer";
 import { rememberSaga } from "../sagas/lastSaga";
 import { BoardView } from "./BoardView";
+import { Candles } from "../../shared/ui/Candlelit";
 import styles from "./board.module.css";
 
 /** /s/:sagaKey/board: one Saga's board. ?q=<questId> opens that Quest's drawer (bookmarkable, FR-QUEST-02). */
@@ -37,6 +38,7 @@ export function BoardPage() {
     <>
       <TopBar currentSaga={saga} />
       <main className={styles.main}>
+        <Candles />
         <h1 className={styles.srOnly}>{saga.name} board</h1>
         {board.isError && <p className={styles.message}>Couldn't load the board. Refresh to try again.</p>}
         {board.data && <BoardView board={board.data} sagaId={saga.id} onOpen={(id) => setParams({ q: id })} />}

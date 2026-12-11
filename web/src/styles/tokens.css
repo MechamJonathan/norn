@@ -1,4 +1,9 @@
-/* Design tokens from the Norn design board (Foundations artboard). Design §9.6. */
+/*
+ * Design tokens (design §9.6). Every colour and font in the app comes from here, so a theme
+ * is just a different set of values:
+ *   :root                       Norse, the original design board (default)
+ *   [data-theme="candlelit"]    the castle theme: stone, candles, banners, parchment
+ */
 :root {
   /* Surfaces */
   --color-abyss: #0b0e12;   /* app background */
@@ -6,17 +11,42 @@
   --color-raised: #1a2027;  /* cards, inputs */
   --color-line: #262d35;    /* subtle dividers */
   --color-iron: #5d666f;    /* frames (3.1:1 on slate) */
+  --color-input: #0f1317;   /* form fields */
+  --color-overlay: rgba(5, 7, 9, 0.6);
+  --color-column: var(--color-slate);
+  --color-column-edge: #3a424b;
+  --color-dashed: #3a424b;  /* drop zones, add buttons */
+  --color-rune-faint: #1c2228; /* the big rune behind each column header */
+
+  /* Cards */
+  --color-card: var(--color-raised);
+  --color-card-edge: #2e353e;
+  --color-card-hover: #1f262e;
 
   /* Text */
   --color-bone: #ece8e1;    /* primary text (14.9:1) */
   --color-silver: #a3abb3;  /* secondary text (7.8:1) */
   --color-dim: #858e97;     /* labels (≥4.5:1 on cards) */
+  --color-soft: #d6d2cb;    /* body copy in notices and dialogs */
 
   /* Accent */
   --color-frost: #8ec5e8;   /* focus, active tab, "Due today" (9.8:1) */
+  --color-accent-glow: rgba(142, 197, 232, 0.45);
+  --color-accent-glow-strong: rgba(142, 197, 232, 0.8);
+  --color-accent-sheen: rgba(142, 197, 232, 0.12);
+  --color-progress-start: #6aa9d1;
+
+  /* Primary button */
+  --btn-primary-fill: var(--color-frost);
+  --btn-primary-edge: var(--color-frost);
+  --btn-primary-text: var(--color-abyss);
+  --btn-primary-hover: #a9d3ef;
 
   /* Priority & state: never used without a word or icon (NFR-A11Y-03) */
   --color-urgent: #f08a6c;
+  --color-urgent-hover: #f6a68e;
+  --color-danger-edge: #6e3b2e;
+  --color-warning-edge: #6b5a33;
   --color-high: #e8b85c;
   --color-medium: #b8c0c7;
   --color-low: #8a949e;
@@ -26,8 +56,108 @@
   --font-body: "Barlow", system-ui, sans-serif;
   --font-rune: "Noto Sans Runic", serif;
   --tracking-caps: 0.16em;
+  --tracking-scale: 1;      /* multiplies every letter-spacing */
+  --head-scale: 1;          /* multiplies heading font sizes */
+  --caps-transform: uppercase;
+  --body-size-adjust: none;
 
   /* Shape */
   --chamfer: 14px;
   --chamfer-sm: 6px;
+}
+
+[data-theme="candlelit"] {
+  color-scheme: dark;
+
+  /* Surfaces: castle stone and dark oak */
+  --color-abyss: #16120e;
+  --color-slate: #1f1913;
+  --color-raised: #2b2017;
+  --color-line: #3d2f1f;
+  --color-iron: #8a6a32;    /* gold-bronze frames */
+  --color-input: #120e0a;
+  --color-overlay: rgba(8, 6, 4, 0.62);
+  --color-column: rgba(16, 12, 9, 0.78);
+  --color-column-edge: #5e4a2c;
+  --color-dashed: #8a6a32;
+
+  /* Cards are parchment */
+  --color-card: #ecdfc3;
+  --color-card-edge: #c9b48c;
+  --color-card-hover: #f3e8d0;
+
+  /* Text on stone */
+  --color-bone: #efe4cf;    /* 14:1 */
+  --color-silver: #c9b591;  /* 8.6:1 */
+  --color-dim: #a8977a;     /* 5.9:1 */
+  --color-soft: #e8dcc2;
+
+  /* Accent: candle gold */
+  --color-frost: #e6bf6a;   /* 9:1 on stone */
+  --color-accent-glow: rgba(230, 191, 106, 0.45);
+  --color-accent-glow-strong: rgba(230, 191, 106, 0.8);
+  --color-accent-sheen: rgba(230, 191, 106, 0.14);
+  --color-progress-start: #b38a45;
+
+  /* Crimson buttons with gold trim */
+  --btn-primary-fill: #6e1b22;
+  --btn-primary-edge: #b38a45;
+  --btn-primary-text: #f3d48c;  /* 8:1 on crimson */
+  --btn-primary-hover: #84222a;
+
+  /* Priority on stone */
+  --color-urgent: #e0735a;
+  --color-urgent-hover: #ea8f78;
+  --color-danger-edge: #8e2a22;
+  --color-warning-edge: #8a6a32;
+  --color-high: #e3b35a;
+  --color-medium: #c9bba0;
+  --color-low: #a3927a;
+
+  /* Old printed-book type */
+  --font-head: "IM Fell English SC", Georgia, serif;
+  --font-body: "EB Garamond", Georgia, serif;
+  --font-italic: "IM Fell English", Georgia, serif;
+  --tracking-scale: 0.3;
+  --head-scale: 1.22;
+  --caps-transform: none;      /* the heading face is already small caps */
+  --tracking-caps: 0.05em;
+  --body-size-adjust: 0.47;    /* Garamond runs small: match Barlow's x-height */
+
+  /* Square corners; the gold double rule replaces the chamfer */
+  --chamfer: 0px;
+  --chamfer-sm: 0px;
+
+  /* Column banners */
+  --banner-skuld: #1f2a52;     /* midnight */
+  --banner-verdandi: #6e1b22;  /* crimson */
+  --banner-urd: #1e4632;       /* forest */
+  --banner-trim: #b38a45;
+  --banner-text: #f3d48c;
+}
+
+/*
+ * Parchment surfaces in the Candlelit theme: cards, the Quest drawer, dialogs, the sign-in
+ * form, notices. Ink-coloured text and darker priority colours, all ≥4.5:1 on #ecdfc3.
+ * In the Norse theme the attribute changes nothing.
+ */
+[data-theme="candlelit"] [data-surface="paper"] {
+  --color-slate: #ecdfc3;
+  --color-raised: #e4d4b2;
+  --color-line: #c9b48c;
+  --color-iron: #8a6c40;
+  --color-input: #f6eedb;
+  --color-dashed: #8a6c40;
+  --color-bone: #2b1d12;    /* iron-gall ink, 12:1 */
+  --color-silver: #5f4e38;  /* 6:1 */
+  --color-dim: #6b5a44;     /* 4.9:1 */
+  --color-soft: #3d2d1e;
+  --color-frost: #6e1b22;   /* crimson accent and focus on paper */
+  --color-accent-glow: rgba(110, 27, 34, 0.25);
+  --color-urgent: #8e2a22;  /* 6.4:1 */
+  --color-urgent-hover: #a83428;
+  --color-high: #7a4f00;    /* 5.4:1 */
+  --color-medium: #4a3d2c;  /* 8:1 */
+  --color-low: #6b5d4a;     /* 4.9:1 */
+  color: var(--color-bone);
 }

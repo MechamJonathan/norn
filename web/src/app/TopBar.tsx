@@ -5,6 +5,7 @@ import { useLogout, useMe, useSagas } from "../shared/api/queries";
 import type { Saga } from "../shared/api/types";
 import { Frame } from "../shared/ui/Frame";
 import { Logo } from "../shared/ui/Logo";
+import { setTheme, THEMES, type Theme, useTheme } from "../shared/ui/theme";
 import { NewSagaDialog } from "../features/sagas/NewSagaDialog";
 import { rememberSaga } from "../features/sagas/lastSaga";
 import styles from "./TopBar.module.css";
@@ -17,6 +18,7 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
   const logout = useLogout();
   const navigate = useNavigate();
   const [newSagaOpen, setNewSagaOpen] = useState(false);
+  const theme = useTheme();
 
   function openSaga(saga: Saga) {
     rememberSaga(saga.key);
@@ -71,6 +73,17 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
               <Menu.Portal>
                 <Menu.Content className={styles.menu} align="end" sideOffset={6}>
                   <Menu.Label className={styles.menuLabel}>{me.data?.email}</Menu.Label>
+                  <Menu.Separator className={styles.separator} />
+                  <Menu.Label className={styles.menuLabel}>Theme</Menu.Label>
+                  <Menu.RadioGroup value={theme} onValueChange={(value) => setTheme(value as Theme)}>
+                    {THEMES.map((t) => (
+                      <Menu.RadioItem key={t.id} value={t.id} className={styles.menuItem}>
+                        {t.name}
+                        <Menu.ItemIndicator className={styles.check}>✓</Menu.ItemIndicator>
+                      </Menu.RadioItem>
+                    ))}
+                  </Menu.RadioGroup>
+                  <Menu.Separator className={styles.separator} />
                   <Menu.Item
                     className={styles.menuItem}
                     onSelect={() => logout.mutate(undefined, { onSuccess: () => navigate("/login", { replace: true }) })}

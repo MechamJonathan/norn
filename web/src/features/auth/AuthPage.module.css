@@ -18,7 +18,7 @@
   justify-content: center;
   gap: 18vw;
   font: 460px/1 var(--font-rune);
-  color: #0f1317;
+  color: var(--color-input);
   pointer-events: none;
   user-select: none;
 }
@@ -33,10 +33,10 @@
 
 .wordmark {
   margin: 0;
-  font: 600 48px/1 var(--font-head);
-  letter-spacing: 0.32em;
-  text-indent: 0.32em;
-  text-transform: uppercase;
+  font: 600 calc(48px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.32em * var(--tracking-scale));
+  text-indent: calc(0.32em * var(--tracking-scale));
+  text-transform: var(--caps-transform);
 }
 
 .tagline {
@@ -44,9 +44,19 @@
   color: var(--color-silver);
 }
 
-.panel {
+.panelWrap {
   position: relative;
   width: min(440px, 100%);
+}
+
+.panel { width: 100%; }
+
+.seal {
+  position: absolute;
+  top: -28px;
+  right: -24px;
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
 }
 
 .form {
@@ -59,14 +69,14 @@
 .heading {
   margin: 0 0 4px;
   text-align: center;
-  font: 600 20px/1 var(--font-head);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  font: 600 calc(20px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.24em * var(--tracking-scale));
+  text-transform: var(--caps-transform);
 }
 
 .alert {
   padding: 12px 14px;
-  border: 1px solid #6e3b2e;
+  border: 1px solid var(--color-danger-edge);
   color: var(--color-bone);
   font-size: 14px;
 }
@@ -75,5 +85,11 @@
   margin: 0;
   text-align: center;
   font-size: 14px;
+  color: var(--color-silver);
+}
+
+/* Candlelit: the motto in italic book type. */
+:global([data-theme="candlelit"]) .tagline {
+  font: italic 20px var(--font-italic);
   color: var(--color-silver);
 }

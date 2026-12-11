@@ -706,6 +706,16 @@ Field edits in the Quest panel use the same snapshot/rollback pattern, with the 
 - **Fonts** (Barlow, Barlow Condensed, and a subset of Noto Sans Runic) are self-hosted as `woff2` (§8.6).
 - **Contrast:** the palette was checked on the design board, and axe scans in E2E keep it honest (QR-TEST-05). **Reduced motion:** a global `@media (prefers-reduced-motion: reduce)` rule removes transitions and animations.
 
+**Themes (added 2026-12-11).** Two looks, chosen per browser in the account menu and saved in `localStorage` (`norn.theme`). `main.tsx` applies the saved theme as `<html data-theme>` before the first render, without an inline script, so the strict CSP still holds.
+- **Norse** (default): the original design board.
+- **Candlelit**: a castle look, with stone walls, floating candles, hanging column banners (midnight / crimson / forest), parchment cards, a scroll-style Quest drawer, a wax-seal "Quest complete", and IM Fell English + EB Garamond type.
+
+How it works:
+- Every colour and font is a token in `styles/tokens.css`, and a theme only overrides tokens.
+- Parchment surfaces carry `data-surface="paper"`, which swaps in ink-coloured text tokens. All pairs are ≥4.5:1.
+- Theme-only decorations (`shared/ui/Candlelit.tsx`) and a few layout overrides live under `:global([data-theme="candlelit"])` in their CSS modules.
+- Reduced motion turns off the flicker, drift and seal stamp.
+
 ### 9.7 Folder structure
 
 ```

@@ -1,0 +1,64 @@
+/* Candlelit-only decorations. In any other theme they take no space and aren't drawn. */
+
+.candles,
+.seal {
+  display: none;
+}
+
+:global([data-theme="candlelit"]) .candles {
+  display: block;
+  position: absolute;
+  inset: 0 32px auto;
+  height: 0;
+  pointer-events: none;
+}
+
+:global([data-theme="candlelit"]) .seal {
+  display: block;
+}
+
+.candle {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 40px;
+  margin-left: -20px;
+  animation: drift 6s ease-in-out infinite alternate;
+}
+
+.glow {
+  width: 44px;
+  height: 44px;
+  margin-bottom: -30px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 96, 0.4), transparent 65%);
+}
+
+.flame {
+  width: 7px;
+  height: 13px;
+  border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(circle at 50% 70%, #fff3c4, #f3b44a 60%, #c46a1c);
+  transform-origin: 50% 100%;
+  animation: flicker 1.2s ease-in-out infinite alternate;
+}
+
+.wax {
+  width: 9px;
+  margin-top: 3px;
+  border-radius: 2px 2px 1px 1px;
+  background: linear-gradient(90deg, #d9ccb0, #f4ead4 45%, #bfb092);
+  box-shadow: 0 -3px 0 -2px #2b1d12;
+}
+
+@keyframes flicker {
+  0% { transform: scale(1, 1); opacity: 0.95; }
+  50% { transform: scale(0.9, 1.08) rotate(-2deg); opacity: 1; }
+  100% { transform: scale(1.05, 0.94) rotate(2deg); opacity: 0.88; }
+}
+
+@keyframes drift {
+  from { transform: translateY(0); }
+  to { transform: translateY(-5px); }
+}

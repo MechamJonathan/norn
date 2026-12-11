@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgba(5, 7, 9, 0.62);
+  background: var(--color-overlay);
 }
 
 .dialog {
@@ -24,9 +24,9 @@
 .title {
   margin: 0;
   text-align: center;
-  font: 600 22px/1 var(--font-head);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  font: 600 calc(22px * var(--head-scale))/1 var(--font-head);
+  letter-spacing: calc(0.24em * var(--tracking-scale));
+  text-transform: var(--caps-transform);
 }
 
 .actions {
@@ -40,7 +40,7 @@
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: #d6d2cb;
+  color: var(--color-soft);
 }
 
 .onboarding {
@@ -63,9 +63,9 @@
 
 .onboardingTitle {
   margin: 0;
-  font: 600 26px/1.2 var(--font-head);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font: 600 calc(26px * var(--head-scale))/1.2 var(--font-head);
+  letter-spacing: calc(0.18em * var(--tracking-scale));
+  text-transform: var(--caps-transform);
 }
 
 .onboardingText {
