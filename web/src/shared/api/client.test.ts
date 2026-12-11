@@ -40,3 +40,27 @@ describe("api client", () => {
     expect((error as ApiError).fieldError("key")).toBe("Key must be 2–5 letters.");
   });
 });
+
+describe("stale CSRF token", () => {
+  it("fetches a fresh token and retries once when the server rejects the old one", async () => {
+    document.cookie = "XSRF-TOKEN=stale; path=/";
+    let attempts = 0;
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/auth/csrf")) {
+        document.cookie = "XSRF-TOKEN=fresh; path=/";
+        return new Response(null, { status: 204 });
+      }
+      attempts++;
+      return attempts === 1
+        ? json(403, { title: "Missing or invalid CSRF token." })
+        : json(201, { id: "1" });
+    });
+
+    await expect(api("POST", "/sagas", { name: "Job search", key: "JOB" })).resolves.toEqual({ id: "1" });
+
+    const sagaCalls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/sagas"));
+    expect(sagaCalls).toHaveLength(2);
+    expect((sagaCalls[1]![1]!.headers as Record<string, string>)["X-XSRF-TOKEN"]).toBe("fresh");
+  });
+});

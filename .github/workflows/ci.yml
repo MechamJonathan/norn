@@ -61,3 +61,46 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  security:
+    name: Security · secrets & dependencies
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # scan the whole history, not just the latest commit
+
+      # NFR-SEC-05: fail if a password, key, or token is committed.
+      - name: Scan for committed secrets (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up .NET (version from global.json)
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # NFR-SEC-07: no known-vulnerable packages, including indirect ones.
+      - name: .NET dependencies
+        run: |
+          dotnet list api/Norn.slnx package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            echo "::error::Vulnerable NuGet packages found (see above)."
+            exit 1
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: npm dependencies
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high

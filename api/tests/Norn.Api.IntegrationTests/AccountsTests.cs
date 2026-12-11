@@ -16,7 +16,7 @@ public sealed class AccountsTests(NornApiFactory factory) : IClassFixture<NornAp
         var email = $"new-{Guid.NewGuid():N}@example.com";
 
         var response = await client.PostAsync("/api/v1/auth/register",
-            new { email, password = "a long enough password", displayName = "Jonathan", timeZone = "America/Denver" });
+            new { email, password = "a long enough password", displayName = "Jonathan", timeZone = "America/Denver", inviteCode = NornApiFactory.InviteCode });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var me = await client.GetAsync("/api/v1/auth/me");
@@ -36,7 +36,7 @@ public sealed class AccountsTests(NornApiFactory factory) : IClassFixture<NornAp
 
         var second = factory.CreateNornClient();
         var response = await second.PostAsync("/api/v1/auth/register",
-            new { email, password = "another long password", displayName = "Copy", timeZone = "UTC" });
+            new { email, password = "another long password", displayName = "Copy", timeZone = "UTC", inviteCode = NornApiFactory.InviteCode });
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await ErrorsFor(response)).ShouldContainKey("email");
@@ -49,7 +49,7 @@ public sealed class AccountsTests(NornApiFactory factory) : IClassFixture<NornAp
         var client = factory.CreateNornClient();
 
         var response = await client.PostAsync("/api/v1/auth/register",
-            new { email = $"short-{Guid.NewGuid():N}@example.com", password = "short", displayName = "X", timeZone = "UTC" });
+            new { email = $"short-{Guid.NewGuid():N}@example.com", password = "short", displayName = "X", timeZone = "UTC", inviteCode = NornApiFactory.InviteCode });
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await ErrorsFor(response)).ShouldContainKey("password");
@@ -126,7 +126,7 @@ public sealed class AccountsTests(NornApiFactory factory) : IClassFixture<NornAp
     public async Task State_changing_requests_without_a_CSRF_token_are_rejected()
     {
         var response = await factory.CreateNornClient().PostAsync("/api/v1/auth/register",
-            new { email = $"csrf-{Guid.NewGuid():N}@example.com", password = "a long enough password", displayName = "X", timeZone = "UTC" },
+            new { email = $"csrf-{Guid.NewGuid():N}@example.com", password = "a long enough password", displayName = "X", timeZone = "UTC", inviteCode = NornApiFactory.InviteCode },
             withCsrf: false);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);

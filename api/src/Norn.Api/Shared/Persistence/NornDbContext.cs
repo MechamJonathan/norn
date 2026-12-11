@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -13,8 +14,11 @@ namespace Norn.Api.Shared.Persistence;
 /// Tables and columns use snake_case (configured where the context is registered).
 /// </summary>
 public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurrentMember currentMember)
-    : IdentityDbContext<Member, IdentityRole<Guid>, Guid>(options)
+    : IdentityDbContext<Member, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
+    /// <summary>Keys that encrypt login cookies and CSRF tokens (design §8.2). Not member data, so no query filter.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
     public DbSet<Saga> Sagas => Set<Saga>();
     public DbSet<Quest> Quests => Set<Quest>();
 
@@ -42,6 +46,8 @@ public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurr
         builder.Entity<IdentityUserLogin<Guid>>().ToTable("identity_user_logins");
         builder.Entity<IdentityUserRole<Guid>>().ToTable("identity_user_roles");
         builder.Entity<IdentityUserToken<Guid>>().ToTable("identity_user_tokens");
+
+        builder.Entity<DataProtectionKey>().ToTable("data_protection_keys");
 
         builder.Entity<Saga>(saga =>
         {

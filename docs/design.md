@@ -564,6 +564,8 @@ Repeatedly dropping cards into the same gap makes keys longer, roughly one chara
 
 ### 8.1 Accounts and passwords
 
+- **Invite-only sign-up:** registering requires the invite code from configuration (`Registration:InviteCode`, set in production via the `Registration__InviteCode` environment variable). It's compared in constant time and checked before anything else, so a stranger learns nothing, not even whether an email exists. With no code configured, sign-up is **closed** (`403`). The form reads `GET /auth/registration` to show a "closed" message.
+
 - **ASP.NET Core Identity** handles users, password hashing, lockout, and security stamps. **Rejected:** writing our own auth, which is where most security bugs come from, and an external identity provider like Auth0, which adds a dependency and a cost and makes E2E tests harder.
 - **Hashing:** Identity's built-in hasher (PBKDF2 with SHA-512 and a high iteration count, with a per-password salt). **Rejected:** Argon2 via a third-party package. It's marginally stronger, but it's an extra crypto dependency to maintain, which isn't worth it at this scale.
 - **Password rules (NFR-SEC-02):** minimum 12 characters, maximum 128, no forced character types, and checked against a **bundled list of the ~100,000 most common breached passwords**. The check happens offline. **Rejected:** calling the Have I Been Pwned API on every registration. Its k-anonymity design is safe, but it would add an external call to a critical path.
@@ -589,6 +591,9 @@ Demo sessions use a **24-hour absolute** expiry instead of a sliding one (§11).
 `SameSite=Strict` already stops cross-site requests from carrying the cookie. As a second layer, ASP.NET Core **Antiforgery** uses the double-submit pattern: `GET /auth/csrf` sets a readable `XSRF-TOKEN` cookie, the SPA copies it into an `X-XSRF-TOKEN` header on every `POST`/`PATCH`/`DELETE`, and the API rejects any unsafe request where the two don't match (`403`). **Why both?** `SameSite` relies on browser behavior and has had edge cases over the years. The token check doesn't.
 
 ### 8.4 Rate limiting and lockout (FR-AUTH-05, NFR-SEC-06)
+
+*Built (2026-12-11):* 10 sign-ups per IP per hour and 20 logins per IP per minute (configurable under `RateLimits`), answering `429` with `Retry-After`. Forwarded client IPs are trusted only from networks listed in `ForwardedHeaders:TrustedNetworks` (set to Caddy's Docker network in M2). Cookie-encryption keys are stored in the `data_protection_keys` table, so deploys don't log people out. When keys change, the SPA refreshes a rejected CSRF token and retries once. Passwords are also checked against common breached passwords, keyboard and number runs, and the member's own name or email (`CommonPasswordValidator`).
+
 
 - **Per account:** Identity **lockout**: 5 failures within 15 minutes locks the account for 15 minutes, even for correct passwords, exactly as FR-AUTH-05 says.
 - **Per IP:** ASP.NET Core's built-in **rate-limiting middleware**: 20 requests per minute across `/auth/*`, and 10 sandbox creations per hour on the demo (QR-DEMO-05).

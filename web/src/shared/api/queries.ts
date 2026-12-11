@@ -39,10 +39,19 @@ export function useLogin() {
   });
 }
 
+/** Whether sign-up is open on this server (invite-only; closed if no code is configured). */
+export function useRegistrationStatus() {
+  return useQuery({
+    queryKey: ["registration"],
+    queryFn: () => api<{ open: boolean }>("GET", "/auth/registration"),
+    staleTime: Infinity,
+  });
+}
+
 export function useRegister() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { email: string; password: string; displayName: string; timeZone: string }) =>
+    mutationFn: (input: { email: string; password: string; displayName: string; timeZone: string; inviteCode: string }) =>
       api<Me>("POST", "/auth/register", input),
     onSuccess: (me) => queryClient.setQueryData(keys.me, me),
   });
