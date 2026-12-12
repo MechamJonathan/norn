@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
-import type { Board, BoardStatus, Hero, HeroCharacter, Me, Quest, QuestPriority, QuestStatus, Saga, SagaOverview } from "./types";
+import type { Board, BoardStatus, Hero, HeroCharacter, Me, Quest, QuestPriority, QuestStatus, QuestTask, Saga, SagaOverview } from "./types";
 
 // Server state lives in TanStack Query's cache (design §9.2). These hooks are the only place
 // the UI talks to the API.
@@ -12,6 +12,7 @@ export const keys = {
   board: (sagaId: string) => ["board", sagaId] as const,
   quest: (id: string) => ["quest", id] as const,
   hero: ["hero"] as const,
+  tasks: (questId: string) => ["tasks", questId] as const,
 };
 
 // ── Accounts ───────────────────────────────────────────────────────────────
@@ -204,3 +205,72 @@ export function useChooseHero() {
     onSuccess: (hero) => queryClient.setQueryData(keys.hero, hero),
   });
 }
+
+// ── Tasks (FR-QUEST-06) ────────────────────────────────────────────────────
+
+/** A Quest's checklist, in order. */
+export function useTasks(questId: string) {
+  return useQuery({ queryKey: keys.tasks(questId), queryFn: () => api<QuestTask[]>("GET", `/quests/${questId}/tasks`) });
+}
+
+/**
+ * Shared plumbing for Task changes: optional optimistic update of the list, roll back on error,
+ * then refresh the list and the board (whose cards show "2/5").
+ */
+function useTaskMutation<TInput, TResult>(
+  questId: string,
+  sagaId: string,
+  call: (input: TInput) => Promise<TResult>,
+  optimistic?: (tasks: QuestTask[], input: TInput) => QuestTask[],
+) {
+  const queryClient = useQueryClient();
+  const key = keys.tasks(questId);
+  return useMutation({
+    mutationFn: call,
+    onMutate: async (input: TInput) => {
+      if (!optimistic) return { previous: undefined };
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<QuestTask[]>(key);
+      if (previous) queryClient.setQueryData(key, optimistic(previous, input));
+      return { previous };
+    },
+    onError: (_error, _input, context) => {
+      if (context?.previous) queryClient.setQueryData(key, context.previous);
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: key }),
+        queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+      ]),
+  });
+}
+
+export const useAddTask = (questId: string, sagaId: string) =>
+  useTaskMutation(questId, sagaId, (title: string) => api<QuestTask>("POST", `/quests/${questId}/tasks`, { title }));
+
+/** Rename and/or check. Updates the list at once so the checkbox feels instant. */
+export const useUpdateTask = (questId: string, sagaId: string) =>
+  useTaskMutation(
+    questId,
+    sagaId,
+    ({ id, ...patch }: { id: string; title?: string; isDone?: boolean }) => api<QuestTask>("PATCH", `/tasks/${id}`, patch),
+    (tasks, { id, ...patch }) => tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+  );
+
+export const useDeleteTask = (questId: string, sagaId: string) =>
+  useTaskMutation(
+    questId,
+    sagaId,
+    (id: string) => api<void>("DELETE", `/tasks/${id}`),
+    (tasks, id) => tasks.filter((t) => t.id !== id),
+  );
+
+/** Reorder: `order` is the whole list as it should look afterwards; the server gets the neighbours. */
+export const useMoveTask = (questId: string, sagaId: string) =>
+  useTaskMutation(
+    questId,
+    sagaId,
+    ({ id, aboveId, belowId }: { id: string; aboveId: string | null; belowId: string | null; order: QuestTask[] }) =>
+      api<QuestTask>("POST", `/tasks/${id}/move`, { aboveId, belowId }),
+    (_tasks, { order }) => order,
+  );

@@ -406,7 +406,8 @@ Every error uses **Problem Details** (RFC 9457), which ASP.NET Core produces nat
 | `GET` | `/sagas/{id}/archived-quests` | The archived list | FR-QUEST-08 |
 | `GET` | `/quests/search?q=&sagaId=` | Text search (one Saga or all) | FR-FILTER-02 |
 | **Tasks, Links, Relations** | | | |
-| `POST` | `/quests/{id}/tasks` | Add a Task | FR-QUEST-06 |
+| `GET` | `/quests/{id}/tasks` | The Quest's Tasks, in order | FR-QUEST-06 |
+| `POST` | `/quests/{id}/tasks` | Add a Task (to the bottom; `400` at 50) | FR-QUEST-06 |
 | `PATCH` · `DELETE` | `/tasks/{id}` | Rename, check or uncheck, delete | FR-QUEST-06 |
 | `POST` | `/tasks/{id}/move` | Reorder (`aboveId` / `belowId`) | FR-QUEST-06 |
 | `POST` | `/quests/{id}/links` | Add a Link | FR-QUEST-07 |
@@ -543,6 +544,7 @@ Repeatedly dropping cards into the same gap makes keys longer, roughly one chara
 - **Moving while filtered (FR-FILTER-01):** the client sends the *visible* neighbors. Anchoring on `above` puts the card directly after it, which is between the two visible cards in the full order, as the requirement says.
 - **Bulk moves (FR-BOARD-10):** `POST /api/v1/quests/move-batch` with `questIds` in order plus the same neighbors. The server locks every card involved and generates *n* keys in one go with `KeysBetween(lower, upper, n)`, so the cards stay together and keep their relative order.
 - **Task order inside a Quest (FR-QUEST-06):** the same `rank` approach, with less at stake. A Quest's Tasks are edited by one person at a time, so the Quest's row lock is enough.
+  - *Built early (Dec 2026):* the `tasks` table, the endpoints in §6.5, and "2/5" progress on board cards (`taskCount`/`tasksDone` on each card). Like board moves today, a clash on the same rank returns `409`; the row lock and rebalancing arrive with the rest of M3. Task changes don't touch the Quest's `updated_at`, so ticking a Task never resets an open Quest form.
 - **Restoring an archived Quest (FR-QUEST-08):** `KeyBetween(null, firstCardRank)` puts it at the top of its column.
 
 ### 7.8 The client side
@@ -664,7 +666,7 @@ Supply-chain risk (a compromised dependency) is reduced by lock files, dependenc
 | `/s/:sagaKey/board` | Board, Board + side panel | FR-BOARD-* |
 | `/s/:sagaKey/backlog` | Backlog | FR-BACKLOG-* |
 | `/s/:sagaKey/archived` | Archived Quests | FR-QUEST-08 |
-| `/q/:questKey` (e.g. `/q/JOB-15`) | The Quest opens in the side panel or drawer over its Saga's board | FR-QUEST-02, 12 |
+| `/q/:questKey` (e.g. `/q/JOB-15`) | The Quest opens in a centered window over its Saga's board (full screen on phones) | FR-QUEST-02, 12 |
 | `/settings` | Profile and preferences | FR-AUTH-06, FR-BOARD-08/09 |
 | `/demo` (demo instance only) | Creates a sandbox, then redirects to `/today` | QR-DEMO-01 |
 

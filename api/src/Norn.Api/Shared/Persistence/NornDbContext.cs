@@ -22,6 +22,7 @@ public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurr
 
     public DbSet<Saga> Sagas => Set<Saga>();
     public DbSet<Quest> Quests => Set<Quest>();
+    public DbSet<QuestTask> Tasks => Set<QuestTask>();
     public DbSet<HeroProgress> HeroProgress => Set<HeroProgress>();
 
     /// <summary>
@@ -94,7 +95,27 @@ public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurr
                 .HasPrincipalKey(s => new { s.Id, s.MemberId })
                 .OnDelete(DeleteBehavior.Cascade);
 
+            quest.HasAlternateKey(q => new { q.Id, q.MemberId });              // target of the tasks FK (design §5.5)
             quest.HasQueryFilter(q => q.MemberId == CurrentMemberId);
+        });
+
+        builder.Entity<QuestTask>(task =>
+        {
+            task.ToTable("tasks", t =>
+            {
+                t.HasCheckConstraint("ck_tasks_title", "char_length(title) BETWEEN 1 AND 200");
+            });
+            task.Property(t => t.Title).HasMaxLength(TaskRules.MaxTitleLength);
+            task.Property(t => t.Rank).HasMaxLength(64).UseCollation("C");      // byte order, like card ranks
+            task.HasIndex(t => new { t.QuestId, t.Rank }).IsUnique();           // no shared positions (design §5.2)
+
+            // The Task's member must be its Quest's member: enforced by the database (design §5.5).
+            task.HasOne<Quest>().WithMany()
+                .HasForeignKey(t => new { t.QuestId, t.MemberId })
+                .HasPrincipalKey(q => new { q.Id, q.MemberId })
+                .OnDelete(DeleteBehavior.Cascade);
+
+            task.HasQueryFilter(t => t.MemberId == CurrentMemberId);
         });
 
         builder.Entity<HeroProgress>(hero =>

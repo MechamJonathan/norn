@@ -11,8 +11,8 @@ const board: Board = {
     {
       status: "skuld",
       quests: [
-        { id: "q1", key: "JOB-1", title: "Fix resume", status: "skuld", priority: "high", dueDate: "2026-12-12" },
-        { id: "q2", key: "JOB-2", title: "Email recruiter", status: "skuld", priority: "medium", dueDate: null },
+        { id: "q1", key: "JOB-1", title: "Fix resume", status: "skuld", priority: "high", dueDate: "2026-12-12", taskCount: 5, tasksDone: 2 },
+        { id: "q2", key: "JOB-2", title: "Email recruiter", status: "skuld", priority: "medium", dueDate: null, taskCount: 0, tasksDone: 0 },
       ],
     },
     { status: "verdandi", quests: [] },

@@ -412,6 +412,9 @@ namespace Norn.Api.Shared.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_quests");
 
+                    b.HasAlternateKey("Id", "MemberId")
+                        .HasName("ak_quests_id_member_id");
+
                     b.HasIndex("MemberId", "DueDate")
                         .HasDatabaseName("ix_quests_member_id_due_date")
                         .HasFilter("archived_at IS NULL AND status <> 'Urd'");
@@ -435,6 +438,62 @@ namespace Norn.Api.Shared.Persistence.Migrations
                             t.HasCheckConstraint("ck_quests_description", "description IS NULL OR char_length(description) <= 10000");
 
                             t.HasCheckConstraint("ck_quests_title", "char_length(title) BETWEEN 1 AND 200");
+                        });
+                });
+
+            modelBuilder.Entity("Norn.Api.Modules.Quests.QuestTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsDone")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_done");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<Guid>("QuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quest_id");
+
+                    b.Property<string>("Rank")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("rank")
+                        .UseCollation("C");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tasks");
+
+                    b.HasIndex("QuestId", "MemberId")
+                        .HasDatabaseName("ix_tasks_quest_id_member_id");
+
+                    b.HasIndex("QuestId", "Rank")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tasks_quest_id_rank");
+
+                    b.ToTable("tasks", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tasks_title", "char_length(title) BETWEEN 1 AND 200");
                         });
                 });
 
@@ -577,6 +636,17 @@ namespace Norn.Api.Shared.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_quests_sagas_saga_id_member_id");
+                });
+
+            modelBuilder.Entity("Norn.Api.Modules.Quests.QuestTask", b =>
+                {
+                    b.HasOne("Norn.Api.Modules.Quests.Quest", null)
+                        .WithMany()
+                        .HasForeignKey("QuestId", "MemberId")
+                        .HasPrincipalKey("Id", "MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tasks_quests_quest_id_member_id");
                 });
 
             modelBuilder.Entity("Norn.Api.Modules.Sagas.Saga", b =>

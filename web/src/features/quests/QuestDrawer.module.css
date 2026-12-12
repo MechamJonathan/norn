@@ -5,24 +5,48 @@
   background: rgba(5, 7, 9, 0.55);
 }
 
+/* The Quest window, centered on screen. Cut corners like Frame: the outer layer is the iron
+   border, the inner panel (which scrolls) sits 1px inside it. */
 .drawer {
+  --c: 18px;
   position: fixed;
   z-index: 41;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(600px, 100vw);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  width: min(860px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 1px;
+  background: var(--color-iron);
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.panel {
+  --ci: calc(var(--c) - 0.4px);
+  flex: 1;
+  min-width: 0;
   overflow-y: auto;
   background: var(--color-slate);
-  border-left: 1px solid var(--color-iron);
-  clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 calc(100% - 18px), 0 18px);
+  clip-path: polygon(var(--ci) 0, calc(100% - var(--ci)) 0, 100% var(--ci), 100% calc(100% - var(--ci)),
+    calc(100% - var(--ci)) 100%, var(--ci) 100%, 0 calc(100% - var(--ci)), 0 var(--ci));
+}
+
+/* Keep the (global, slim) scroll bar clear of the cut corners. */
+.panel::-webkit-scrollbar-track { margin: calc(var(--c) + 4px) 0; }
+
+/* Phones: use the whole screen. */
+@media (max-width: 600px) {
+  .drawer { --c: 0px; width: 100vw; max-height: 100dvh; height: 100dvh; padding: 0; }
 }
 
 .form {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 18px 28px 28px 34px;
+  padding: 18px 30px 28px;
 }
 
 .top { display: flex; align-items: center; gap: 12px; }
@@ -59,6 +83,26 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
+
+/* Description / Notes, read view: plain text that turns into a text box on click. */
+.notes {
+  display: block;
+  width: calc(100% + 20px);
+  min-height: 40px;
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--color-bone);
+  font: 15px/1.5 var(--font-body);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.notes:hover { background: var(--color-raised); border-color: var(--color-line); }
+.notes:focus-visible { outline: 2px solid var(--color-frost); outline-offset: 0; }
+.notesEmpty { color: var(--color-dim); }
 
 .actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .spacer { flex-grow: 1; }
