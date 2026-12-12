@@ -32,7 +32,7 @@ function renderLevelUp() {
 
 describe("LevelUp (FR-HERO-01)", () => {
   it("stays quiet on first load, then celebrates a level up", async () => {
-    mockHeroSequence(at(3, 1, "Novice"), at(4, 1, "Novice"));
+    mockHeroSequence(at(3, 1, "Peasant"), at(4, 1, "Peasant"));
     renderLevelUp();
     const region = screen.getByRole("status");
     await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1));
@@ -41,11 +41,11 @@ describe("LevelUp (FR-HERO-01)", () => {
     await userEvent.click(screen.getByRole("button", { name: "refresh" }));
 
     expect(await screen.findByText("Level up!")).toBeInTheDocument();
-    expect(region).toHaveTextContent("Lv. 4 · Novice");
+    expect(region).toHaveTextContent("Lv. 4 · Peasant");
   });
 
   it("announces a new rank when the look changes", async () => {
-    mockHeroSequence(at(4, 1, "Novice"), at(5, 5, "Wanderer"));
+    mockHeroSequence(at(4, 1, "Peasant"), at(5, 5, "Wanderer"));
     renderLevelUp();
     await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1));
 
@@ -55,7 +55,7 @@ describe("LevelUp (FR-HERO-01)", () => {
   });
 
   it("does nothing when the level goes down", async () => {
-    mockHeroSequence(at(5, 5, "Wanderer"), at(4, 1, "Novice"));
+    mockHeroSequence(at(5, 5, "Wanderer"), at(4, 1, "Peasant"));
     renderLevelUp();
     await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1));
 

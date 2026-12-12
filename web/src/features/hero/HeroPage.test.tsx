@@ -36,7 +36,7 @@ describe("HeroPage (FR-HERO-01)", () => {
 
     const ranks = within(await screen.findByRole("list")).getAllByRole("listitem");
     expect(ranks).toHaveLength(11);
-    expect(ranks[0]).toHaveTextContent("Novice");
+    expect(ranks[0]).toHaveTextContent("Peasant");
     expect(ranks[0]).toHaveTextContent("reached");
     expect(ranks[1]).toHaveTextContent("Wanderer");
     expect(ranks[1]).toHaveAttribute("aria-current", "step");

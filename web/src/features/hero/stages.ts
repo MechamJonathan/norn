@@ -26,7 +26,7 @@ import type { HeroCharacter } from "../../shared/api/types";
 export type HeroStage = { level: number; rank: string; image: string; face: [number, number] };
 
 const MALE: HeroStage[] = [
-  { level: 1, rank: "Novice", image: hero01, face: [0.57, 0.37] },
+  { level: 1, rank: "Peasant", image: hero01, face: [0.57, 0.37] },
   { level: 5, rank: "Wanderer", image: hero05, face: [0.58, 0.37] },
   { level: 10, rank: "Explorer", image: hero10, face: [0.54, 0.39] },
   { level: 15, rank: "Warrior", image: hero15, face: [0.53, 0.36] },
@@ -40,7 +40,7 @@ const MALE: HeroStage[] = [
 ];
 
 const FEMALE: HeroStage[] = [
-  { level: 1, rank: "Novice", image: heroine01, face: [0.52, 0.28] },
+  { level: 1, rank: "Peasant", image: heroine01, face: [0.52, 0.28] },
   { level: 5, rank: "Wanderer", image: heroine05, face: [0.55, 0.26] },
   { level: 10, rank: "Explorer", image: heroine10, face: [0.52, 0.26] },
   { level: 15, rank: "Warrior", image: heroine15, face: [0.55, 0.29] },

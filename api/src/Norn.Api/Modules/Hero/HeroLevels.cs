@@ -27,7 +27,7 @@ public static class HeroLevels
     /// <summary>The 11 looks, in order. A hero shows the highest stage at or below their level.</summary>
     public static readonly IReadOnlyList<HeroStage> Stages =
     [
-        new(1, "Novice"), new(5, "Wanderer"), new(10, "Explorer"), new(15, "Warrior"),
+        new(1, "Peasant"), new(5, "Wanderer"), new(10, "Explorer"), new(15, "Warrior"),
         new(20, "Veteran"), new(25, "Champion"), new(30, "Jarl"), new(35, "Chieftain"),
         new(40, "King", "Queen"), new(45, "Legend"), new(50, "Norse God", "Norse Goddess"),
     ];

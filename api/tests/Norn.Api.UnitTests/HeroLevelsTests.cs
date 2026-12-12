@@ -35,8 +35,8 @@ public sealed class HeroLevelsTests
     }
 
     [Theory]
-    [InlineData(1, 1, "Novice")]
-    [InlineData(4, 1, "Novice")]
+    [InlineData(1, 1, "Peasant")]
+    [InlineData(4, 1, "Peasant")]
     [InlineData(5, 5, "Wanderer")]
     [InlineData(7, 5, "Wanderer")]
     [InlineData(30, 30, "Jarl")]
@@ -59,7 +59,7 @@ public sealed class HeroLevelsTests
     [InlineData(40, "King", "Queen")]
     [InlineData(50, "Norse God", "Norse Goddess")]
     [InlineData(30, "Jarl", "Jarl")]
-    [InlineData(1, "Novice", "Novice")]
+    [InlineData(1, "Peasant", "Peasant")]
     public void Two_ranks_differ_for_the_female_hero(int level, string male, string female)
     {
         var stage = HeroLevels.StageFor(level);

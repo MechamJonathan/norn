@@ -30,13 +30,13 @@ public sealed class HeroTests(NornApiFactory factory) : IClassFixture<NornApiFac
 
     [Fact]
     [Trait("Req", "FR-HERO-01")]
-    public async Task A_new_member_is_a_level_1_Novice()
+    public async Task A_new_member_is_a_level_1_Peasant()
     {
         var hero = await HeroAsync(await NewMemberAsync());
 
         ShouldHave(hero, quests: 0, sagas: 0, level: 1);
         hero.GetProperty("character").GetString().ShouldBe("male");
-        hero.GetProperty("rank").GetString().ShouldBe("Novice");
+        hero.GetProperty("rank").GetString().ShouldBe("Peasant");
         hero.GetProperty("stage").GetInt32().ShouldBe(1);
         hero.GetProperty("xp").GetInt32().ShouldBe(0);
         hero.GetProperty("levelXp").GetInt32().ShouldBe(0);
