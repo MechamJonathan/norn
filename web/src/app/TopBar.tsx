@@ -4,7 +4,6 @@ import { useNavigate } from "react-router";
 import { useLogout, useMe, useSagas } from "../shared/api/queries";
 import type { Saga } from "../shared/api/types";
 import { Frame } from "../shared/ui/Frame";
-import { Logo } from "../shared/ui/Logo";
 import { NewSagaDialog } from "../features/sagas/NewSagaDialog";
 import { rememberSaga } from "../features/sagas/lastSaga";
 import styles from "./TopBar.module.css";
@@ -28,16 +27,17 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
       <Frame>
         <nav className={styles.bar} aria-label="Main">
           <div className={styles.left}>
-            <Logo size={30} />
-            <Menu.Root>
-              <Menu.Trigger className={styles.sagaButton} aria-label="Switch Saga">
-                {currentSaga ? (
-                  <>
-                    <span className={styles.key}>{currentSaga.key}</span>
-                    <span>{currentSaga.name}</span>
-                  </>
-                ) : (
-                  <span>Choose a Saga</span>
+            {/* The Saga switcher belongs to the board; managing Sagas is its own tool in the tool bar. */}
+            {section === "Board" && (
+              <Menu.Root>
+                <Menu.Trigger className={styles.sagaButton} aria-label="Switch Saga">
+                  {currentSaga ? (
+                    <>
+                      <span className={styles.key}>{currentSaga.key}</span>
+                      <span>{currentSaga.name}</span>
+                    </>
+                  ) : (
+                    <span>Choose a Saga</span>
                 )}
                 <Chevron />
               </Menu.Trigger>
@@ -51,10 +51,10 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
                   ))}
                   <Menu.Separator className={styles.separator} />
                   <Menu.Item className={styles.menuItem} onSelect={() => setNewSagaOpen(true)}>+ New Saga</Menu.Item>
-                  <Menu.Item className={styles.menuItem} onSelect={() => navigate("/sagas")}>Manage Sagas…</Menu.Item>
                 </Menu.Content>
               </Menu.Portal>
             </Menu.Root>
+            )}
           </div>
 
           <div className={styles.tabs}>

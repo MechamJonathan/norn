@@ -5,6 +5,7 @@ import { RegisterPage } from "../features/auth/RegisterPage";
 import { BoardPage } from "../features/board/BoardPage";
 import { HomePage } from "../features/sagas/HomePage";
 import { ManageSagasPage } from "../features/sagas/ManageSagasPage";
+import { AppShell } from "./AppShell";
 import { ApiError } from "../shared/api/client";
 import { keys, useMe } from "../shared/api/queries";
 import { NoticesProvider } from "../shared/ui/notices";
@@ -45,9 +46,12 @@ export function AppRoutes() {
         <Route path="/register" element={<RegisterPage />} />
       </Route>
       <Route element={<RequireAuth />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/s/:sagaKey/board" element={<BoardPage />} />
-        <Route path="/sagas" element={<ManageSagasPage />} />
+        {/* Every signed-in page sits next to the tool bar. New tools add their routes here (and in tools.tsx). */}
+        <Route element={<AppShell />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/s/:sagaKey/board" element={<BoardPage />} />
+          <Route path="/sagas" element={<ManageSagasPage />} />
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

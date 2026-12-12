@@ -1,0 +1,56 @@
+import type { ReactNode } from "react";
+
+/**
+ * Norn's tools, shown in the left tool bar in this order.
+ * To add a tool: build its page, add its route in App.tsx, and add one entry here.
+ */
+export type Tool = {
+  id: string;
+  name: string;
+  /** Where the tool bar link goes. */
+  to: string;
+  /** Whether the current page belongs to this tool (highlights it in the tool bar). */
+  isActive: (pathname: string) => boolean;
+  /** A 24×24 line icon drawn in `currentColor`. */
+  icon: ReactNode;
+};
+
+export const TOOLS: Tool[] = [
+  {
+    id: "board",
+    name: "Quest Board",
+    to: "/", // opens the Saga used last
+    isActive: (path) => path === "/" || path.startsWith("/s/"),
+    icon: (
+      // An unrolled scroll: wooden rollers top and bottom, parchment with lines of writing.
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 5.5V18.5M18 5.5V18.5" />
+        <path d="M6 5.5H18V18.5H6Z" fill="currentColor" fillOpacity="0.12" stroke="none" />
+        <rect x="4" y="2.5" width="16" height="3" rx="1.5" />
+        <rect x="4" y="18.5" width="16" height="3" rx="1.5" />
+        <path d="M2.5 4H4M20 4H21.5M2.5 20H4M20 20H21.5" />
+        <path d="M8.75 9.5H15.25M8.75 12.5H15.25M8.75 15.5H13" strokeWidth="1.2" />
+      </svg>
+    ),
+  },
+  {
+    id: "sagas",
+    name: "Sagas",
+    to: "/sagas",
+    isActive: (path) => path === "/sagas",
+    icon: (
+      // A longship: curled dragon prow and stern, billowing striped sail, shields along the side.
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 15H21C19 19.5 5 19.5 3 15Z" />
+        <path d="M21 15C22.6 12.4 22.4 8.4 20 7.5C18.6 7 17.7 8.6 18.8 9.3" />
+        <path d="M3 15C1.5 13 1.6 10.1 3.3 9.5" />
+        <path d="M12 15V2.5" />
+        <path d="M6.5 4.4Q12 3.3 17.5 4.4Q18.7 8 17.5 11.6Q12 12.7 6.5 11.6Q5.3 8 6.5 4.4Z" />
+        <path d="M9.4 4Q8.9 8 9.4 12M14.6 4Q15.1 8 14.6 12" strokeWidth="1" />
+        <circle cx="7.5" cy="16.4" r="0.9" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="16.6" r="0.9" fill="currentColor" stroke="none" />
+        <circle cx="16.5" cy="16.4" r="0.9" fill="currentColor" stroke="none" />
+      </svg>
+    ),
+  },
+];
