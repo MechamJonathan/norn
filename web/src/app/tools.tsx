@@ -22,12 +22,14 @@ export const TOOLS: Tool[] = [
     to: "/", // opens the Saga used last
     isActive: (path) => path === "/" || path.startsWith("/s/"),
     icon: (
-      // A round Viking shield: rim, two painted quarters, iron boss in the middle.
+      // An unrolled scroll: wooden rollers top and bottom, parchment with lines of writing.
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 12V2.5A9.5 9.5 0 0 1 21.5 12ZM12 12V21.5A9.5 9.5 0 0 1 2.5 12Z" fill="currentColor" fillOpacity="0.22" stroke="none" />
-        <circle cx="12" cy="12" r="9.5" />
-        <path d="M12 2.5V9.2M12 14.8V21.5M2.5 12H9.2M14.8 12H21.5" strokeWidth="1" />
-        <circle cx="12" cy="12" r="2.8" fill="currentColor" fillOpacity="0.35" />
+        <path d="M6 5.5V18.5M18 5.5V18.5" />
+        <path d="M6 5.5H18V18.5H6Z" fill="currentColor" fillOpacity="0.12" stroke="none" />
+        <rect x="4" y="2.5" width="16" height="3" rx="1.5" />
+        <rect x="4" y="18.5" width="16" height="3" rx="1.5" />
+        <path d="M2.5 4H4M20 4H21.5M2.5 20H4M20 20H21.5" />
+        <path d="M8.75 9.5H15.25M8.75 12.5H15.25M8.75 15.5H13" strokeWidth="1.2" />
       </svg>
     ),
   },
