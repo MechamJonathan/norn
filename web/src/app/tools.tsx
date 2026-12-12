@@ -11,6 +11,7 @@ export type Tool = {
   to: string;
   /** Whether the current page belongs to this tool (highlights it in the tool bar). */
   isActive: (pathname: string) => boolean;
+  /** A 24×24 line icon drawn in `currentColor`. */
   icon: ReactNode;
 };
 
@@ -21,11 +22,12 @@ export const TOOLS: Tool[] = [
     to: "/", // opens the Saga used last
     isActive: (path) => path === "/" || path.startsWith("/s/"),
     icon: (
-      // Three columns: Skuld, Verdandi, Urd.
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <rect x="2" y="3" width="4.5" height="14" />
-        <rect x="7.75" y="3" width="4.5" height="9" />
-        <rect x="13.5" y="3" width="4.5" height="11.5" />
+      // A round Viking shield: rim, two painted quarters, iron boss in the middle.
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 12V2.5A9.5 9.5 0 0 1 21.5 12ZM12 12V21.5A9.5 9.5 0 0 1 2.5 12Z" fill="currentColor" fillOpacity="0.22" stroke="none" />
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M12 2.5V9.2M12 14.8V21.5M2.5 12H9.2M14.8 12H21.5" strokeWidth="1" />
+        <circle cx="12" cy="12" r="2.8" fill="currentColor" fillOpacity="0.35" />
       </svg>
     ),
   },
@@ -35,11 +37,17 @@ export const TOOLS: Tool[] = [
     to: "/sagas",
     isActive: (path) => path === "/sagas",
     icon: (
-      // A stack of Sagas.
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="M10 2L18 6L10 10L2 6Z" />
-        <path d="M2 10L10 14L18 10" />
-        <path d="M2 14L10 18L18 14" />
+      // A longship: curled dragon prow and stern, billowing striped sail, shields along the side.
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 15H21C19 19.5 5 19.5 3 15Z" />
+        <path d="M21 15C22.6 12.4 22.4 8.4 20 7.5C18.6 7 17.7 8.6 18.8 9.3" />
+        <path d="M3 15C1.5 13 1.6 10.1 3.3 9.5" />
+        <path d="M12 15V2.5" />
+        <path d="M6.5 4.4Q12 3.3 17.5 4.4Q18.7 8 17.5 11.6Q12 12.7 6.5 11.6Q5.3 8 6.5 4.4Z" />
+        <path d="M9.4 4Q8.9 8 9.4 12M14.6 4Q15.1 8 14.6 12" strokeWidth="1" />
+        <circle cx="7.5" cy="16.4" r="0.9" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="16.6" r="0.9" fill="currentColor" stroke="none" />
+        <circle cx="16.5" cy="16.4" r="0.9" fill="currentColor" stroke="none" />
       </svg>
     ),
   },
