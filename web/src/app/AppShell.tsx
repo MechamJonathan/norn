@@ -56,6 +56,11 @@ export function AppShell() {
                     <span className={styles.icon} aria-hidden="true">{tool.icon}</span>
                     <span className={styles.name}>{tool.name}</span>
                   </Link>
+                  {tool.Subnav && (
+                    <div className={styles.subnav}>
+                      <tool.Subnav />
+                    </div>
+                  )}
                 </li>
               );
             })}

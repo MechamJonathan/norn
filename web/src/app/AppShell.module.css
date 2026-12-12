@@ -116,7 +116,9 @@
 
 .content { min-width: 0; }
 
-/* Icons only: hide the words. */
+/* Icons only: the words and sub-lists (like the Sagas) are hidden. */
+.collapsed .subnav { display: none; }
+
 .collapsed .wordmark,
 .collapsed .label,
 .collapsed .name {
@@ -144,4 +146,5 @@
   }
   .tool, .brand, .toggle { justify-content: center; padding: 0; }
   .toggle { display: none; }
+  .subnav { display: none; }
 }
