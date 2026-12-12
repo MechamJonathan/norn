@@ -22,34 +22,35 @@ import heroine45 from "./art/heroine-45.webp";
 import heroine50 from "./art/heroine-50.webp";
 import type { HeroCharacter } from "../../shared/api/types";
 
-export type HeroStage = { level: number; rank: string; image: string };
+/** `face` is where the face sits in the art, as fractions of its width and height (for close-ups). */
+export type HeroStage = { level: number; rank: string; image: string; face: [number, number] };
 
 const MALE: HeroStage[] = [
-  { level: 1, rank: "Novice", image: hero01 },
-  { level: 5, rank: "Wanderer", image: hero05 },
-  { level: 10, rank: "Explorer", image: hero10 },
-  { level: 15, rank: "Warrior", image: hero15 },
-  { level: 20, rank: "Veteran", image: hero20 },
-  { level: 25, rank: "Champion", image: hero25 },
-  { level: 30, rank: "Jarl", image: hero30 },
-  { level: 35, rank: "Chieftain", image: hero35 },
-  { level: 40, rank: "King", image: hero40 },
-  { level: 45, rank: "Legend", image: hero45 },
-  { level: 50, rank: "Norse God", image: hero50 },
+  { level: 1, rank: "Novice", image: hero01, face: [0.57, 0.37] },
+  { level: 5, rank: "Wanderer", image: hero05, face: [0.58, 0.37] },
+  { level: 10, rank: "Explorer", image: hero10, face: [0.54, 0.39] },
+  { level: 15, rank: "Warrior", image: hero15, face: [0.53, 0.36] },
+  { level: 20, rank: "Veteran", image: hero20, face: [0.50, 0.32] },
+  { level: 25, rank: "Champion", image: hero25, face: [0.49, 0.28] },
+  { level: 30, rank: "Jarl", image: hero30, face: [0.48, 0.28] },
+  { level: 35, rank: "Chieftain", image: hero35, face: [0.47, 0.28] },
+  { level: 40, rank: "King", image: hero40, face: [0.59, 0.18] },
+  { level: 45, rank: "Legend", image: hero45, face: [0.54, 0.17] },
+  { level: 50, rank: "Norse God", image: hero50, face: [0.56, 0.14] },
 ];
 
 const FEMALE: HeroStage[] = [
-  { level: 1, rank: "Novice", image: heroine01 },
-  { level: 5, rank: "Wanderer", image: heroine05 },
-  { level: 10, rank: "Explorer", image: heroine10 },
-  { level: 15, rank: "Warrior", image: heroine15 },
-  { level: 20, rank: "Veteran", image: heroine20 },
-  { level: 25, rank: "Champion", image: heroine25 },
-  { level: 30, rank: "Jarl", image: heroine30 },
-  { level: 35, rank: "Chieftain", image: heroine35 },
-  { level: 40, rank: "Queen", image: heroine40 },
-  { level: 45, rank: "Legend", image: heroine45 },
-  { level: 50, rank: "Norse Goddess", image: heroine50 },
+  { level: 1, rank: "Novice", image: heroine01, face: [0.52, 0.28] },
+  { level: 5, rank: "Wanderer", image: heroine05, face: [0.55, 0.26] },
+  { level: 10, rank: "Explorer", image: heroine10, face: [0.52, 0.26] },
+  { level: 15, rank: "Warrior", image: heroine15, face: [0.55, 0.29] },
+  { level: 20, rank: "Veteran", image: heroine20, face: [0.50, 0.25] },
+  { level: 25, rank: "Champion", image: heroine25, face: [0.53, 0.14] },
+  { level: 30, rank: "Jarl", image: heroine30, face: [0.52, 0.14] },
+  { level: 35, rank: "Chieftain", image: heroine35, face: [0.57, 0.18] },
+  { level: 40, rank: "Queen", image: heroine40, face: [0.52, 0.14] },
+  { level: 45, rank: "Legend", image: heroine45, face: [0.51, 0.13] },
+  { level: 50, rank: "Norse Goddess", image: heroine50, face: [0.55, 0.34] },
 ];
 
 /**
@@ -59,9 +60,13 @@ const FEMALE: HeroStage[] = [
 export const HERO_STAGES: Record<HeroCharacter, HeroStage[]> = { male: MALE, female: FEMALE };
 
 /** The look for a stage level from the API (falls back to the first). */
-export function stageImage(stage: number, character: HeroCharacter = "male") {
+export function heroStage(stage: number, character: HeroCharacter = "male") {
   const stages = HERO_STAGES[character];
-  return (stages.find((s) => s.level === stage) ?? stages[0]).image;
+  return stages.find((s) => s.level === stage) ?? stages[0];
+}
+
+export function stageImage(stage: number, character: HeroCharacter = "male") {
+  return heroStage(stage, character).image;
 }
 
 /** "142 Quests · 6 Sagas completed", with singulars. */
