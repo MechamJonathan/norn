@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
-import type { Board, BoardStatus, Hero, Me, Quest, QuestPriority, QuestStatus, Saga, SagaOverview } from "./types";
+import type { Board, BoardStatus, Hero, HeroCharacter, Me, Quest, QuestPriority, QuestStatus, Saga, SagaOverview } from "./types";
 
 // Server state lives in TanStack Query's cache (design §9.2). These hooks are the only place
 // the UI talks to the API.
@@ -194,4 +194,13 @@ export function useMoveQuest(sagaId: string) {
 /** The member's hero: level, rank and totals. Refreshed whenever a Quest moves or a Saga changes. */
 export function useHero() {
   return useQuery({ queryKey: keys.hero, queryFn: () => api<Hero>("GET", "/hero") });
+}
+
+/** Pick which hero to play; the level and totals carry over. */
+export function useChooseHero() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (character: HeroCharacter) => api<Hero>("PUT", "/hero/character", { character }),
+    onSuccess: (hero) => queryClient.setQueryData(keys.hero, hero),
+  });
 }

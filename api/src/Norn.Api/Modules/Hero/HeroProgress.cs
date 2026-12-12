@@ -4,12 +4,14 @@ using Norn.Api.Shared.Persistence;
 namespace Norn.Api.Modules.Hero;
 
 /// <summary>
-/// Completions that were later deleted, per member. Live completions are counted from Quests and
-/// Sagas; these keep a deleted Quest or Saga from taking away what was earned (FR-HERO-01).
+/// A member's hero settings and completions that were later deleted. Live completions are counted
+/// from Quests and Sagas; the retired counts keep a deleted Quest or Saga from taking away what was
+/// earned (FR-HERO-01). There's no row until the member picks a hero or deletes finished work.
 /// </summary>
 public sealed class HeroProgress : IMemberOwned
 {
     public Guid MemberId { get; init; }
+    public HeroCharacter Character { get; set; } = HeroCharacter.Male;
     public int RetiredQuests { get; set; }
     public int RetiredSagas { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
@@ -22,14 +24,20 @@ public sealed class HeroProgress : IMemberOwned
     {
         if (quests == 0 && sagas == 0) return;
 
-        var progress = await db.HeroProgress.FirstOrDefaultAsync();
-        if (progress is null)
-        {
-            progress = new HeroProgress { MemberId = memberId };
-            db.HeroProgress.Add(progress);
-        }
+        var progress = await GetOrAddAsync(db, memberId);
         progress.RetiredQuests += quests;
         progress.RetiredSagas += sagas;
         progress.UpdatedAt = now;
+    }
+
+    /// <summary>The member's row, created (unsaved) if they don't have one yet.</summary>
+    public static async Task<HeroProgress> GetOrAddAsync(NornDbContext db, Guid memberId)
+    {
+        var progress = await db.HeroProgress.FirstOrDefaultAsync();
+        if (progress is not null) return progress;
+
+        progress = new HeroProgress { MemberId = memberId };
+        db.HeroProgress.Add(progress);
+        return progress;
     }
 }

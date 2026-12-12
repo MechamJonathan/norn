@@ -9,14 +9,22 @@ import hero35 from "./art/hero-35.webp";
 import hero40 from "./art/hero-40.webp";
 import hero45 from "./art/hero-45.webp";
 import hero50 from "./art/hero-50.webp";
+import heroine01 from "./art/heroine-01.webp";
+import heroine05 from "./art/heroine-05.webp";
+import heroine10 from "./art/heroine-10.webp";
+import heroine15 from "./art/heroine-15.webp";
+import heroine20 from "./art/heroine-20.webp";
+import heroine25 from "./art/heroine-25.webp";
+import heroine30 from "./art/heroine-30.webp";
+import heroine35 from "./art/heroine-35.webp";
+import heroine40 from "./art/heroine-40.webp";
+import heroine45 from "./art/heroine-45.webp";
+import heroine50 from "./art/heroine-50.webp";
+import type { HeroCharacter } from "../../shared/api/types";
 
 export type HeroStage = { level: number; rank: string; image: string };
 
-/**
- * The hero's 11 looks (FR-HERO-01). The API decides the level and stage; this list mirrors its
- * rank table (HeroLevels.Stages) so the page can show the whole ladder.
- */
-export const HERO_STAGES: HeroStage[] = [
+const MALE: HeroStage[] = [
   { level: 1, rank: "Novice", image: hero01 },
   { level: 5, rank: "Wanderer", image: hero05 },
   { level: 10, rank: "Explorer", image: hero10 },
@@ -30,9 +38,30 @@ export const HERO_STAGES: HeroStage[] = [
   { level: 50, rank: "Norse God", image: hero50 },
 ];
 
+const FEMALE: HeroStage[] = [
+  { level: 1, rank: "Novice", image: heroine01 },
+  { level: 5, rank: "Wanderer", image: heroine05 },
+  { level: 10, rank: "Explorer", image: heroine10 },
+  { level: 15, rank: "Warrior", image: heroine15 },
+  { level: 20, rank: "Veteran", image: heroine20 },
+  { level: 25, rank: "Champion", image: heroine25 },
+  { level: 30, rank: "Jarl", image: heroine30 },
+  { level: 35, rank: "Chieftain", image: heroine35 },
+  { level: 40, rank: "Queen", image: heroine40 },
+  { level: 45, rank: "Legend", image: heroine45 },
+  { level: 50, rank: "Norse Goddess", image: heroine50 },
+];
+
+/**
+ * Each hero's 11 looks (FR-HERO-01). The API decides the level, stage and rank; these lists
+ * mirror its rank table (HeroLevels.Stages) so the page can show the whole ladder.
+ */
+export const HERO_STAGES: Record<HeroCharacter, HeroStage[]> = { male: MALE, female: FEMALE };
+
 /** The look for a stage level from the API (falls back to the first). */
-export function stageImage(stage: number) {
-  return (HERO_STAGES.find((s) => s.level === stage) ?? HERO_STAGES[0]).image;
+export function stageImage(stage: number, character: HeroCharacter = "male") {
+  const stages = HERO_STAGES[character];
+  return (stages.find((s) => s.level === stage) ?? stages[0]).image;
 }
 
 /** "142 Quests · 6 Sagas completed", with singulars. */

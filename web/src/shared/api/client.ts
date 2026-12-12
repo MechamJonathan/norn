@@ -32,7 +32,7 @@ const CSRF_REJECTED = "Missing or invalid CSRF token.";
  * Calls the API. Same origin, cookie session, and the CSRF header on every
  * state-changing request (design §8.3).
  */
-export async function api<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+export async function api<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
   try {
     return await send<T>(method, path, body, false);
   } catch (error) {

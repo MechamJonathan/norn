@@ -8,7 +8,7 @@ import { renderWithApp } from "../../test/render";
 import { LevelUp } from "./LevelUp";
 
 const at = (level: number, stage: number, rank: string): Hero => ({
-  level, rank, stage, questsCompleted: 0, sagasCompleted: 0, xp: 0, levelXp: 0, nextLevelXp: 100,
+  character: "male", level, rank, stage, questsCompleted: 0, sagasCompleted: 0, xp: 0, levelXp: 0, nextLevelXp: 100,
 });
 
 /** Answers /hero with each value in turn (the last one repeats). */

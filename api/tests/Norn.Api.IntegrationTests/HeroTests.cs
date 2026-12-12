@@ -35,6 +35,7 @@ public sealed class HeroTests(NornApiFactory factory) : IClassFixture<NornApiFac
         var hero = await HeroAsync(await NewMemberAsync());
 
         ShouldHave(hero, quests: 0, sagas: 0, level: 1);
+        hero.GetProperty("character").GetString().ShouldBe("male");
         hero.GetProperty("rank").GetString().ShouldBe("Novice");
         hero.GetProperty("stage").GetInt32().ShouldBe(1);
         hero.GetProperty("xp").GetInt32().ShouldBe(0);
@@ -139,5 +140,42 @@ public sealed class HeroTests(NornApiFactory factory) : IClassFixture<NornApiFac
         var response = await factory.CreateNornClient().GetAsync("/api/v1/hero");
 
         response.StatusCode.ShouldBe(System.Net.HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-HERO-01")]
+    public async Task Choosing_the_female_hero_is_remembered_and_keeps_progress()
+    {
+        var client = await NewMemberAsync();
+        var saga = await client.CreateSagaAsync("Job search", "JOB");
+        var done = await DoneQuestAsync(client, saga, "One");
+        await DoneQuestAsync(client, saga, "Two");
+        await DoneQuestAsync(client, saga, "Three");
+
+        var chosen = await client.JsonAsync(HttpMethod.Put, "/api/v1/hero/character", new { character = "female" });
+
+        chosen.GetProperty("character").GetString().ShouldBe("female");
+        ShouldHave(chosen, quests: 3, sagas: 0, level: 2);
+
+        // Banking a delete must not reset the choice, and the choice must not touch the totals.
+        (await client.DeleteAsync($"/api/v1/quests/{done}")).EnsureSuccessStatusCode();
+        var hero = await HeroAsync(client);
+        hero.GetProperty("character").GetString().ShouldBe("female");
+        ShouldHave(hero, quests: 3, sagas: 0, level: 2);
+
+        var back = await client.JsonAsync(HttpMethod.Put, "/api/v1/hero/character", new { character = "male" });
+        back.GetProperty("character").GetString().ShouldBe("male");
+    }
+
+    [Fact]
+    [Trait("Req", "FR-HERO-01")]
+    public async Task Choosing_a_hero_needs_a_valid_choice()
+    {
+        var client = await NewMemberAsync();
+
+        (await client.SendAsync(HttpMethod.Put, "/api/v1/hero/character", new { })).StatusCode
+            .ShouldBe(System.Net.HttpStatusCode.BadRequest);
+        (await client.SendAsync(HttpMethod.Put, "/api/v1/hero/character", new { character = "dragon" })).StatusCode
+            .ShouldBe(System.Net.HttpStatusCode.BadRequest);
     }
 }

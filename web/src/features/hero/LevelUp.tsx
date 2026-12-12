@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useHero } from "../../shared/api/queries";
+import type { HeroCharacter } from "../../shared/api/types";
 import styles from "./LevelUp.module.css";
 import { stageImage } from "./stages";
 
-type Moment = { id: number; level: number; rank: string; stage: number; newRank: boolean };
+type Moment = { id: number; level: number; rank: string; stage: number; newRank: boolean; character: HeroCharacter };
 
 /**
  * The "Level up" moment (FR-HERO-01). Watches the hero and, when the level goes up, shows a
@@ -19,6 +20,7 @@ export function LevelUp() {
   const level = hero.data?.level;
   const stage = hero.data?.stage;
   const rank = hero.data?.rank;
+  const character = hero.data?.character ?? "male";
 
   useEffect(() => {
     if (level === undefined || stage === undefined || rank === undefined) return;
@@ -26,9 +28,9 @@ export function LevelUp() {
     seen.current = { level, stage };
     // The first value is just where we start; only a rise afterwards is a level up.
     if (before && level > before.level) {
-      setMoment({ id: Date.now(), level, rank, stage, newRank: stage > before.stage });
+      setMoment({ id: Date.now(), level, rank, stage, newRank: stage > before.stage, character });
     }
-  }, [level, stage, rank]);
+  }, [level, stage, rank, character]);
 
   useEffect(() => {
     if (!moment) return;
@@ -40,7 +42,7 @@ export function LevelUp() {
     <output className={styles.region} aria-live="polite">
       {moment && (
         <div key={moment.id} className={styles.banner}>
-          <img className={styles.portrait} src={stageImage(moment.stage)} alt="" width={72} height={72} />
+          <img className={styles.portrait} src={stageImage(moment.stage, moment.character)} alt="" width={72} height={72} />
           <div className={styles.text}>
             <span className={styles.title}>Level up!</span>
             <span className={styles.detail}>

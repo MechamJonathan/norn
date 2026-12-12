@@ -314,6 +314,12 @@ namespace Norn.Api.Shared.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("member_id");
 
+                    b.Property<string>("Character")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("character");
+
                     b.Property<int>("RetiredQuests")
                         .HasColumnType("integer")
                         .HasColumnName("retired_quests");

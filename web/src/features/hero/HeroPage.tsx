@@ -1,6 +1,6 @@
 import { TopBar } from "../../app/TopBar";
-import { useHero } from "../../shared/api/queries";
-import type { Hero } from "../../shared/api/types";
+import { useChooseHero, useHero } from "../../shared/api/queries";
+import type { Hero, HeroCharacter } from "../../shared/api/types";
 import { Frame } from "../../shared/ui/Frame";
 import styles from "./hero.module.css";
 import { HERO_STAGES, stageImage, totalsText } from "./stages";
@@ -33,7 +33,7 @@ function HeroSheet({ hero }: { hero: Hero }) {
         <Frame className={styles.portraitFrame} fill="#000">
           <img
             className={styles.portrait}
-            src={stageImage(hero.stage)}
+            src={stageImage(hero.stage, hero.character)}
             alt={`Level ${level} hero, ${rank}`}
             width={320}
             height={320}
@@ -68,6 +68,8 @@ function HeroSheet({ hero }: { hero: Hero }) {
           </div>
 
           <p className={styles.hint}>A finished Quest earns 10 XP; a completed Saga earns 50.</p>
+
+          <HeroPicker hero={hero} />
         </div>
       </section>
 
@@ -77,7 +79,7 @@ function HeroSheet({ hero }: { hero: Hero }) {
           <span className={styles.rule} />
         </div>
         <ol className={styles.ranks}>
-          {HERO_STAGES.map((stage) => {
+          {HERO_STAGES[hero.character].map((stage) => {
             const reached = level >= stage.level;
             const current = stage.level === hero.stage;
             return (
@@ -96,5 +98,37 @@ function HeroSheet({ hero }: { hero: Hero }) {
         </ol>
       </section>
     </>
+  );
+}
+
+const CHOICES: { character: HeroCharacter; label: string }[] = [
+  { character: "male", label: "Male hero" },
+  { character: "female", label: "Female hero" },
+];
+
+/** Choose which hero to play. Shows each at your current stage; your level carries over. */
+function HeroPicker({ hero }: { hero: Hero }) {
+  const choose = useChooseHero();
+
+  return (
+    <fieldset className={styles.picker}>
+      <legend className={styles.xpLabel}>Your hero</legend>
+      {CHOICES.map(({ character, label }) => {
+        const selected = hero.character === character;
+        return (
+          <button
+            key={character}
+            type="button"
+            className={`${styles.choice} ${selected ? styles.chosen : ""}`}
+            aria-label={label}
+            aria-pressed={selected}
+            disabled={choose.isPending}
+            onClick={() => !selected && choose.mutate(character)}
+          >
+            <img src={stageImage(hero.stage, character)} alt="" width={56} height={56} />
+          </button>
+        );
+      })}
+    </fieldset>
   );
 }

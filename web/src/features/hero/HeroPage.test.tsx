@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Hero } from "../../shared/api/types";
 import { renderWithApp } from "../../test/render";
@@ -12,7 +13,7 @@ function mockHero(hero: Hero) {
 }
 
 const wanderer: Hero = {
-  level: 7, rank: "Wanderer", stage: 5, questsCompleted: 21, sagasCompleted: 1,
+  character: "male", level: 7, rank: "Wanderer", stage: 5, questsCompleted: 21, sagasCompleted: 1,
   xp: 260, levelXp: 225, nextLevelXp: 280,
 };
 
@@ -50,5 +51,28 @@ describe("HeroPage (FR-HERO-01)", () => {
 
     expect(await screen.findByText("Max level")).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Max level" })).toHaveAttribute("aria-valuetext", "Level 50, the highest level");
+  });
+
+  it("switches to the female hero, whose ladder has a Queen and a Norse Goddess", async () => {
+    const female: Hero = { ...wanderer, character: "female" };
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      const body = url.endsWith("/hero/character") ? female : url.endsWith("/hero") ? wanderer : {};
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    renderWithApp(<HeroPage />, { route: "/hero" });
+
+    const male = await screen.findByRole("button", { name: "Male hero" });
+    expect(male).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("list")).toHaveTextContent("King");
+
+    await userEvent.click(screen.getByRole("button", { name: "Female hero" }));
+
+    expect(await screen.findByRole("button", { name: "Female hero", pressed: true })).toBeInTheDocument();
+    const ranks = screen.getByRole("list");
+    expect(ranks).toHaveTextContent("Queen");
+    expect(ranks).toHaveTextContent("Norse Goddess");
+    const put = fetch.mock.calls.find(([url]) => String(url).endsWith("/hero/character"));
+    expect(put?.[1]).toMatchObject({ method: "PUT", body: JSON.stringify({ character: "female" }) });
   });
 });

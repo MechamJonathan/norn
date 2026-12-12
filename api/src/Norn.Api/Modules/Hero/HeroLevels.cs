@@ -1,7 +1,17 @@
 namespace Norn.Api.Modules.Hero;
 
-/// <summary>One step of the hero's look: reached at <see cref="Level"/>, called <see cref="Rank"/>.</summary>
-public sealed record HeroStage(int Level, string Rank);
+/// <summary>Which hero a member plays. Both share levels; two ranks differ (King/Queen, Norse God/Goddess).</summary>
+public enum HeroCharacter { Male, Female }
+
+/// <summary>
+/// One step of the hero's look: reached at <see cref="Level"/>, called <see cref="Rank"/>
+/// (or <see cref="FemaleRank"/> for the female hero, where it differs).
+/// </summary>
+public sealed record HeroStage(int Level, string Rank, string? FemaleRank = null)
+{
+    public string RankFor(HeroCharacter character) =>
+        character == HeroCharacter.Female ? FemaleRank ?? Rank : Rank;
+}
 
 /// <summary>
 /// The hero's levelling rules (FR-HERO-01), the single source of truth for XP, levels and ranks.
@@ -19,7 +29,7 @@ public static class HeroLevels
     [
         new(1, "Novice"), new(5, "Wanderer"), new(10, "Explorer"), new(15, "Warrior"),
         new(20, "Veteran"), new(25, "Champion"), new(30, "Jarl"), new(35, "Chieftain"),
-        new(40, "King"), new(45, "Legend"), new(50, "Norse God"),
+        new(40, "King", "Queen"), new(45, "Legend"), new(50, "Norse God", "Norse Goddess"),
     ];
 
     public static int Xp(int questsCompleted, int sagasCompleted) =>

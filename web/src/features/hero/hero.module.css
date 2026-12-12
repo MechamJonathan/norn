@@ -84,6 +84,22 @@
 
 .hint { margin: 8px 0 0; font-size: 13px; color: var(--color-dim); }
 
+.picker { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; padding: 0; border: 0; }
+.picker legend { float: left; margin-right: 2px; padding: 0; }
+
+.choice {
+  display: block;
+  padding: 0;
+  background: #000;
+  border: 1px solid var(--color-line);
+  cursor: pointer;
+}
+.choice img { display: block; width: 56px; height: 56px; image-rendering: pixelated; }
+.choice:hover { border-color: var(--color-silver); }
+.chosen, .chosen:hover { border-color: var(--color-frost); box-shadow: 0 0 0 1px var(--color-frost); }
+.choice:not(.chosen) img { filter: grayscale(0.6) brightness(0.75); }
+.choice:hover img { filter: none; }
+
 .section { display: flex; flex-direction: column; gap: 14px; }
 .sectionHeader { display: flex; align-items: center; gap: 12px; }
 .sectionTitle {

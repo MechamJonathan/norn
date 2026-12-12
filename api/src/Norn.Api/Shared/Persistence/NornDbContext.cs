@@ -104,6 +104,7 @@ public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurr
                 t.HasCheckConstraint("ck_hero_progress_retired", "retired_quests >= 0 AND retired_sagas >= 0");
             });
             hero.HasKey(h => h.MemberId);
+            hero.Property(h => h.Character).HasConversion<string>().HasMaxLength(16);
             hero.HasOne<Member>().WithOne().HasForeignKey<HeroProgress>(h => h.MemberId).OnDelete(DeleteBehavior.Cascade);
             hero.HasQueryFilter(h => h.MemberId == CurrentMemberId);
         });

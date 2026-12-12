@@ -54,4 +54,16 @@ public sealed class HeroLevelsTests
     {
         HeroLevels.Stages.Select(s => s.Level).ShouldBe([1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
     }
+
+    [Theory]
+    [InlineData(40, "King", "Queen")]
+    [InlineData(50, "Norse God", "Norse Goddess")]
+    [InlineData(30, "Jarl", "Jarl")]
+    [InlineData(1, "Novice", "Novice")]
+    public void Two_ranks_differ_for_the_female_hero(int level, string male, string female)
+    {
+        var stage = HeroLevels.StageFor(level);
+        stage.RankFor(HeroCharacter.Male).ShouldBe(male);
+        stage.RankFor(HeroCharacter.Female).ShouldBe(female);
+    }
 }
