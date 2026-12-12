@@ -54,3 +54,19 @@ export const STATUS_LABELS: Record<QuestStatus, { name: string; plain: string }>
 };
 
 export const PRIORITIES: QuestPriority[] = ["urgent", "high", "medium", "low"];
+
+/** The member's hero (FR-HERO-01). `levelXp`/`nextLevelXp` bound the current level; null next means max level. */
+export type HeroCharacter = "male" | "female";
+
+export type Hero = {
+  character: HeroCharacter;
+  level: number;
+  rank: string;
+  /** The look shown: the highest of 1, 5, 10 … 50 reached. */
+  stage: number;
+  questsCompleted: number;
+  sagasCompleted: number;
+  xp: number;
+  levelXp: number;
+  nextLevelXp: number | null;
+};

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
+import { HeroBadge } from "../features/hero/HeroBadge";
+import { LevelUp } from "../features/hero/LevelUp";
 import { Logo } from "../shared/ui/Logo";
 import styles from "./AppShell.module.css";
 import { TOOLS } from "./tools";
@@ -15,7 +17,7 @@ function readCollapsed() {
 }
 
 /**
- * The signed-in layout: a tool bar on the left (one link per tool) and the current page.
+ * The signed-in layout: a tool bar on the left (one link per tool, your hero at the bottom) and the current page.
  * The bar can shrink to icons only; that choice is remembered in this browser.
  */
 export function AppShell() {
@@ -62,6 +64,9 @@ export function AppShell() {
           </ul>
         </nav>
 
+        {/* FR-HERO-01: your hero, always in view. */}
+        <HeroBadge compact={collapsed} />
+
         <button
           type="button"
           className={styles.toggle}
@@ -77,6 +82,8 @@ export function AppShell() {
       <div className={styles.content}>
         <Outlet />
       </div>
+      {/* FR-HERO-01: celebrates a level up from whichever tool is open. */}
+      <LevelUp />
     </div>
   );
 }

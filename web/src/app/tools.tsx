@@ -53,4 +53,21 @@ export const TOOLS: Tool[] = [
       </svg>
     ),
   },
+  {
+    id: "hero",
+    name: "Hero",
+    to: "/hero",
+    isActive: (path) => path === "/hero",
+    icon: (
+      // A horned Viking helmet with a nose guard.
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5.5 15V13A6.5 6.5 0 0 1 18.5 13V15Z" />
+        <path d="M12 6.5V9" strokeWidth="1" />
+        <path d="M12 15V20" />
+        <path d="M5.5 15V19M18.5 15V19" />
+        <path d="M6.2 10.4C3.4 9.8 2.4 7 3.2 4C3.9 6.4 5.4 7.6 7.4 8.2" />
+        <path d="M17.8 10.4C20.6 9.8 21.6 7 20.8 4C20.1 6.4 18.6 7.6 16.6 8.2" />
+      </svg>
+    ),
+  },
 ];

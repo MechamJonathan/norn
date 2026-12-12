@@ -1,0 +1,146 @@
+/* Bottom of the tool bar: the hero's face in a medallion, with level and rank. */
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 6px 12px;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-bone);
+  text-decoration: none;
+}
+
+/* ── The medallion ─────────────────────────────────────────────────── */
+
+.medallion {
+  --size: 64px;
+  --ring: var(--color-iron);
+  --glow: transparent;
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+.medallion[data-tier="frost"] { --ring: var(--color-frost); --glow: rgba(142, 197, 232, 0.25); }
+.medallion[data-tier="gold"] { --ring: var(--color-high); --glow: rgba(232, 184, 92, 0.35); }
+.medallion[data-tier="storm"] { --ring: #b9e1ff; --glow: rgba(142, 197, 232, 0.6); }
+
+/* Inner ring, a dark gap, then an outer iron ring: a forged rim. */
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #000;
+  border: 2px solid var(--ring);
+  box-shadow:
+    0 0 0 2px var(--color-slate),
+    0 0 0 3px var(--color-iron),
+    0 0 14px 2px var(--glow);
+  transition: box-shadow 200ms ease;
+}
+
+/* Close-up on the face: the art is zoomed so its face point sits just above the centre. */
+.face img {
+  --zoom: 2.8;
+  position: absolute;
+  width: calc(var(--zoom) * 100%);
+  height: calc(var(--zoom) * 100%);
+  left: calc(50% - var(--fx) * var(--zoom) * 100%);
+  top: calc(46% - var(--fy) * var(--zoom) * 100%);
+  max-width: none;
+  image-rendering: pixelated;
+}
+
+/* Studs on either side of the rim. */
+.medallion::before,
+.medallion::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: calc(50% - 4px);
+  width: 6px;
+  height: 6px;
+  background: var(--color-slate);
+  border: 1px solid var(--ring);
+  transform: rotate(45deg);
+}
+.medallion::before { left: -5px; }
+.medallion::after { right: -5px; }
+
+/* The level gem, set into the bottom of the rim: a ring-coloured hexagon with a dark face. */
+.gem {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: -9px;
+  min-width: 24px;
+  height: 18px;
+  padding: 0 6px;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  background: var(--ring);
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
+  font: 600 11px/1 var(--font-head);
+  color: var(--color-bone);
+  font-variant-numeric: tabular-nums;
+  isolation: isolate;
+}
+.gem::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: var(--color-slate);
+  clip-path: polygon(5.5px 0, calc(100% - 5.5px) 0, 100% 50%, calc(100% - 5.5px) 100%, 5.5px 100%, 0 50%);
+}
+
+.badge:hover .face { box-shadow: 0 0 0 2px var(--color-slate), 0 0 0 3px var(--color-silver), 0 0 16px 3px var(--glow); }
+.here .face { box-shadow: 0 0 0 2px var(--color-slate), 0 0 0 3px var(--color-frost), 0 0 16px 3px var(--glow); }
+
+/* ── Words ─────────────────────────────────────────────────────────── */
+
+.text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.level {
+  font: 600 12px/1 var(--font-head);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-frost);
+}
+
+.rank {
+  font: 600 14px/1.1 var(--font-head);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Collapsed bar (and narrow windows): the medallion only; the words stay for screen readers. */
+.compact { justify-content: center; padding: 14px 0 12px; }
+.compact .medallion { --size: 42px; }
+.compact .gem { font-size: 10px; height: 16px; min-width: 20px; bottom: -8px; }
+.compact .text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .badge { justify-content: center; padding: 14px 0 12px; }
+  .medallion { --size: 42px; }
+  .gem { font-size: 10px; height: 16px; min-width: 20px; bottom: -8px; }
+  .text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

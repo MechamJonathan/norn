@@ -314,6 +314,14 @@ Isolation is enforced at three levels:
 | Max 50 Tasks / 20 Links / 20 Relations per Quest | | ✓ | Counting rows needs a lock or a trigger. The app checks while holding the Quest's row lock, which is enough |
 | Shorthand parsing, Today grouping | | ✓ | Business logic, not data integrity |
 
+### 5.9 The hero's XP (FR-HERO-01)
+
+- **What counts:** Quests in Urd (archived ones included) and Sagas marked completed, counted live. Moving a Quest out of Urd, or restoring a Saga, takes it off straight away.
+- **Deleting keeps what was earned.** Deleting a finished Quest, or a Saga with finished Quests in it, first adds them to the member's `hero_progress` row (`retired_quests`, `retired_sagas`), in the same transaction as the delete. Totals = live counts + retired counts.
+- **XP and levels** live in one place, `HeroLevels` (API): a Quest is 10 XP, a Saga 50; going from level L to L+1 costs `20 + 5·L` XP, up to level 50. Every fifth level (and level 1) is a new look and rank, 11 in all. The SPA only displays what `GET /hero` returns; its rank list mirrors the API's for the ladder.
+- **Two heroes.** Members choose a male or female hero (`hero_progress.character`, default male). They share levels and XP; only the art and two ranks differ (King/Queen at Lv 40, Norse God/Norse Goddess at Lv 50).
+- **Why not store the level?** Counting live keeps the hero exactly in step with the board without hooks on every move; only deletes, which destroy the evidence, need recording.
+
 ## 6. API design
 
 ### 6.1 Conventions
@@ -405,6 +413,9 @@ Every error uses **Problem Details** (RFC 9457), which ASP.NET Core produces nat
 | `PATCH` · `DELETE` | `/links/{id}` | Edit or remove | FR-QUEST-07 |
 | `POST` | `/quests/{id}/relations` | Add a Relation: `{ otherQuestId, kind: "blocks" \| "blocked_by" \| "relates_to" }` | FR-QUEST-11 |
 | `DELETE` | `/relations/{id}` | Remove | FR-QUEST-11 |
+| **Hero** | | | |
+| `GET` | `/hero` | `{ character, level, rank, stage, questsCompleted, sagasCompleted, xp, levelXp, nextLevelXp }` (§5.9) | FR-HERO-01 *(Could)* |
+| `PUT` | `/hero/character` | Choose the hero: `{ character: "male" \| "female" }`; returns the hero | FR-HERO-01 *(Could)* |
 | **Today** | | | |
 | `GET` | `/today` | `{ today, overdue[], dueToday[], inProgress[], comingUp[] }` (§10) | FR-TODAY-01–03, 05 |
 | **Demo** (demo instance only) | | | |

@@ -308,6 +308,39 @@ namespace Norn.Api.Shared.Persistence.Migrations
                     b.ToTable("members", (string)null);
                 });
 
+            modelBuilder.Entity("Norn.Api.Modules.Hero.HeroProgress", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("Character")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("character");
+
+                    b.Property<int>("RetiredQuests")
+                        .HasColumnType("integer")
+                        .HasColumnName("retired_quests");
+
+                    b.Property<int>("RetiredSagas")
+                        .HasColumnType("integer")
+                        .HasColumnName("retired_sagas");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("MemberId")
+                        .HasName("pk_hero_progress");
+
+                    b.ToTable("hero_progress", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_hero_progress_retired", "retired_quests >= 0 AND retired_sagas >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Norn.Api.Modules.Quests.Quest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -523,6 +556,16 @@ namespace Norn.Api.Shared.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_identity_user_tokens_members_user_id");
+                });
+
+            modelBuilder.Entity("Norn.Api.Modules.Hero.HeroProgress", b =>
+                {
+                    b.HasOne("Norn.Api.Modules.Accounts.Member", null)
+                        .WithOne()
+                        .HasForeignKey("Norn.Api.Modules.Hero.HeroProgress", "MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_hero_progress_members_member_id");
                 });
 
             modelBuilder.Entity("Norn.Api.Modules.Quests.Quest", b =>

@@ -1,0 +1,167 @@
+/* The Hero tool (FR-HERO-01). Pixel art stays crisp at any size. */
+
+.main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 32px 32px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.empty { margin: 0; color: var(--color-dim); font-size: 14px; }
+
+.sheet {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+}
+
+.portraitFrame { width: 320px; }
+
+.portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.details { display: flex; flex-direction: column; gap: 10px; }
+
+.level {
+  margin: 0;
+  font: 600 15px/1 var(--font-head);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-frost);
+}
+
+.rank {
+  margin: 0;
+  font: 600 44px/1.05 var(--font-head);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.totals { margin: 4px 0 12px; font-size: 16px; color: var(--color-silver); }
+
+.xp { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.xpLabel {
+  font: 600 13px/1 var(--font-head);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-silver);
+}
+
+/* Same diamond-capped bar as the Saga progress bar (FR-BOARD-08). */
+.track { display: flex; align-items: center; width: 260px; }
+
+.cap {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-silver);
+  transform: rotate(45deg);
+}
+
+.rail {
+  flex-grow: 1;
+  height: 8px;
+  margin: 0 3px;
+  border: 1px solid var(--color-iron);
+  display: flex;
+  overflow: hidden;
+}
+
+.fill {
+  background: linear-gradient(90deg, #6aa9d1, var(--color-frost));
+  transition: width 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.xpCount { font-size: 13px; color: var(--color-bone); font-variant-numeric: tabular-nums; }
+
+.hint { margin: 8px 0 0; font-size: 13px; color: var(--color-dim); }
+
+.picker { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; padding: 0; border: 0; }
+.picker legend { float: left; margin-right: 2px; padding: 0; }
+
+.choice {
+  display: block;
+  padding: 0;
+  background: #000;
+  border: 1px solid var(--color-line);
+  cursor: pointer;
+}
+.choice img { display: block; width: 56px; height: 56px; image-rendering: pixelated; }
+.choice:hover { border-color: var(--color-silver); }
+.chosen, .chosen:hover { border-color: var(--color-frost); box-shadow: 0 0 0 1px var(--color-frost); }
+.choice:not(.chosen) img { filter: grayscale(0.6) brightness(0.75); }
+.choice:hover img { filter: none; }
+
+.section { display: flex; flex-direction: column; gap: 14px; }
+.sectionHeader { display: flex; align-items: center; gap: 12px; }
+.sectionTitle {
+  margin: 0;
+  font: 600 16px/1 var(--font-head);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-silver);
+}
+.rule { flex-grow: 1; height: 1px; background: var(--color-line); }
+
+.ranks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px 10px;
+  background: #000;
+  border: 1px solid var(--color-line);
+}
+
+.stageImage { width: 100%; max-width: 84px; height: auto; aspect-ratio: 1; image-rendering: pixelated; }
+
+.stageLevel {
+  font: 600 11px/1 var(--font-head);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+
+.stageRank { font-size: 13px; color: var(--color-bone); text-align: center; }
+
+/* Ranks still ahead: shown in shadow. */
+.locked .stageImage { filter: grayscale(1) brightness(0.45) contrast(1.1); }
+.locked .stageRank { color: var(--color-dim); }
+
+.current { border-color: var(--color-frost); box-shadow: 0 0 0 1px var(--color-frost); }
+.current .stageLevel { color: var(--color-frost); }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .ranks { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .sheet { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .xp { justify-content: center; }
+}

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Norn.Api.Modules.Hero;
 using Norn.Api.Modules.Board;
 using Norn.Api.Shared;
 using Norn.Api.Shared.Persistence;
@@ -159,10 +160,14 @@ public static class QuestsEndpoints
         return Results.Ok(QuestDto.From(quest, found.Value.SagaKey));
     }
 
-    private static async Task<IResult> Delete(Guid id, NornDbContext db)
+    private static async Task<IResult> Delete(Guid id, NornDbContext db, TimeProvider clock)
     {
         var quest = await db.Quests.FirstOrDefaultAsync(q => q.Id == id);
         if (quest is null) return Problems.NotFound();
+
+        // A finished Quest keeps counting toward the hero after it's gone (FR-HERO-01).
+        if (quest.Status == QuestStatus.Urd)
+            await HeroProgress.RetireAsync(db, quest.MemberId, quests: 1, sagas: 0, clock.GetUtcNow());
 
         db.Quests.Remove(quest);
         await db.SaveChangesAsync();

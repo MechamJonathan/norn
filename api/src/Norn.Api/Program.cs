@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Norn.Api.Modules.Accounts;
 using Norn.Api.Modules.Board;
+using Norn.Api.Modules.Hero;
 using Norn.Api.Modules.Quests;
 using Norn.Api.Modules.Sagas;
 using Norn.Api.Shared.Health;
@@ -77,6 +78,7 @@ api.MapAccounts();
 api.MapSagas();
 api.MapQuests();
 api.MapBoard();
+api.MapHero();
 
 app.Run();
 

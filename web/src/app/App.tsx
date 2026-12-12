@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "rea
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { BoardPage } from "../features/board/BoardPage";
+import { HeroPage } from "../features/hero/HeroPage";
 import { HomePage } from "../features/sagas/HomePage";
 import { ManageSagasPage } from "../features/sagas/ManageSagasPage";
 import { AppShell } from "./AppShell";
@@ -51,6 +52,7 @@ export function AppRoutes() {
           <Route path="/" element={<HomePage />} />
           <Route path="/s/:sagaKey/board" element={<BoardPage />} />
           <Route path="/sagas" element={<ManageSagasPage />} />
+          <Route path="/hero" element={<HeroPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,0 +1,70 @@
+/* Sits just below the "Quest complete" notice, so both can show at once. */
+.region {
+  position: fixed;
+  top: 214px;
+  left: 50%;
+  z-index: 45;
+  transform: translateX(-50%);
+  width: min(460px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 22px 12px 12px;
+  overflow: hidden;
+  background: rgba(18, 22, 27, 0.97);
+  border: 1px solid var(--color-frost);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 24px rgba(142, 197, 232, 0.25);
+  animation: banner 4.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* A frost sheen sweeps across once. */
+.banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(142, 197, 232, 0.16) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: sheen 1.2s 0.3s ease-out both;
+}
+
+.portrait {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  background: #000;
+  image-rendering: pixelated;
+}
+
+.text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+.title {
+  font: 600 18px/1 var(--font-head);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--color-frost);
+  text-shadow: 0 0 18px rgba(142, 197, 232, 0.5);
+}
+
+.detail { font-size: 15px; font-weight: 500; color: var(--color-bone); }
+
+@media (prefers-reduced-motion: reduce) {
+  .banner { animation: none; }
+  .banner::after { display: none; }
+}
+
+@keyframes banner {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.96); }
+  8% { opacity: 1; transform: translateY(0) scale(1.02); }
+  14% { transform: scale(1); }
+  88% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+
+@keyframes sheen {
+  to { transform: translateX(100%); }
+}
