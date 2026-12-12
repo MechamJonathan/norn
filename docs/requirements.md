@@ -561,6 +561,23 @@ Acceptance criteria:
 - Given any logged-in screen, when I press `?`, then a cheat sheet lists every shortcut, grouped by screen. `Esc` closes it.
 - Given a button that has a shortcut, then its tooltip shows the key.
 
+### 5.11 Hero (`HERO`)
+
+A small reward that grows with you across every Saga, not just one board.
+
+#### FR-HERO-01 — A hero who levels up   [Could]
+As a member, I want a character whose picture upgrades as I finish Quests and Sagas, so that my progress over months feels like a journey, not just a count.
+
+Acceptance criteria:
+- Given I've finished Quests and Sagas, then my hero's picture is shown with my totals beside it, e.g. "142 Quests · 6 Sagas completed".
+- Given my totals reach the next level's threshold, then the hero levels up: the picture changes to the next stage and the level number goes up.
+- Given I level up, then I see a brief "Level up" moment, like the "Quest complete" notice (FR-BOARD-09), which respects reduced motion (NFR-A11Y-04) and is announced politely to screen readers.
+- Given a Quest counts as finished when it reaches Urd, and a Saga when it's marked as completed, then moving it back out (or restoring the Saga) takes it off the total. Deleting a Quest or Saga doesn't take away levels already earned.
+- Given a screen reader, then the hero is described in text (e.g. "Level 4 hero: 142 Quests and 6 Sagas completed"), not only by its picture.
+- Given I turn it off in my profile settings, then it isn't shown.
+
+*Open:* where the hero lives (the tool bar, the profile page, or its own tool), how many levels there are and their thresholds, and where the original artwork for each stage comes from (open question 8).
+
 ## 6. Non-functional requirements
 
 All NFRs are **Must** unless marked otherwise.
@@ -672,7 +689,7 @@ All QRs are **Must** unless marked otherwise.
 |---|---|
 | **Must** | FR-AUTH-01, 02, 03, 04, 06, 09 · FR-SAGA-01, 02, 03 · FR-QUEST-01, 02, 04, 05, 06, 09 · FR-BOARD-01, 02, 03, 04, 07 · FR-BACKLOG-01, 02, 03, 04 · FR-QUICK-01, 02 · FR-FILTER-01 · FR-TODAY-01, 02, 03 · all NFRs and QRs not marked otherwise |
 | **Should** | FR-AUTH-05 · FR-SAGA-04, 05 · FR-QUEST-03, 07, 08, 11, 12 · FR-BOARD-05, 06 · FR-QUICK-03 · FR-FILTER-02, 03 · FR-TODAY-04 · FR-MOBILE-01, 03 · FR-KEYS-01, 02 · NFR-PERF-04 · NFR-REL-05 · QR-TEST-06 · QR-DOC-03 |
-| **Could** | FR-AUTH-08 · FR-QUEST-10 · FR-BOARD-08, 09, 10 · FR-BACKLOG-05 · FR-TODAY-05, 06 · FR-MOBILE-02 |
+| **Could** | FR-AUTH-08 · FR-QUEST-10 · FR-BOARD-08, 09, 10 · FR-BACKLOG-05 · FR-TODAY-05, 06 · FR-MOBILE-02 · FR-HERO-01 |
 | **Won't (v1)** | FR-AUTH-07 (email password reset) · FR-MOBILE-04 (add to home screen) · Tasks with their own status or dates (planned for v2) · everything listed in Non-goals (§2) |
 
 **Sanity check:** the Musts alone give a usable, demo-able desktop v1: sign up, create Sagas and Quests, run them across the board and backlog, capture fast, and see Today. All of that is tested, deployed by CI, and backed up.
@@ -688,6 +705,7 @@ All QRs are **Must** unless marked otherwise.
 | 5 | What's the monthly budget ceiling? | **Resolved:** as cheap as possible, see C4. | — |
 | 6 | Which domain name will the app and demo use? | **Open.** Recommendation: buy a personal domain (e.g. your name) that can also host a portfolio, and put Norn on subdomains (A3). | Before deploy milestone |
 | 7 | Which off-server storage will hold backups, within C4? | **Open.** | Before deploy milestone |
+| 8 | For the leveling hero (FR-HERO-01): how many levels and at what totals, where it's shown, and who makes the original artwork for each stage? | **Open.** | Before building FR-HERO-01 |
 
 ## 11. Success criteria
 
@@ -732,3 +750,4 @@ All QRs are **Must** unless marked otherwise.
 | 2026-12-10 | Built the three "fun" Coulds early, before M2: Saga progress bar (FR-BOARD-08), "Quest complete" moment (FR-BOARD-09), Old Norse day name (FR-TODAY-06). Their on/off switch waits for the profile settings page (FR-AUTH-06, M4). | My choice: they make the board feel rewarding, and they were small (about an hour or two). | Priority |
 | 2026-12-11 | Built the Manage Sagas page (FR-SAGA-03–05). In the UI, archiving a Saga is called **"Mark as completed"** and archived Sagas are listed as **Completed**. Delete is allowed on any Saga, active or completed, behind the type-the-name confirmation. | "Completed" matches how I think about finished Sagas; the confirmation makes deleting deliberate without forcing an extra step. | Requirement |
 | 2026-12-11 | **Sign-up is invite-only.** The register form needs an invite code set on the server (`Registration__InviteCode`); with none set, sign-up is closed. Added before going online, together with per-IP rate limits, a common-password check, and persisted cookie-encryption keys. | Norn is for me and one or two others, so open sign-up is only a risk: it would let bots create accounts. | Requirement |
+| 2026-12-12 | Added a leveling hero as **Could** (FR-HERO-01): a character picture that upgrades as Quests and Sagas are completed, with the totals shown beside it. | My idea, a reward that spans every Saga. Recorded now so it isn't lost; like the other fun extras, it's built after every Must and Should. | Requirement |
