@@ -4,7 +4,6 @@ import { useNavigate } from "react-router";
 import { useLogout, useMe, useSagas } from "../shared/api/queries";
 import type { Saga } from "../shared/api/types";
 import { Frame } from "../shared/ui/Frame";
-import { Logo } from "../shared/ui/Logo";
 import { NewSagaDialog } from "../features/sagas/NewSagaDialog";
 import { rememberSaga } from "../features/sagas/lastSaga";
 import styles from "./TopBar.module.css";
@@ -28,7 +27,6 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
       <Frame>
         <nav className={styles.bar} aria-label="Main">
           <div className={styles.left}>
-            <Logo size={30} />
             <Menu.Root>
               <Menu.Trigger className={styles.sagaButton} aria-label="Switch Saga">
                 {currentSaga ? (
