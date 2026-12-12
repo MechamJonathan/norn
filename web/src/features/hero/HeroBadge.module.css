@@ -1,0 +1,75 @@
+/* Bottom of the tool bar: the hero's portrait, level and rank. */
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-bone);
+  text-decoration: none;
+}
+.badge:hover .portrait { border-color: var(--color-silver); }
+.here .portrait { border-color: var(--color-frost); }
+
+/* The art has room around the figure, so zoom in a little, anchored at the feet. */
+.portrait {
+  flex: none;
+  position: relative;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--color-iron);
+}
+.portrait img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 125%;
+  height: 125%;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+}
+
+.text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.level {
+  font: 600 12px/1 var(--font-head);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-frost);
+}
+
+.rank {
+  font: 600 14px/1.1 var(--font-head);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Collapsed bar (and narrow windows): portrait only; the words stay for screen readers. */
+.compact { justify-content: center; padding: 10px 0; }
+.compact .portrait { width: 46px; height: 46px; }
+.compact .text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .badge { justify-content: center; padding: 10px 0; }
+  .portrait { width: 46px; height: 46px; }
+  .text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

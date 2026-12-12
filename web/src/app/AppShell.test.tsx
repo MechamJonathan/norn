@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithApp } from "../test/render";
 import { AppShell } from "./AppShell";
 
@@ -40,5 +40,18 @@ describe("AppShell tool bar", () => {
     expect(localStorage.getItem("norn:toolbarCollapsed")).toBe("1");
     // Links keep their names for screen readers even with the words hidden.
     expect(screen.getByRole("link", { name: "Sagas" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("shows your hero at the bottom, linking to the Hero page", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const body = String(input).endsWith("/hero")
+        ? { character: "female", level: 12, rank: "Explorer", stage: 10, questsCompleted: 50, sagasCompleted: 0, xp: 500, levelXp: 470, nextLevelXp: 550 }
+        : null;
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    renderAt("/s/JOB/board");
+
+    const badge = await screen.findByRole("link", { name: "Lv. 12 Explorer" });
+    expect(badge).toHaveAttribute("href", "/hero");
   });
 });
