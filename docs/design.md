@@ -666,7 +666,7 @@ Supply-chain risk (a compromised dependency) is reduced by lock files, dependenc
 | `/s/:sagaKey/board` | Board, Board + side panel | FR-BOARD-* |
 | `/s/:sagaKey/backlog` | Backlog | FR-BACKLOG-* |
 | `/s/:sagaKey/archived` | Archived Quests | FR-QUEST-08 |
-| `/q/:questKey` (e.g. `/q/JOB-15`) | The Quest opens in the side panel or drawer over its Saga's board | FR-QUEST-02, 12 |
+| `/q/:questKey` (e.g. `/q/JOB-15`) | The Quest opens in a centered window over its Saga's board (full screen on phones) | FR-QUEST-02, 12 |
 | `/settings` | Profile and preferences | FR-AUTH-06, FR-BOARD-08/09 |
 | `/demo` (demo instance only) | Creates a sandbox, then redirects to `/today` | QR-DEMO-01 |
 

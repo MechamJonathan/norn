@@ -11,7 +11,7 @@ import { RUNES } from "../../shared/ui/runes";
 import styles from "./QuestDrawer.module.css";
 import { TaskList } from "./TaskList";
 
-/** View and edit one Quest in a drawer over the board (FR-QUEST-02, 04, 05, 06, 09). */
+/** View and edit one Quest in a window centered over the board (FR-QUEST-02, 04, 05, 06, 09). */
 export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | null; sagaId: string; onClose: () => void }) {
   const quest = useQuest(questId);
 
@@ -20,15 +20,17 @@ export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | nu
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content className={styles.drawer} aria-describedby={undefined}>
-          {quest.data ? (
-            // Re-mount the form when a different Quest (or a newer version) loads.
-            <QuestForm key={`${quest.data.id}:${quest.data.updatedAt}`} quest={quest.data} sagaId={sagaId} onClose={onClose} />
-          ) : (
-            <div className={styles.loading}>
-              <Dialog.Title className={styles.srOnly}>Quest</Dialog.Title>
-              {quest.isError ? "This Quest couldn't be found." : "Loading…"}
-            </div>
-          )}
+          <div className={styles.panel}>
+            {quest.data ? (
+              // Re-mount the form when a different Quest (or a newer version) loads.
+              <QuestForm key={`${quest.data.id}:${quest.data.updatedAt}`} quest={quest.data} sagaId={sagaId} onClose={onClose} />
+            ) : (
+              <div className={styles.loading}>
+                <Dialog.Title className={styles.srOnly}>Quest</Dialog.Title>
+                {quest.isError ? "This Quest couldn't be found." : "Loading…"}
+              </div>
+            )}
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
