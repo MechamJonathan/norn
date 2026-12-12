@@ -14,14 +14,17 @@
 .left, .right { flex: 1 1 240px; display: flex; align-items: center; gap: 12px; }
 .right { justify-content: flex-end; }
 
-.saga {
+.sagaButton {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
   padding: 0 10px;
+  border: 0;
+  background: none;
   color: var(--color-bone);
   font: 500 15px var(--font-body);
+  cursor: pointer;
 }
 
 .key {

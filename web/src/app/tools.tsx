@@ -1,5 +1,4 @@
-import type { ComponentType, ReactNode } from "react";
-import { SagaNav } from "../features/sagas/SagaNav";
+import type { ReactNode } from "react";
 
 /**
  * Norn's tools, shown in the left tool bar in this order.
@@ -13,8 +12,6 @@ export type Tool = {
   /** Whether the current page belongs to this tool (highlights it in the tool bar). */
   isActive: (pathname: string) => boolean;
   icon: ReactNode;
-  /** Optional links shown under the tool when the bar is expanded (e.g. the Quest Board's Sagas). */
-  Subnav?: ComponentType;
 };
 
 export const TOOLS: Tool[] = [
@@ -23,7 +20,6 @@ export const TOOLS: Tool[] = [
     name: "Quest Board",
     to: "/", // opens the Saga used last
     isActive: (path) => path === "/" || path.startsWith("/s/"),
-    Subnav: SagaNav,
     icon: (
       // Three columns: Skuld, Verdandi, Urd.
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
