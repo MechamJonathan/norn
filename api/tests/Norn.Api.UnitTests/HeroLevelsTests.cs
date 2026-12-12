@@ -39,6 +39,7 @@ public sealed class HeroLevelsTests
     [InlineData(4, 1, "Peasant")]
     [InlineData(5, 5, "Wanderer")]
     [InlineData(7, 5, "Wanderer")]
+    [InlineData(20, 20, "Berserker")]
     [InlineData(30, 30, "Jarl")]
     [InlineData(49, 45, "Legend")]
     [InlineData(50, 50, "Norse God")]

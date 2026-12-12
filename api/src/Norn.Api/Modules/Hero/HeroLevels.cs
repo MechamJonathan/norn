@@ -28,7 +28,7 @@ public static class HeroLevels
     public static readonly IReadOnlyList<HeroStage> Stages =
     [
         new(1, "Peasant"), new(5, "Wanderer"), new(10, "Explorer"), new(15, "Warrior"),
-        new(20, "Veteran"), new(25, "Champion"), new(30, "Jarl"), new(35, "Chieftain"),
+        new(20, "Berserker"), new(25, "Champion"), new(30, "Jarl"), new(35, "Chieftain"),
         new(40, "King", "Queen"), new(45, "Legend"), new(50, "Norse God", "Norse Goddess"),
     ];
 

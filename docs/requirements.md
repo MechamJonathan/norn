@@ -576,7 +576,7 @@ Acceptance criteria:
 - Given a screen reader, then the hero is described in text (e.g. "Level 4 hero: 142 Quests and 6 Sagas completed"), not only by its picture.
 - Given I turn it off in my profile settings, then it isn't shown.
 
-*Decided* (open question 8): the hero has its own **Hero** tool. Levels run 1–50: a Quest is worth 10 XP, a completed Saga 50, and going from level L to L+1 costs 20 + 5·L XP (about 13 Quests for Lv 5, 711 for Lv 50). The look changes at levels 1, 5, 10 … 50: Peasant, Wanderer, Explorer, Warrior, Veteran, Champion, Jarl, Chieftain, King, Legend, Norse God. I can choose a male or female hero on the Hero page; the female hero's Lv 40 and Lv 50 ranks are Queen and Norse Goddess, and switching keeps my level. The artwork is mine.
+*Decided* (open question 8): the hero has its own **Hero** tool. Levels run 1–50: a Quest is worth 10 XP, a completed Saga 50, and going from level L to L+1 costs 20 + 5·L XP (about 13 Quests for Lv 5, 711 for Lv 50). The look changes at levels 1, 5, 10 … 50: Peasant, Wanderer, Explorer, Warrior, Berserker, Champion, Jarl, Chieftain, King, Legend, Norse God. I can choose a male or female hero on the Hero page; the female hero's Lv 40 and Lv 50 ranks are Queen and Norse Goddess, and switching keeps my level. The artwork is mine.
 
 ## 6. Non-functional requirements
 
