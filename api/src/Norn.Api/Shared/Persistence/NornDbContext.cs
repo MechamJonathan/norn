@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Norn.Api.Modules.Accounts;
+using Norn.Api.Modules.Hero;
 using Norn.Api.Modules.Quests;
 using Norn.Api.Modules.Sagas;
 using Norn.Api.Shared.Security;
@@ -21,6 +22,7 @@ public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurr
 
     public DbSet<Saga> Sagas => Set<Saga>();
     public DbSet<Quest> Quests => Set<Quest>();
+    public DbSet<HeroProgress> HeroProgress => Set<HeroProgress>();
 
     /// <summary>
     /// Read by the global query filters below. EF evaluates it per query, so every query is
@@ -93,6 +95,17 @@ public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurr
                 .OnDelete(DeleteBehavior.Cascade);
 
             quest.HasQueryFilter(q => q.MemberId == CurrentMemberId);
+        });
+
+        builder.Entity<HeroProgress>(hero =>
+        {
+            hero.ToTable("hero_progress", t =>
+            {
+                t.HasCheckConstraint("ck_hero_progress_retired", "retired_quests >= 0 AND retired_sagas >= 0");
+            });
+            hero.HasKey(h => h.MemberId);
+            hero.HasOne<Member>().WithOne().HasForeignKey<HeroProgress>(h => h.MemberId).OnDelete(DeleteBehavior.Cascade);
+            hero.HasQueryFilter(h => h.MemberId == CurrentMemberId);
         });
     }
 }

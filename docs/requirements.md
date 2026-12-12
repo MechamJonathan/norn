@@ -576,7 +576,7 @@ Acceptance criteria:
 - Given a screen reader, then the hero is described in text (e.g. "Level 4 hero: 142 Quests and 6 Sagas completed"), not only by its picture.
 - Given I turn it off in my profile settings, then it isn't shown.
 
-*Open:* where the hero lives (the tool bar, the profile page, or its own tool), how many levels there are and their thresholds, and where the original artwork for each stage comes from (open question 8).
+*Decided* (open question 8): the hero has its own **Hero** tool. Levels run 1–50: a Quest is worth 10 XP, a completed Saga 50, and going from level L to L+1 costs 20 + 5·L XP (about 13 Quests for Lv 5, 711 for Lv 50). The look changes at levels 1, 5, 10 … 50: Novice, Wanderer, Explorer, Warrior, Veteran, Champion, Jarl, Chieftain, King, Legend, Norse God. The artwork is mine.
 
 ## 6. Non-functional requirements
 
@@ -705,7 +705,7 @@ All QRs are **Must** unless marked otherwise.
 | 5 | What's the monthly budget ceiling? | **Resolved:** as cheap as possible, see C4. | — |
 | 6 | Which domain name will the app and demo use? | **Open.** Recommendation: buy a personal domain (e.g. your name) that can also host a portfolio, and put Norn on subdomains (A3). | Before deploy milestone |
 | 7 | Which off-server storage will hold backups, within C4? | **Open.** | Before deploy milestone |
-| 8 | For the leveling hero (FR-HERO-01): how many levels and at what totals, where it's shown, and who makes the original artwork for each stage? | **Open.** | Before building FR-HERO-01 |
+| 8 | For the leveling hero (FR-HERO-01): how many levels and at what totals, where it's shown, and who makes the original artwork for each stage? | **Resolved:** its own Hero tool; 50 levels on a "steady" curve; 11 looks; my artwork. See FR-HERO-01. | — |
 
 ## 11. Success criteria
 
@@ -751,3 +751,4 @@ All QRs are **Must** unless marked otherwise.
 | 2026-12-11 | Built the Manage Sagas page (FR-SAGA-03–05). In the UI, archiving a Saga is called **"Mark as completed"** and archived Sagas are listed as **Completed**. Delete is allowed on any Saga, active or completed, behind the type-the-name confirmation. | "Completed" matches how I think about finished Sagas; the confirmation makes deleting deliberate without forcing an extra step. | Requirement |
 | 2026-12-11 | **Sign-up is invite-only.** The register form needs an invite code set on the server (`Registration__InviteCode`); with none set, sign-up is closed. Added before going online, together with per-IP rate limits, a common-password check, and persisted cookie-encryption keys. | Norn is for me and one or two others, so open sign-up is only a risk: it would let bots create accounts. | Requirement |
 | 2026-12-12 | Added a leveling hero as **Could** (FR-HERO-01): a character picture that upgrades as Quests and Sagas are completed, with the totals shown beside it. | My idea, a reward that spans every Saga. Recorded now so it isn't lost; like the other fun extras, it's built after every Must and Should. | Requirement |
+| 2026-12-12 | Built the leveling hero early (FR-HERO-01): a Hero tool with the portrait, level, rank, totals, XP bar and ranks ladder, plus a "Level up" notice. Its on/off switch waits for the profile settings page (FR-AUTH-06, M4). | I had time and the artwork ready; it's self-contained (one table, one endpoint, one page). | Priority |

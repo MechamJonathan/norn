@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Norn.Api.Modules.Hero;
 using Norn.Api.Modules.Quests;
 using Norn.Api.Shared;
 using Norn.Api.Shared.Persistence;
@@ -153,7 +154,8 @@ public static partial class SagasEndpoints
     /// FR-SAGA-05: permanent delete. The request must repeat the Saga's name, so a stray click or
     /// script can't delete one by accident. The database cascades to its Quests.
     /// </summary>
-    private static async Task<IResult> Delete(Guid id, [Microsoft.AspNetCore.Mvc.FromBody] DeleteSagaRequest request, NornDbContext db)
+    private static async Task<IResult> Delete(
+        Guid id, [Microsoft.AspNetCore.Mvc.FromBody] DeleteSagaRequest request, NornDbContext db, TimeProvider clock)
     {
         var saga = await db.Sagas.FirstOrDefaultAsync(s => s.Id == id);
         if (saga is null) return Problems.NotFound();
@@ -161,6 +163,11 @@ public static partial class SagasEndpoints
         var typed = request.ConfirmName?.Trim() ?? "";
         if (!string.Equals(typed, saga.Name.Trim(), StringComparison.OrdinalIgnoreCase))
             return Validation.Single("confirmName", $"Type the Saga's name, {saga.Name}, to confirm.");
+
+        // Its finished Quests (and the Saga, if completed) keep counting toward the hero (FR-HERO-01).
+        var doneQuests = await db.Quests.CountAsync(q => q.SagaId == saga.Id && q.Status == QuestStatus.Urd);
+        await HeroProgress.RetireAsync(
+            db, saga.MemberId, quests: doneQuests, sagas: saga.ArchivedAt is null ? 0 : 1, clock.GetUtcNow());
 
         db.Sagas.Remove(saga);
         await db.SaveChangesAsync();

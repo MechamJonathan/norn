@@ -25,6 +25,7 @@ describe("AppShell tool bar", () => {
     const tools = screen.getByRole("navigation", { name: "Tools" });
     expect(tools).toHaveTextContent("Quest Board");
     expect(tools).toHaveTextContent("Sagas");
+    expect(screen.getByRole("link", { name: "Hero" })).toHaveAttribute("href", "/hero");
     expect(screen.getByRole("link", { name: "Quest Board" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Sagas" })).not.toHaveAttribute("aria-current");
   });

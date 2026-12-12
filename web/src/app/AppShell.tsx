@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
+import { LevelUp } from "../features/hero/LevelUp";
 import { Logo } from "../shared/ui/Logo";
 import styles from "./AppShell.module.css";
 import { TOOLS } from "./tools";
@@ -77,6 +78,8 @@ export function AppShell() {
       <div className={styles.content}>
         <Outlet />
       </div>
+      {/* FR-HERO-01: celebrates a level up from whichever tool is open. */}
+      <LevelUp />
     </div>
   );
 }

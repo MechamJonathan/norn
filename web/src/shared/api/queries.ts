@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
-import type { Board, BoardStatus, Me, Quest, QuestPriority, QuestStatus, Saga, SagaOverview } from "./types";
+import type { Board, BoardStatus, Hero, Me, Quest, QuestPriority, QuestStatus, Saga, SagaOverview } from "./types";
 
 // Server state lives in TanStack Query's cache (design §9.2). These hooks are the only place
 // the UI talks to the API.
@@ -11,6 +11,7 @@ export const keys = {
   sagaOverview: ["sagas", "overview"] as const,
   board: (sagaId: string) => ["board", sagaId] as const,
   quest: (id: string) => ["quest", id] as const,
+  hero: ["hero"] as const,
 };
 
 // ── Accounts ───────────────────────────────────────────────────────────────
@@ -97,6 +98,7 @@ function useSagaMutation<TInput extends { id: string }, TResult>(call: (input: T
       Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.sagas }),   // also covers keys.sagaOverview
         queryClient.invalidateQueries({ queryKey: keys.board(input.id) }),
+        queryClient.invalidateQueries({ queryKey: keys.hero }),     // completing a Saga earns XP
       ]),
   });
 }
@@ -132,7 +134,12 @@ export function useCreateQuest(sagaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: { title: string; status: BoardStatus }) => api<Quest>("POST", `/sagas/${sagaId}/quests`, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+    onSuccess: (quest) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+        // A Quest added straight into Urd counts as finished.
+        quest.status === "urd" ? queryClient.invalidateQueries({ queryKey: keys.hero }) : undefined,
+      ]),
   });
 }
 
@@ -158,7 +165,11 @@ export function useDeleteQuest(sagaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api<void>("DELETE", `/quests/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+        queryClient.invalidateQueries({ queryKey: keys.hero }),
+      ]),
   });
 }
 
@@ -170,6 +181,17 @@ export function useMoveQuest(sagaId: string) {
     mutationFn: ({ id, ...body }: MoveInput) => api<Quest>("POST", `/quests/${id}/move`, body),
     // Moves of the same card from this tab run one after another, so a tab never races itself (design §7.8).
     scope: { id: `move:${sagaId}` },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+        queryClient.invalidateQueries({ queryKey: keys.hero }),     // a Quest reaching (or leaving) Urd changes XP
+      ]),
   });
+}
+
+// ── Hero (FR-HERO-01) ──────────────────────────────────────────────────────
+
+/** The member's hero: level, rank and totals. Refreshed whenever a Quest moves or a Saga changes. */
+export function useHero() {
+  return useQuery({ queryKey: keys.hero, queryFn: () => api<Hero>("GET", "/hero") });
 }
