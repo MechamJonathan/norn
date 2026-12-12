@@ -77,6 +77,7 @@ var api = app.MapGroup("/api/v1").AddEndpointFilter<AntiforgeryFilter>();
 api.MapAccounts();
 api.MapSagas();
 api.MapQuests();
+api.MapTasks();
 api.MapBoard();
 api.MapHero();
 

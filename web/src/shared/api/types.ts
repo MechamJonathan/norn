@@ -24,6 +24,9 @@ export type BoardCard = {
   status: QuestStatus;
   priority: QuestPriority;
   dueDate: string | null;
+  /** Checklist progress (FR-QUEST-06): 0 Tasks means no checklist. */
+  taskCount: number;
+  tasksDone: number;
 };
 
 export type BoardColumn = { status: BoardStatus; quests: BoardCard[] };
@@ -70,3 +73,6 @@ export type Hero = {
   levelXp: number;
   nextLevelXp: number | null;
 };
+
+/** One step in a Quest's checklist (FR-QUEST-06). */
+export type QuestTask = { id: string; title: string; isDone: boolean };

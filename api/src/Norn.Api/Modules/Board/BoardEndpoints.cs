@@ -7,8 +7,10 @@ using Norn.Api.Shared.Persistence;
 
 namespace Norn.Api.Modules.Board;
 
+/// <summary>A card. <c>TaskCount</c>/<c>TasksDone</c> give its checklist progress, e.g. 2/5 (FR-QUEST-06).</summary>
 public sealed record BoardCard(
-    Guid Id, string Key, string Title, QuestStatus Status, QuestPriority Priority, DateOnly? DueDate);
+    Guid Id, string Key, string Title, QuestStatus Status, QuestPriority Priority, DateOnly? DueDate,
+    int TaskCount, int TasksDone);
 
 public sealed record BoardColumn(QuestStatus Status, IReadOnlyList<BoardCard> Quests);
 
@@ -41,12 +43,19 @@ public static class BoardEndpoints
         var quests = await db.Quests
             .Where(q => q.SagaId == sagaId && q.ArchivedAt == null && q.Status != QuestStatus.Backlog)
             .OrderBy(q => q.Rank)
+            .Select(q => new
+            {
+                Quest = q,
+                TaskCount = db.Tasks.Count(t => t.QuestId == q.Id),
+                TasksDone = db.Tasks.Count(t => t.QuestId == q.Id && t.IsDone),
+            })
             .ToListAsync();
 
         var columns = BoardColumns
             .Select(status => new BoardColumn(status, quests
-                .Where(q => q.Status == status)
-                .Select(q => new BoardCard(q.Id, $"{saga.Key}-{q.Number}", q.Title, q.Status, q.Priority, q.DueDate))
+                .Where(r => r.Quest.Status == status)
+                .Select(r => new BoardCard(r.Quest.Id, $"{saga.Key}-{r.Quest.Number}", r.Quest.Title, r.Quest.Status,
+                    r.Quest.Priority, r.Quest.DueDate, r.TaskCount, r.TasksDone))
                 .ToList()))
             .ToList();
 

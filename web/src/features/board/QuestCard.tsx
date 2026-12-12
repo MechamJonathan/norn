@@ -60,7 +60,26 @@ export function CardBody({ card, menu }: { card: BoardCard; menu?: React.ReactNo
         {menu}
       </div>
       <div className={styles.cardTitle}>{card.title}</div>
-      {card.dueDate && <div className={styles.cardDue}>Due {formatDate(card.dueDate)}</div>}
+      {(card.dueDate || card.taskCount > 0) && (
+        <div className={styles.cardFoot}>
+          {card.dueDate && <span className={styles.cardDue}>Due {formatDate(card.dueDate)}</span>}
+          {card.taskCount > 0 && <TaskProgress done={card.tasksDone} total={card.taskCount} />}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** Checklist progress on a card, e.g. "2/5" (FR-QUEST-06); frost when every Task is done. */
+function TaskProgress({ done, total }: { done: number; total: number }) {
+  return (
+    <span className={`${styles.cardTasks} ${done === total ? styles.cardTasksDone : ""}`}>
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="13" height="13" />
+        <path d="M4.5 8.2l2.4 2.4 4.6-5" />
+      </svg>
+      <span aria-hidden="true">{done}/{total}</span>
+      <span className={styles.srOnly}>{done} of {total} Tasks done</span>
+    </span>
   );
 }

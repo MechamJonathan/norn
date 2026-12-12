@@ -9,8 +9,9 @@ import { useNotices } from "../../shared/ui/notices";
 import { Rune } from "../../shared/ui/Rune";
 import { RUNES } from "../../shared/ui/runes";
 import styles from "./QuestDrawer.module.css";
+import { TaskList } from "./TaskList";
 
-/** View and edit one Quest in a drawer over the board (FR-QUEST-02, 04, 05, 09). */
+/** View and edit one Quest in a drawer over the board (FR-QUEST-02, 04, 05, 06, 09). */
 export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | null; sagaId: string; onClose: () => void }) {
   const quest = useQuest(questId);
 
@@ -109,6 +110,9 @@ function QuestForm({ quest, sagaId, onClose }: { quest: Quest; sagaId: string; o
           onChange={(e) => setDescription(e.target.value)} placeholder="Notes, links, anything that helps." />
         {apiError?.fieldError("description") && <span className={controlStyles.error}>{apiError.fieldError("description")}</span>}
       </div>
+
+      {/* Tasks save as you go; the Save button below is only for the fields above. */}
+      <TaskList questId={quest.id} sagaId={sagaId} />
 
       <div className={styles.actions}>
         <Button type="submit" variant="primary" disabled={!dirty || update.isPending}>
