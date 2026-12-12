@@ -44,6 +44,7 @@ function QuestForm({ quest, sagaId, onClose }: { quest: Quest; sagaId: string; o
   const [priority, setPriority] = useState<QuestPriority>(quest.priority);
   const [dueDate, setDueDate] = useState(quest.dueDate ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editingNotes, setEditingNotes] = useState(false);
 
   const apiError = update.error instanceof ApiError ? update.error : null;
   const status = STATUS_LABELS[quest.status];
@@ -105,9 +106,31 @@ function QuestForm({ quest, sagaId, onClose }: { quest: Quest; sagaId: string; o
       </div>
 
       <div className={controlStyles.field}>
-        <label htmlFor="quest-description" className={controlStyles.label}>Description</label>
-        <textarea id="quest-description" className={controlStyles.input} value={description} maxLength={10000}
-          onChange={(e) => setDescription(e.target.value)} placeholder="Notes, links, anything that helps." />
+        <label htmlFor="quest-description" className={controlStyles.label}>Description / Notes</label>
+        {/* Reads as plain text until clicked; then it's a normal text box. Edits still need Save. */}
+        {editingNotes || apiError?.fieldError("description") ? (
+          <textarea
+            id="quest-description"
+            className={controlStyles.input}
+            value={description}
+            maxLength={10000}
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- focus follows the user's click on the notes
+            autoFocus
+            onChange={(e) => setDescription(e.target.value)}
+            onBlur={() => setEditingNotes(false)}
+            placeholder="Notes, links, anything that helps."
+          />
+        ) : (
+          <button
+            type="button"
+            id="quest-description"
+            className={`${styles.notes} ${description ? "" : styles.notesEmpty}`}
+            onClick={() => setEditingNotes(true)}
+            title="Click to edit"
+          >
+            {description || "Add notes, links, anything that helps…"}
+          </button>
+        )}
         {apiError?.fieldError("description") && <span className={controlStyles.error}>{apiError.fieldError("description")}</span>}
       </div>
 

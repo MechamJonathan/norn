@@ -60,6 +60,26 @@
   gap: 16px;
 }
 
+/* Description / Notes, read view: plain text that turns into a text box on click. */
+.notes {
+  display: block;
+  width: calc(100% + 20px);
+  min-height: 40px;
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--color-bone);
+  font: 15px/1.5 var(--font-body);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.notes:hover { background: var(--color-raised); border-color: var(--color-line); }
+.notes:focus-visible { outline: 2px solid var(--color-frost); outline-offset: 0; }
+.notesEmpty { color: var(--color-dim); }
+
 .actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .spacer { flex-grow: 1; }
 .deleteButton { color: var(--color-urgent); }
