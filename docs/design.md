@@ -923,10 +923,18 @@ Images are tagged with the **git commit SHA** and pushed to GitHub Container Reg
   volumes:         pgdata, caddy-data (TLS certificates)
 ```
 
-- Ubuntu LTS with Docker. The firewall allows only **22** (SSH keys only, no passwords), **80**, and **443**. PostgreSQL is **never** exposed outside the Docker network.
+- Ubuntu 24.04 LTS with Docker, on a Hostinger **KVM 1** in a US data center. The firewall (ufw) allows only **22**, **80**, and **443**. PostgreSQL is **never** exposed outside the Docker network.
+- **SSH:** root logs in with a strong random password kept in 1Password, not a key (decision log, 2026-12-13). To make guessing hopeless: fail2ban bans an address after 5 wrong tries (longer each time it comes back), SSH allows 3 tries per connection and 30 s to log in, and the password is 24+ random characters. Automatic deploys (M2 pipeline) use their own separate key, kept only in GitHub's secrets.
+- `deploy/server/setup.sh` prepares a fresh server in one run, and is safe to run again:
+  - updates, with automatic security updates;
+  - a 2 GB swap file;
+  - Docker and Docker Compose, from Docker's official repository;
+  - log rotation;
+  - the firewall, fail2ban, and the SSH limits;
+  - `/opt/norn`.
 - Caddy obtains TLS certificates for both hostnames automatically once the domain's DNS points at the VPS (A3).
 - Memory budget for the entry-level plan (A2): PostgreSQL tuned small (`shared_buffers` ~256 MB), each API process capped with `DOTNET_GCHeapHardLimit`, and workstation GC. **(?)** Measure real usage during M0.
-- Docker log rotation (`max-size`) so logs can't fill the disk.
+- Docker log rotation (`max-size` 10 MB × 3 files per container) so logs can't fill the disk.
 
 ### 13.4 Safe migrations (QR-CI-03)
 
