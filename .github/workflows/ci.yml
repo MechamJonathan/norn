@@ -62,6 +62,16 @@ jobs:
       - name: Build
         run: npm run build
 
+  scripts:
+    name: Server scripts · shellcheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # shellcheck comes preinstalled on GitHub's Ubuntu runners.
+      - name: Lint shell scripts
+        run: find deploy -name '*.sh' -print0 | xargs -0 shellcheck --severity=style
+
   security:
     name: Security · secrets & dependencies
     runs-on: ubuntu-latest
