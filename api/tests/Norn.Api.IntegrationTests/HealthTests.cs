@@ -26,6 +26,16 @@ public sealed class HealthTests(NornApiFactory factory) : IClassFixture<NornApiF
     }
 
     [Fact]
+    [Trait("Req", "QR-CI-02")]
+    public async Task Version_reports_which_build_is_running()
+    {
+        var response = await _client.GetAsync("/api/v1/health/version", TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"version":"dev"}""");
+    }
+
+    [Fact]
     public async Task Unknown_route_returns_404()
     {
         var response = await _client.GetAsync("/", TestContext.Current.CancellationToken);

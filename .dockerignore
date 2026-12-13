@@ -1,0 +1,14 @@
+# Keep build contexts small and free of local junk and secrets.
+**/bin
+**/obj
+**/node_modules
+web/dist
+**/TestResults
+TestResults
+.git
+.github
+.env
+**/.env
+*.md
+docs
+api/tests

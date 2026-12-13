@@ -55,6 +55,17 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+// ── Admin commands (design §13.2) ───────────────────────────────────────────
+// `migrate`: bring the database schema up to date, then exit. The deploy runs it before
+// starting the new version: docker compose run --rm api migrate
+if (args is ["migrate", ..])
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<NornDbContext>().Database.Migrate();
+    app.Logger.LogInformation("Database is up to date.");
+    return;
+}
+
 app.UseForwardedHeaders();   // first, so everything after sees the real client IP (trusted proxies only)
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -72,6 +83,9 @@ if (app.Environment.IsDevelopment())
 
 app.MapHealthChecks("/api/v1/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/api/v1/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+// Which build is running: the git commit SHA baked into the image. The pipeline's smoke test waits for it.
+var version = app.Configuration["NORN_VERSION"] ?? "dev";
+app.MapGet("/api/v1/health/version", () => Results.Ok(new { version })).WithTags("Health");
 
 var api = app.MapGroup("/api/v1").AddEndpointFilter<AntiforgeryFilter>();
 api.MapAccounts();
