@@ -1,6 +1,6 @@
 # Norn runbook
 
-How to run Norn in production. The design's §13 says *why* it's built this way; this page says *what to type*. It grows through M6, with backups, the restore drill, password resets, and alerts.
+How to run Norn in production. The design's §13 says *why* it's built this way; this page says *what to type*. It grows through M6, with password resets and alerts.
 
 **Server:** Hostinger KVM 1, Ubuntu 24.04, `2.25.244.112`. **Site:** https://nornboard.tech
 
@@ -77,3 +77,44 @@ grep INVITE /opt/norn/.env
 ```
 
 To change it, edit that line, then run `cd /opt/norn && docker compose up -d api`. Set it to nothing to close sign-ups.
+
+## Backups
+
+Every night at 3 am Denver time, the database is dumped, encrypted by restic, and stored in the private Backblaze B2 bucket. The last 14 daily and 8 weekly backups are kept. 1Password's **"Norn backups"** item holds the bucket name, the endpoint, and the restic password. **Without that password, the backups can't be read.**
+
+On the server:
+
+```bash
+journalctl -u norn-backup -n 30          # how the last backup went
+cat /opt/norn/backups/last-success      # when the last good backup finished
+systemctl start norn-backup             # back up right now
+/opt/norn/bin/norn-restore-check        # restore the newest backup into a throwaway database and check it
+```
+
+### Restore drill (monthly)
+
+Run `/opt/norn/bin/norn-restore-check`, then add a line below. If it fails, fix the backups first.
+
+| Date | Result | Notes |
+|---|---|---|
+
+### Restoring for real (the server is gone)
+
+1. Set up a new server with `setup.sh` and `install.sh` (above).
+2. Rebuild `/opt/norn/backup.env` from the "Norn backups" item in 1Password. Make a new B2 application key if you didn't save the old one. The file is four lines:
+   ```
+   RESTIC_REPOSITORY=s3:https://<endpoint>/<bucket>
+   AWS_ACCESS_KEY_ID=<key ID>
+   AWS_SECRET_ACCESS_KEY=<key>
+   RESTIC_PASSWORD=<restic password>
+   ```
+   Run `chmod 600 /opt/norn/backup.env`, then run `install-backup.sh`. It keeps an existing `backup.env` and reconnects to the existing backups.
+3. Stop the API, restore the newest dump into the database, and start the API again:
+   ```bash
+   cd /opt/norn && docker compose stop api web
+   docker run --rm -i --env-file backup.env restic/restic:0.18.0 dump --tag nightly latest /norn.dump > /root/norn.dump
+   docker compose exec -T postgres pg_restore -U norn -d norn --clean --if-exists --no-owner < /root/norn.dump
+   docker compose up -d
+   ```
+4. Check https://nornboard.tech and log in.
+
