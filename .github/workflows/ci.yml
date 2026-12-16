@@ -1,5 +1,8 @@
-# Continuous integration (design §13.5, QR-CI-01).
-# Runs on every pull request and on every push to main.
+# Continuous integration and delivery (design §13.5, QR-CI-01, QR-CI-02).
+# Every pull request: lint, test, scan, and build the images.
+# Every push to main: the same, then publish the images to GHCR. The VPS notices the new build
+# within a minute and deploys it itself (pull deploy, deploy/server/deploy.sh); the smoke test
+# then waits for the live site to report this commit and checks it works.
 name: CI
 
 on:
@@ -12,7 +15,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push replaces an older PR run. On main every run finishes, so no publish or smoke test is cut short.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   api:
@@ -114,3 +118,100 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm audit --audit-level=high
+
+  images:
+    name: Images · build & publish
+    needs: [api, web, scripts, security]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      REGISTRY: ghcr.io/mechamjonathan
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Pull requests build the images too, so a broken Dockerfile never reaches main.
+      - name: API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: api/Dockerfile
+          platforms: linux/amd64
+          build-args: NORN_VERSION=${{ github.sha }}
+          tags: ${{ env.REGISTRY }}/norn-api:${{ github.sha }}
+          push: ${{ env.PUBLISH == 'true' }}
+          provenance: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web/Dockerfile
+          platforms: linux/amd64
+          build-args: NORN_VERSION=${{ github.sha }}
+          tags: ${{ env.REGISTRY }}/norn-web:${{ github.sha }}
+          push: ${{ env.PUBLISH == 'true' }}
+          provenance: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      # Moved last, once both images exist, so the server never sees half a release.
+      - name: Point :main at this build (the VPS deploys it within a minute)
+        if: env.PUBLISH == 'true'
+        run: |
+          for image in norn-api norn-web; do
+            docker buildx imagetools create -t "$REGISTRY/$image:main" "$REGISTRY/$image:$GITHUB_SHA"
+          done
+
+  smoke:
+    name: Deploy · smoke test
+    needs: images
+    # Runs once the server is installed and the repository variable NORN_URL is set (https://nornboard.tech).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.NORN_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.NORN_URL }}
+    env:
+      NORN_URL: ${{ vars.NORN_URL }}
+    steps:
+      - name: Wait for the server to deploy this commit
+        run: |
+          for _ in $(seq 1 60); do
+            running=$(curl -fsS --max-time 10 "$NORN_URL/api/v1/health/version" | jq -r .version || true)
+            if [ "$running" = "$GITHUB_SHA" ]; then echo "Live: $running"; exit 0; fi
+            echo "Live: ${running:-no answer}. Waiting for ${GITHUB_SHA:0:7}…"
+            sleep 10
+          done
+          echo "::error::The server didn't deploy ${GITHUB_SHA:0:7} within 10 minutes. On the VPS: journalctl -u norn-deploy"
+          exit 1
+
+      - name: Check the live site
+        run: |
+          set -x
+          # The API and its database are healthy.
+          curl -fsS "$NORN_URL/api/v1/health/ready"
+          # The app loads, and client-side routes work on refresh.
+          curl -fsS "$NORN_URL/" | grep -q '<div id="root">'
+          curl -fsS "$NORN_URL/s/ANY/board" | grep -q '<div id="root">'
+          # Security headers are sent (design §8.6).
+          curl -fsSI "$NORN_URL/" | grep -qi '^content-security-policy:'
+          curl -fsSI "$NORN_URL/" | grep -qi '^strict-transport-security:'
+          # Plain HTTP is sent to HTTPS.
+          curl -sSI "${NORN_URL/https:/http:}/" | grep -qi '^location: https://'
+

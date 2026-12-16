@@ -1,0 +1,72 @@
+# Production stack on the VPS (design §13.3). The deploy script copies this to /opt/norn/compose.yaml.
+#
+# Secrets live in /opt/norn/.env (root-only, never in the repo, design §8.7):
+#   POSTGRES_PASSWORD, NORN_INVITE_CODE, and NORN_VERSION (the commit SHA, set by the deploy script).
+#
+# Only Caddy (web) publishes ports. PostgreSQL and the API are reachable only inside the Docker network.
+
+name: norn
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: norn
+      POSTGRES_USER: norn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in /opt/norn/.env}
+    # Tuned small for the entry-level VPS (design §13.3).
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=50"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U norn -d norn"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 1g
+    networks: [norn]
+
+  api:
+    image: ghcr.io/mechamjonathan/norn-api:${NORN_VERSION:?set by the deploy script}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # Kerberos (GSS) is off: unused here, and the slim runtime image lacks its library.
+      ConnectionStrings__Norn: Host=postgres;Database=norn;Username=norn;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable
+      Registration__InviteCode: ${NORN_INVITE_CODE:-}
+      # Trust X-Forwarded-For only from Caddy's network, so rate limits see real client addresses.
+      ForwardedHeaders__TrustedNetworks__0: 172.30.0.0/24
+    # .NET caps its heap at 75% of this limit by itself.
+    mem_limit: 512m
+    networks: [norn]
+
+  web:
+    image: ghcr.io/mechamjonathan/norn-web:${NORN_VERSION:?set by the deploy script}
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      NORN_HOST: ${NORN_HOST:-nornboard.tech}
+    ports:
+      - "${NORN_HTTP_PORT:-80}:80"
+      - "${NORN_HTTPS_PORT:-443}:443"
+      - "${NORN_HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - caddy-data:/data        # TLS certificates: keep them, or Let's Encrypt rate limits bite
+      - caddy-config:/config
+    mem_limit: 256m
+    networks: [norn]
+
+networks:
+  norn:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  pgdata:
+  caddy-data:
+  caddy-config:

@@ -67,8 +67,8 @@ flowchart LR
     Backup["backup job<br/>(nightly pg_dump)"]
   end
   Store[("Off-server object storage<br/>encrypted backups")]
-  SPA -- "HTTPS norn.domain" --> Caddy
-  SPA -- "HTTPS demo.norn.domain" --> Caddy
+  SPA -- "HTTPS nornboard.tech" --> Caddy
+  SPA -- "HTTPS demo.nornboard.tech" --> Caddy
   Caddy -- "/api/* (prod host)" --> API
   Caddy -- "/api/* (demo host)" --> DemoAPI
   API --> PG
@@ -84,7 +84,7 @@ flowchart LR
 
 ### 3.3 Same origin for the SPA and the API
 
-The SPA and the API are served from the **same hostname** (`norn.domain` and `norn.domain/api`). This choice:
+The SPA and the API are served from the **same hostname** (`nornboard.tech` and `nornboard.tech/api`). This choice:
 - **Removes CORS entirely.** The browser never makes a cross-origin call.
 - Lets the session cookie be `SameSite=Strict`, `Secure`, and `HttpOnly`, so page scripts can't read it and other sites can't send it (NFR-SEC-03). CSRF protection is still added as defense in depth (§8).
 - Means a single Caddy config routes everything, with nothing extra to deploy.
@@ -126,7 +126,7 @@ The stack is fixed (C1), but the choices *inside* it aren't. Choices that are ha
 | Runtime | .NET 10 (LTS), C# | .NET 9 | Long-term support release, includes `Guid.CreateVersion7` and `TimeProvider` |
 | API style | **Minimal APIs**, one route group per feature module | MVC controllers | Less ceremony, fits feature modules (§3.1), first-class OpenAPI support |
 | Data access | **EF Core + Npgsql**, with raw SQL for the locking queries in §7 | Dapper; raw ADO.NET | Migrations, global query filters (§5.5), and `xmin` concurrency tokens built in. Raw SQL only where `FOR UPDATE` needs precise control |
-| Migrations | EF Core migrations, shipped as a **migration bundle** run once per deploy | Running migrations at app startup | Startup migrations race when containers restart, and hide failures |
+| Migrations | EF Core migrations, run by the API image's **`migrate` command** once per deploy | Running migrations at app startup | Startup migrations race when containers restart, and hide failures |
 | Database | **PostgreSQL 17** | SQL Server, SQLite | Free, excellent concurrency behavior, partial and expression indexes (§5.2) |
 | Auth | **ASP.NET Core Identity + cookie sessions** | JWT access/refresh tokens; Auth0 | Same-origin SPA (§3.3), so cookies are simpler and safer. No tokens stored in JavaScript |
 | Frontend build | **Vite** + React + TypeScript (`strict`) | Next.js | No server rendering needed, so Next.js would add a server for no benefit |
@@ -593,7 +593,7 @@ The session is an encrypted Identity cookie named **`__Host-norn`**:
 | `HttpOnly` | Page scripts can't read it, so an XSS bug can't steal the session |
 | `Secure` | Only sent over HTTPS |
 | `SameSite=Strict` | The browser never sends it on requests started by other sites, which blocks most CSRF on its own |
-| `__Host-` prefix | The browser rejects the cookie unless it's `Secure`, `Path=/`, and has no `Domain`. So `demo.norn.domain` can never set or overwrite the production cookie |
+| `__Host-` prefix | The browser rejects the cookie unless it's `Secure`, `Path=/`, and has no `Domain`. So `demo.nornboard.tech` can never set or overwrite the production cookie |
 | 14-day sliding expiry | FR-AUTH-02 |
 | Security-stamp check every minute | Changing the password or an Operator reset updates the member's security stamp, which logs them out on every device within a minute (FR-AUTH-09) |
 
@@ -842,7 +842,7 @@ At creation time, each offset is applied to the visitor's Today, computed from t
 
 | Layer | Production | Demo |
 |---|---|---|
-| Hostname | `norn.<domain>` | `demo.norn.<domain>` |
+| Hostname | `nornboard.tech` | `demo.nornboard.tech` |
 | API container | `norn-api` | `norn-api-demo` (same image, `Mode=Demo`) |
 | Database | `norn` | `norn_demo` |
 | Database user | `norn_app`, with rights on `norn` only | `norn_demo_app`, with rights on `norn_demo` only |
@@ -902,13 +902,14 @@ Coverage is reported on every PR (coverlet for .NET, Vitest's built-in coverage 
 |---|---|---|---|
 | **Local** | `docker compose up` starts PostgreSQL. The API runs with `dotnet watch`, and the SPA with Vite's dev server, which forwards `/api` to the API, so it's same-origin like production | Local container, seeded from the demo seed plan (§11.3) | Day-to-day development (QR-CI-04) |
 | **CI** | GitHub Actions runners | Testcontainers per run; Compose for E2E | Verify every change |
-| **Production** | VPS, `norn.<domain>` | `norn` | Real use |
-| **Demo** | VPS, `demo.norn.<domain>`, `Mode=Demo` | `norn_demo` | Public sandboxes |
+| **Production** | VPS, `nornboard.tech` | `norn` | Real use |
+| **Demo** | VPS, `demo.nornboard.tech`, `Mode=Demo` | `norn_demo` | Public sandboxes |
 
 ### 13.2 Images
 
 Two images, both **multi-stage builds**: a heavy build stage, then a small runtime stage that contains only what's needed to run.
-- **`norn-api`**: built with the .NET SDK, running on the ASP.NET runtime image (Debian-based, includes tzdata, §10.4). It includes the app, the **EF migration bundle**, and the admin commands (`reset-password`, `demo-reset`). It runs as a **non-root** user.
+- **`norn-api`**: built with the .NET SDK, running on the ASP.NET runtime image (Debian-based, includes tzdata, §10.4). It includes the app and its admin commands: `migrate` (brings the schema up to date, then exits), and later `reset-password` and `demo-reset`. It runs as a **non-root** user.
+  - *Built (Dec 2026):* `api/Dockerfile`, `web/Dockerfile`, and `deploy/Caddyfile`. `migrate` replaced a separate EF migration bundle: it's the same code in the same image, with one less build artifact.
 - **`norn-web`**: the SPA is built with Node, then served from a **Caddy** image together with the `Caddyfile`. This one image is both the static file server and the reverse proxy.
 
 Images are tagged with the **git commit SHA** and pushed to GitHub Container Registry (GHCR). Deploys always reference an exact SHA, so rolling back means redeploying an older tag.
@@ -943,7 +944,7 @@ Migrations follow the **expand → migrate → contract** pattern, so the *previ
 2. **Migrate:** release code that uses the new shape and backfills data.
 3. **Contract:** in a *later* release, remove what's no longer used.
 
-A destructive change (dropping or renaming a column) **never** ships in the same release as the code that stops using it. The migration bundle runs as a one-off container **before** the new API containers start. If it fails, the deploy stops and the old version keeps running.
+A destructive change (dropping or renaming a column) **never** ships in the same release as the code that stops using it. `migrate` runs as a one-off container **before** the new API containers start. If it fails, the deploy stops and the old version keeps running.
 
 ### 13.5 The pipeline
 
@@ -958,7 +959,7 @@ flowchart LR
     B --> S["gitleaks +<br/>dependency scan"]
   end
   subgraph Main["Merge to main"]
-    P["Build & push images<br/>tagged :sha"] --> M["SSH to VPS:<br/>pull, run migration bundle"]
+    P["Build & push images<br/>tagged :sha, then :main"] --> M["VPS timer notices :main<br/>pulls, runs migrate"]
     M --> D["compose up -d<br/>(prod + demo)"]
     D --> R["demo-reset"]
     R --> K["Smoke tests:<br/>health + Playwright smoke<br/>vs prod & demo"]
@@ -969,7 +970,15 @@ flowchart LR
 ```
 
 - **Branch protection** on `main`: every check must pass and PRs are required. Nobody, including you, pushes straight to `main` (QR-CI-01).
-- **Deploy authentication:** the deploy job runs in a GitHub **environment** called `production`, which holds an SSH key that's only allowed to run the deploy script on the VPS. The key never appears in logs.
+- **Pull deploys (decision log, 2026-12-13).** Nothing logs in to the server to deploy, so **no deploy key exists**. CI only publishes images. On the VPS, `norn-deploy.timer` runs `deploy/server/deploy.sh` every minute. When `:main` points at a new commit, it:
+  1. pulls both images for that SHA;
+  2. fetches that commit's `deploy/compose.prod.yaml`;
+  3. runs `migrate`;
+  4. restarts the containers;
+  5. waits for `/health/ready` through Caddy.
+
+  A build that fails isn't retried every minute. The smoke test waits for `/api/v1/health/version` to report the new SHA, then checks health, pages, client routes, security headers, and the HTTPS redirect. It runs in the GitHub environment `production`, once the repository variable `NORN_URL` is set.
+- **Not built yet:** branch protection, the contract check, E2E + axe, demo-reset, and Lighthouse CI.
 - **Smoke tests** after a deploy check `/health/ready` on both hosts, then run a short Playwright journey: the sign-in page loads, and the demo creates a sandbox and shows the board. A failure alerts you (13.7).
 
 ### 13.6 Backups and restore (QR-BACKUP-01, NFR-REL-01–03)
@@ -989,7 +998,7 @@ flowchart LR
 ### 13.8 Rollback (QR-CI-02)
 
 1. Find the last good SHA (GHCR tags or the deploy history in GitHub Actions).
-2. Re-run the deploy workflow with that SHA. It pulls those images and restarts the containers. Thanks to expand/contract (13.4), the old code works with the current schema, so **no database rollback is needed**.
+2. On the VPS, write it to `/opt/norn/pin`. Within a minute the deploy timer pulls those images and restarts the containers. Delete the file to follow `main` again. Thanks to expand/contract (13.4), the old code works with the current schema, so **no database rollback is needed**.
 3. Verify with the smoke tests.
 
 The target is under 10 minutes, and the steps are documented in the runbook. Automatic rollback is deliberately left out: with one developer, a deliberate one-click rollback is simpler and less surprising.
