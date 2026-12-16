@@ -41,6 +41,15 @@ export function useLogin() {
   });
 }
 
+/** FR-AUTH-09: choose a new password (required after an Operator reset). Keeps this session signed in. */
+export function useChangePassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { currentPassword: string; newPassword: string }) => api<Me>("POST", "/auth/change-password", input),
+    onSuccess: (me) => queryClient.setQueryData(keys.me, me),
+  });
+}
+
 /** Whether sign-up is open on this server (invite-only; closed if no code is configured). */
 export function useRegistrationStatus() {
   return useQuery({

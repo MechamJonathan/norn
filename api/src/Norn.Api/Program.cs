@@ -66,6 +66,20 @@ if (args is ["migrate", ..])
     return;
 }
 
+// `reset-password --email <email>`: Operator password reset (FR-AUTH-09, design §8.5).
+if (args is ["reset-password", "--email", var resetEmail])
+{
+    Environment.ExitCode = await ResetPasswordCommand.RunAsync(
+        app.Services, resetEmail, Console.Out, app.Logger, app.Services.GetRequiredService<TimeProvider>());
+    return;
+}
+if (args is ["reset-password", ..])
+{
+    Console.WriteLine("Usage: reset-password --email member@example.com");
+    Environment.ExitCode = 2;
+    return;
+}
+
 app.UseForwardedHeaders();   // first, so everything after sees the real client IP (trusted proxies only)
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -87,7 +101,9 @@ app.MapHealthChecks("/api/v1/health/ready", new HealthCheckOptions { Predicate =
 var version = app.Configuration["NORN_VERSION"] ?? "dev";
 app.MapGet("/api/v1/health/version", () => Results.Ok(new { version })).WithTags("Health");
 
-var api = app.MapGroup("/api/v1").AddEndpointFilter<AntiforgeryFilter>();
+var api = app.MapGroup("/api/v1")
+    .AddEndpointFilter<AntiforgeryFilter>()
+    .AddEndpointFilter<MustChangePasswordFilter>();   // after an Operator reset, only /auth/* until a new password is chosen
 api.MapAccounts();
 api.MapSagas();
 api.MapQuests();

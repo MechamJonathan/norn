@@ -77,3 +77,14 @@
   font-size: 14px;
   color: var(--color-silver);
 }
+
+/* A link-styled button (e.g. "Log out" on the change-password page). */
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-frost);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

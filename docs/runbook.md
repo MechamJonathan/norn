@@ -1,6 +1,6 @@
 # Norn runbook
 
-How to run Norn in production. The design's §13 says *why* it's built this way; this page says *what to type*. It grows through M6, with password resets and alerts.
+How to run Norn in production. The design's §13 says *why* it's built this way; this page says *what to type*. It grows through M6, with alerts.
 
 **Server:** Hostinger KVM 1, Ubuntu 24.04, `2.25.244.112`. **Site:** https://nornboard.tech
 
@@ -78,6 +78,22 @@ grep INVITE /opt/norn/.env
 
 To change it, edit that line, then run `cd /opt/norn && docker compose up -d api`. Set it to nothing to close sign-ups.
 
+## Someone forgot their password
+
+Norn sends no email, so the Operator resets passwords by hand. On the server:
+
+```bash
+cd /opt/norn && docker compose run --rm api reset-password --email member@example.com
+```
+
+1. It prints a **temporary password**, once. It never goes in the logs; only "who and when" does.
+2. Send it to the member **privately**: a text or a call, not a group chat. Anyone holding it could log in until they change it.
+3. They log in with it and are asked to choose a new password straight away. Nothing else in Norn works until they do.
+
+The reset also logs them out on every device (within a minute) and clears a lockout from too many wrong passwords. If it says "No member has the email…", check the spelling: nothing was changed.
+
+Members who still know their password can't change it from the app yet; that comes with the settings page (FR-AUTH-06). Until then, the reset above works for that too.
+
 ## Backups
 
 Every night at 3 am Denver time, the database is dumped, encrypted by restic, and stored in the private Backblaze B2 bucket. The last 14 daily and 8 weekly backups are kept. 1Password's **"Norn backups"** item holds the bucket name, the endpoint, and the restic password. **Without that password, the backups can't be read.**
@@ -97,6 +113,7 @@ Run `/opt/norn/bin/norn-restore-check`, then add a line below. If it fails, fix 
 
 | Date | Result | Notes |
 |---|---|---|
+| 2026-12-16 | ✅ Passed | First backup, checked by `install-backup.sh`: 2 members, 2 Sagas, 18 Quests, 52 Tasks. |
 
 ### Restoring for real (the server is gone)
 
