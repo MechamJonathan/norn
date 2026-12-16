@@ -10,6 +10,7 @@ namespace Norn.Api.Modules.Accounts;
 public sealed record RegisterRequest(string? Email, string? Password, string? DisplayName, string? TimeZone, string? InviteCode);
 public sealed record RegistrationStatus(bool Open);
 public sealed record LoginRequest(string? Email, string? Password);
+public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
 public sealed record MeResponse(Guid Id, string Email, string DisplayName, string TimeZone, bool MustChangePassword)
 {
     public static MeResponse From(Member m) => new(m.Id, m.Email!, m.DisplayName, m.TimeZone, m.MustChangePassword);
@@ -32,6 +33,7 @@ public static class AccountsEndpoints
         auth.MapPost("/login", Login).RequireRateLimiting(RateLimits.Login);
         auth.MapPost("/logout", Logout).RequireAuthorization();
         auth.MapGet("/me", Me).RequireAuthorization();
+        auth.MapPost("/change-password", ChangePassword).RequireAuthorization().RequireRateLimiting(RateLimits.Login);
 
         return api;
     }
@@ -141,6 +143,50 @@ public static class AccountsEndpoints
     {
         var member = await users.GetUserAsync(http.User);
         return member is null ? Results.Unauthorized() : Results.Ok(MeResponse.From(member));
+    }
+
+    /// <summary>
+    /// Change password (FR-AUTH-09: required after an Operator reset). Other sessions are logged out
+    /// (the security stamp changes); this one is signed in again so it stays logged in.
+    /// </summary>
+    private static async Task<IResult> ChangePassword(
+        ChangePasswordRequest request, UserManager<Member> users, SignInManager<Member> signIn,
+        HttpContext http, IAntiforgery antiforgery, IWebHostEnvironment env)
+    {
+        var member = await users.GetUserAsync(http.User);
+        if (member is null) return Results.Unauthorized();
+
+        var current = request.CurrentPassword ?? "";
+        var next = request.NewPassword ?? "";
+        if (next.Length is < AccountRules.MinPasswordLength or > AccountRules.MaxPasswordLength)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["newPassword"] = [$"Password must be {AccountRules.MinPasswordLength}–{AccountRules.MaxPasswordLength} characters."],
+            });
+        if (next == current)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["newPassword"] = ["Choose a password that's different from the current one."],
+            });
+
+        if (!await users.CheckPasswordAsync(member, current))
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["currentPassword"] = ["That isn't your current password."],
+            });
+
+        var result = await users.ChangePasswordAsync(member, current, next);
+        if (!result.Succeeded)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["newPassword"] = result.Errors.Select(e => e.Description).ToArray(),
+            });
+
+        member.MustChangePassword = false;
+        await users.UpdateAsync(member);
+
+        await SignInAndRefreshCsrf(member, signIn, http, antiforgery, env);
+        return Results.Ok(MeResponse.From(member));
     }
 
     // FR-AUTH-02: the same message whether the email is unknown or the password is wrong.

@@ -623,6 +623,8 @@ docker compose run --rm api reset-password --email member@example.com
 
 It generates a strong temporary password, prints it **once**, sets `must_change_password`, and updates the security stamp, which logs the member out everywhere. It writes an audit log line saying who was reset and when, never the password. It uses the same code paths as the app, so **nobody edits the database by hand**. The runbook documents how to send the temporary password to the member safely.
 
+*Built (Dec 2026):* run from `/opt/norn` as `docker compose run --rm api reset-password --email …`. The temporary password is 4 groups of 5 easy-to-read characters (no 0/O or 1/l), about 99 bits. The reset also clears any lockout. Until the member picks a new password, the API answers `403` to everything outside `/auth/*` (`MustChangePasswordFilter`), and the web app sends them to `/change-password`. Changing a password logs out every other session but keeps the current one signed in.
+
 ### 8.6 Untrusted content: Markdown, links, XSS (NFR-SEC-04)
 
 - The server **stores Markdown as plain text and never returns HTML**.

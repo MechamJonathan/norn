@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import { ChangePasswordPage } from "../features/auth/ChangePasswordPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { BoardPage } from "../features/board/BoardPage";
@@ -47,6 +48,7 @@ export function AppRoutes() {
         <Route path="/register" element={<RegisterPage />} />
       </Route>
       <Route element={<RequireAuth />}>
+        <Route path="/change-password" element={<ChangePasswordPage />} />
         {/* Every signed-in page sits next to the tool bar. New tools add their routes here (and in tools.tsx). */}
         <Route element={<AppShell />}>
           <Route path="/" element={<HomePage />} />
@@ -68,6 +70,11 @@ function RequireAuth() {
   if (!me.data) {
     const returnTo = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?returnTo=${returnTo}`} replace />;
+  }
+  // FR-AUTH-09: after an Operator reset, choose a new password before anything else.
+  if (me.data.mustChangePassword && location.pathname !== "/change-password") {
+    const returnTo = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/change-password?returnTo=${returnTo}`} replace />;
   }
   return <Outlet />;
 }
