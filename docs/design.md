@@ -983,10 +983,18 @@ flowchart LR
 
 ### 13.6 Backups and restore (QR-BACKUP-01, NFR-REL-01–03)
 
-- The **`backup`** container runs nightly at 03:00: `pg_dump -Fc norn`, then `restic backup` to an S3-compatible bucket (open question 7: e.g. Backblaze B2 or Cloudflare R2, both have free or near-free tiers within C4).
+- **Nightly at 03:00 Denver (10:00 UTC)**, `norn-backup.timer` on the VPS runs `deploy/server/backup.sh`:
+  1. `pg_dump -Fc norn`;
+  2. `pg_restore --list` checks the dump is readable;
+  3. the dump is streamed into `restic backup` (restic runs from its official Docker image, so nothing extra is installed);
+  4. the backup goes to a private **Backblaze B2** bucket over its S3 API (open question 7). B2's free tier covers Norn's size, within C4.
+  - The newest dump also stays on the server, for quick restores.
+  - *Built (Dec 2026):* a host timer instead of a `backup` container. It matches the deploy timer and needs no cron inside a container.
+  - Set up with `deploy/server/install-backup.sh`.
+  - Its **restic password** lives only in `/opt/norn/backup.env` and in 1Password. Without it, nobody can read the backups.
 - **restic encrypts everything** before it leaves the server, and enforces retention: `forget --keep-daily 14 --keep-weekly 8 --prune`.
 - **The demo database isn't backed up.** It's disposable by design (§11.6).
-- **Monthly restore drill:** a script restores the latest backup into a throwaway PostgreSQL container, runs sanity checks (row counts per table, newest `updated_at`), and appends the result to `docs/runbook.md`'s drill log. **A backup you've never restored is just a hope.**
+- **Monthly restore drill:** a script (`deploy/server/restore-check.sh`) restores the latest backup into a throwaway PostgreSQL container, runs sanity checks (row counts per table, newest `updated_at`), and appends the result to `docs/runbook.md`'s drill log. **A backup you've never restored is just a hope.**
 - **Targets:** RPO ≤ 24 h, since backups are nightly. RTO ≤ 4 h, since the runbook covers a new VPS, Docker, a restore from restic, and a deploy of the last known-good SHA.
 
 ### 13.7 Logging, health, and alerts (NFR-REL-05, NFR-SEC-08)
