@@ -109,4 +109,37 @@ describe("TaskList (FR-QUEST-06)", () => {
     expect(screen.queryByRole("textbox", { name: "Add a Task" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(50);
   });
+
+  it("undoes a change another tab beat it to, and says the checklist changed (NFR-DATA-02)", async () => {
+    failingApi({ PATCH: 409 });
+    const user = userEvent.setup();
+    renderWithApp(<TaskList questId="q1" sagaId="s1" />);
+
+    const box = await screen.findByRole("checkbox", { name: "Write STAR stories" });
+    await user.click(box);
+
+    expect(await screen.findByText("The checklist changed")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Write STAR stories" })).not.toBeChecked();
+  });
+
+  it("says so when a Task was already deleted somewhere else", async () => {
+    failingApi({ DELETE: 404 });
+    const user = userEvent.setup();
+    renderWithApp(<TaskList questId="q1" sagaId="s1" />);
+
+    await user.click(await screen.findByRole("button", { name: "Delete Write STAR stories" }));
+
+    expect(await screen.findByText("That Task is gone")).toBeInTheDocument();
+  });
 });
+
+/** Lists `two`, and answers the given methods with an error status. */
+function failingApi(failures: Record<string, number>) {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+    const status = failures[init?.method ?? "GET"];
+    if (status) {
+      return new Response(JSON.stringify({ title: "Refused", status }), { status, headers: { "content-type": "application/problem+json" } });
+    }
+    return new Response(JSON.stringify(two), { status: 200, headers: { "content-type": "application/json" } });
+  });
+}

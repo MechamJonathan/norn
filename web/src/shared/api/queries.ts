@@ -311,7 +311,8 @@ export function useTasks(questId: string) {
 
 /**
  * Shared plumbing for Task changes: optional optimistic update of the list, roll back on error,
- * then refresh the list and the board (whose cards show "2/5").
+ * then refresh the list and the board (whose cards show "2/5"). A tab's changes to one Quest's Tasks
+ * are sent one at a time, and the refresh waits for the last of them, so quick clicks don't flicker.
  */
 function useTaskMutation<TInput, TResult>(
   questId: string,
@@ -322,6 +323,8 @@ function useTaskMutation<TInput, TResult>(
   const queryClient = useQueryClient();
   const key = keys.tasks(questId);
   return useMutation({
+    mutationKey: key,
+    scope: { id: `tasks:${questId}` },
     mutationFn: call,
     onMutate: async (input: TInput) => {
       if (!optimistic) return { previous: undefined };
@@ -334,10 +337,12 @@ function useTaskMutation<TInput, TResult>(
       if (context?.previous) queryClient.setQueryData(key, context.previous);
     },
     onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: key }),
-        queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
-      ]),
+      queryClient.isMutating({ mutationKey: key }) > 1   // another change is still on its way: refresh after it
+        ? undefined
+        : Promise.all([
+            queryClient.invalidateQueries({ queryKey: key }),
+            queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+          ]),
   });
 }
 

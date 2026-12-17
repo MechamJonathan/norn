@@ -578,7 +578,12 @@ Repeatedly dropping cards into the same gap makes keys longer, roughly one chara
 - **Moving while filtered (FR-FILTER-01):** the client sends the *visible* neighbors. Anchoring on `above` puts the card directly after it, which is between the two visible cards in the full order, as the requirement says.
 - **Bulk moves (FR-BOARD-10):** `POST /api/v1/quests/move-batch` with `questIds` in order plus the same neighbors. The server locks every card involved and generates *n* keys in one go with `KeysBetween(lower, upper, n)`, so the cards stay together and keep their relative order.
 - **Task order inside a Quest (FR-QUEST-06):** the same `rank` approach, with less at stake. A Quest's Tasks are edited by one person at a time, so the Quest's row lock is enough.
-  - *Built early (Dec 2026):* the `tasks` table, the endpoints in §6.5, and "2/5" progress on board cards (`taskCount`/`tasksDone` on each card). Like board moves today, a clash on the same rank returns `409`; the row lock and rebalancing arrive with the rest of M3. Task changes don't touch the Quest's `updated_at`, so ticking a Task never resets an open Quest form.
+  - *Built early (Dec 2026):* the `tasks` table, the endpoints in §6.5, and "2/5" progress on board cards (`taskCount`/`tasksDone` on each card). Task changes don't touch the Quest's `updated_at`, so ticking a Task never resets an open Quest form.
+  - *Built (Dec 2026, M3):*
+    - **One change at a time:** every Task change (add, rename, check, delete, move) locks the Quest's row first (`TaskOrder.LockQuestAsync`) and reads the Task, its neighbours, and the count after the lock. Changes to one Quest's Tasks run one at a time, and the 50-Task limit holds even when Tasks are added at once.
+    - **Moves work like card moves (§7.4):** a move anchors on the Task above, reading what's directly after it now. A neighbour that's gone, or that's in another Quest, gives `409`. Keys past 32 characters renumber the whole list (§7.6).
+    - **No new version on the Quest:** a row lock (`FOR UPDATE`) doesn't change `xmin`, so the Quest's version is unaffected and an open drawer stays valid.
+    - **Web:** a tab sends its Task changes for a Quest one at a time and refreshes after the last one. A refused change rolls back with a notice: "The checklist changed" (`409`), "That Task is gone" (`404`), or "Couldn't save".
 - **Restoring an archived Quest (FR-QUEST-08):** `KeyBetween(null, firstCardRank)` puts it at the top of its column.
 
 ### 7.8 The client side

@@ -13,9 +13,26 @@ import { type KeyboardEvent, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { useAddTask, useDeleteTask, useMoveTask, useTasks, useUpdateTask } from "../../shared/api/queries";
 import type { QuestTask } from "../../shared/api/types";
+import { useNotices } from "../../shared/ui/notices";
 import styles from "./TaskList.module.css";
 
 const MAX_TASKS = 50;
+
+/**
+ * Says why a Task change was undone. The list itself rolls back and then shows what's saved.
+ * 409: another tab changed the checklist first (FR-QUEST-06, NFR-DATA-02). 404: the Task was deleted elsewhere.
+ */
+function useTaskFailure() {
+  const { notify } = useNotices();
+  return (error: unknown) =>
+    notify(
+      error instanceof ApiError && error.status === 409
+        ? { tone: "warning", title: "The checklist changed", body: "It now shows the latest Tasks. Try again." }
+        : error instanceof ApiError && error.status === 404
+          ? { tone: "warning", title: "That Task is gone", body: "It was deleted somewhere else." }
+          : { tone: "error", title: "Couldn't save", body: "Your change to the Tasks was undone." },
+    );
+}
 
 /**
  * A Quest's checklist (FR-QUEST-06): add, rename, check, reorder (drag the grip, or focus it and
@@ -25,6 +42,14 @@ const MAX_TASKS = 50;
 export function TaskList({ questId, sagaId }: { questId: string; sagaId: string }) {
   const tasks = useTasks(questId);
   const move = useMoveTask(questId, sagaId);
+  const update = useUpdateTask(questId, sagaId);
+  const remove = useDeleteTask(questId, sagaId);
+  // The changes live here, not in each row: a deleted row is gone at once, but its failure still needs saying.
+  const onError = useTaskFailure();
+  const actions: RowActions = {
+    update: (id, patch) => update.mutate({ id, ...patch }, { onError }),
+    remove: (id) => remove.mutate(id, { onError }),
+  };
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -43,7 +68,7 @@ export function TaskList({ questId, sagaId }: { questId: string; sagaId: string 
       aboveId: order[to - 1]?.id ?? null,
       belowId: order[to + 1]?.id ?? null,
       order,
-    });
+    }, { onError });
   }
 
   return (
@@ -65,7 +90,7 @@ export function TaskList({ questId, sagaId }: { questId: string; sagaId: string 
           <SortableContext items={list.map((t) => t.id)} strategy={verticalListSortingStrategy}>
             <ul className={styles.list}>
               {list.map((task) => (
-                <TaskRow key={task.id} task={task} questId={questId} sagaId={sagaId} />
+                <TaskRow key={task.id} task={task} actions={actions} />
               ))}
             </ul>
           </SortableContext>
@@ -77,9 +102,12 @@ export function TaskList({ questId, sagaId }: { questId: string; sagaId: string 
   );
 }
 
-function TaskRow({ task, questId, sagaId }: { task: QuestTask; questId: string; sagaId: string }) {
-  const update = useUpdateTask(questId, sagaId);
-  const remove = useDeleteTask(questId, sagaId);
+type RowActions = {
+  update: (id: string, patch: { title?: string; isDone?: boolean }) => void;
+  remove: (id: string) => void;
+};
+
+function TaskRow({ task, actions }: { task: QuestTask; actions: RowActions }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.title);
@@ -91,7 +119,7 @@ function TaskRow({ task, questId, sagaId }: { task: QuestTask; questId: string; 
       setDraft(task.title);
       return;
     }
-    update.mutate({ id: task.id, title });
+    actions.update(task.id, { title });
   }
 
   function onEditKey(event: KeyboardEvent<HTMLInputElement>) {
@@ -132,7 +160,7 @@ function TaskRow({ task, questId, sagaId }: { task: QuestTask; questId: string; 
         type="checkbox"
         className={styles.check}
         checked={task.isDone}
-        onChange={(e) => update.mutate({ id: task.id, isDone: e.target.checked })}
+        onChange={(e) => actions.update(task.id, { isDone: e.target.checked })}
         aria-label={task.title}
       />
 
@@ -154,7 +182,7 @@ function TaskRow({ task, questId, sagaId }: { task: QuestTask; questId: string; 
         </button>
       )}
 
-      <button type="button" className={styles.remove} aria-label={`Delete ${task.title}`} onClick={() => remove.mutate(task.id)}>
+      <button type="button" className={styles.remove} aria-label={`Delete ${task.title}`} onClick={() => actions.remove(task.id)}>
         <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path d="M2 2l12 12M14 2L2 14" />
         </svg>
