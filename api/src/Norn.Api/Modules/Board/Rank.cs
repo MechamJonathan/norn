@@ -26,6 +26,41 @@ public static class Rank
         return Midpoint(lower, upper);
     }
 
+    /// <summary>
+    /// <paramref name="count"/> short, evenly spaced keys in increasing order, for renumbering a whole
+    /// column (design §7.6). They all have the same length: 2 characters for up to ~1,900 cards.
+    /// </summary>
+    public static IReadOnlyList<string> Spread(int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+
+        // The narrowest width that leaves a gap of at least 2 between neighbours, so nudging a key off a
+        // trailing '0' (not allowed) can never make it collide with the next one.
+        var width = 1;
+        var space = (long)Digits.Length;
+        while (space < 2L * (count + 1)) { width++; space *= Digits.Length; }
+
+        var keys = new string[count];
+        for (var i = 0; i < count; i++)
+        {
+            var value = (i + 1) * space / (count + 1);
+            if (value % Digits.Length == 0) value++;
+            keys[i] = Encode(value, width);
+        }
+        return keys;
+    }
+
+    private static string Encode(long value, int width)
+    {
+        var chars = new char[width];
+        for (var i = width - 1; i >= 0; i--)
+        {
+            chars[i] = Digits[(int)(value % Digits.Length)];
+            value /= Digits.Length;
+        }
+        return new string(chars);
+    }
+
     private static string Midpoint(string a, string? b)
     {
         if (b is not null)

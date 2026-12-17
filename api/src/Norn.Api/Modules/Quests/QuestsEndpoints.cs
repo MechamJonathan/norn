@@ -14,11 +14,18 @@ public sealed record CreateQuestRequest(
 public sealed record QuestDto(
     Guid Id, string Key, Guid SagaId, int Number, string Title, string? Description,
     QuestStatus Status, QuestPriority Priority, DateOnly? DueDate,
-    DateTimeOffset? CompletedAt, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
+    DateTimeOffset? CompletedAt, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string Version)
 {
     public static QuestDto From(Quest q, string sagaKey) => new(
         q.Id, $"{sagaKey}-{q.Number}", q.SagaId, q.Number, q.Title, q.Description,
-        q.Status, q.Priority, q.DueDate, q.CompletedAt, q.CreatedAt, q.UpdatedAt);
+        q.Status, q.Priority, q.DueDate, q.CompletedAt, q.CreatedAt, q.UpdatedAt, q.Version.ToString());
+
+    /// <summary>200 with the Quest and its version as the ETag header (design §6.4).</summary>
+    public static IResult Ok(HttpContext http, Quest q, string sagaKey)
+    {
+        Versions.Tag(http, q.Version);
+        return Results.Ok(From(q, sagaKey));
+    }
 }
 
 /// <summary>Create, read, edit, and delete Quests (FR-QUEST-01, 02, 04, 05, 09).</summary>
@@ -37,7 +44,7 @@ public static class QuestsEndpoints
     }
 
     private static async Task<IResult> Create(
-        Guid sagaId, CreateQuestRequest request, NornDbContext db, ICurrentMember member, TimeProvider clock)
+        Guid sagaId, CreateQuestRequest request, NornDbContext db, ICurrentMember member, TimeProvider clock, HttpContext http)
     {
         var saga = await db.Sagas.FirstOrDefaultAsync(s => s.Id == sagaId && s.ArchivedAt == null);
         if (saga is null) return Problems.NotFound();
@@ -53,62 +60,82 @@ public static class QuestsEndpoints
         var status = request.Status ?? QuestStatus.Skuld;
         var now = clock.GetUtcNow();
 
-        await using var transaction = await db.Database.BeginTransactionAsync();
-
-        // Take the next number from the Saga's counter. The UPDATE locks the Saga row, so two
-        // concurrent creates can't get the same number, and a rollback gives the number back (design §5.4).
-        var number = (await db.Database
-            .SqlQuery<int>($"""
-                UPDATE sagas SET next_quest_number = next_quest_number + 1
-                WHERE id = {saga.Id} AND member_id = {member.Id}
-                RETURNING next_quest_number - 1 AS "Value"
-                """)
-            .ToListAsync()).Single();
-
-        // New Quests go to the top of their column (FR-QUEST-01).
-        var firstRank = await db.Quests
-            .Where(q => q.SagaId == saga.Id && q.Status == status && q.ArchivedAt == null)
-            .OrderBy(q => q.Rank)
-            .Select(q => q.Rank)
-            .FirstOrDefaultAsync();
-
-        var quest = new Quest
+        return await ColumnOrder.InTransactionAsync(db, async () =>
         {
-            SagaId = saga.Id,
-            MemberId = member.Id,
-            Number = number,
-            Title = title,
-            Description = description,
-            Status = status,
-            Rank = Rank.Between(null, firstRank),
-            Priority = request.Priority ?? QuestPriority.Medium,   // FR-QUEST-04: default Medium
-            DueDate = request.DueDate,
-            CompletedAt = status == QuestStatus.Urd ? now : null,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
-        db.Quests.Add(quest);
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
+            // Take the next number from the Saga's counter. The UPDATE locks the Saga row, so two
+            // concurrent creates can't get the same number, and a rollback gives the number back (design §5.4).
+            var number = (await db.Database
+                .SqlQuery<int>($"""
+                    UPDATE sagas SET next_quest_number = next_quest_number + 1
+                    WHERE id = {saga.Id} AND member_id = {member.Id}
+                    RETURNING next_quest_number - 1 AS "Value"
+                    """)
+                .ToListAsync()).Single();
 
-        return Results.Created($"/api/v1/quests/{quest.Id}", QuestDto.From(quest, saga.Key));
+            var quest = new Quest
+            {
+                SagaId = saga.Id,
+                MemberId = member.Id,
+                Number = number,
+                Title = title,
+                Description = description,
+                Status = status,
+                Priority = request.Priority ?? QuestPriority.Medium,   // FR-QUEST-04: default Medium
+                DueDate = request.DueDate,
+                CompletedAt = status == QuestStatus.Urd ? now : null,
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            db.Quests.Add(quest);
+
+            // New Quests go to the top of their column (FR-QUEST-01).
+            await ColumnOrder.PlaceAsync(db, quest, null, await ColumnOrder.FirstRankAsync(db, saga.Id, status, quest.Id));
+            await db.SaveChangesAsync();
+
+            Versions.Tag(http, quest.Version);
+            return Results.Created($"/api/v1/quests/{quest.Id}", QuestDto.From(quest, saga.Key));
+        }, () => Problems.Conflict("The board changed. Try again."));
     }
 
-    private static async Task<IResult> Get(Guid id, NornDbContext db)
+    private static async Task<IResult> Get(Guid id, NornDbContext db, HttpContext http)
     {
         var found = await FindWithSagaKey(db, id);
-        return found is null ? Problems.NotFound() : Results.Ok(QuestDto.From(found.Value.Quest, found.Value.SagaKey));
+        return found is null ? Problems.NotFound() : QuestDto.Ok(http, found.Value.Quest, found.Value.SagaKey);
+    }
+
+    private const string StaleTitle = "This Quest was changed somewhere else.";
+
+    /// <summary>
+    /// The If-Match check shared by edit, delete and move (design §6.4): 428 if no version was sent, 412 with
+    /// the current Quest if it's an old one. Null means the request may go ahead.
+    /// </summary>
+    internal static IResult? CheckVersion(HttpContext http, Quest quest, string sagaKey)
+    {
+        var ifMatch = Versions.IfMatch(http);
+        if (ifMatch is null) return Problems.VersionRequired();
+        return Versions.Matches(ifMatch, quest.Version) ? null : Stale(quest, sagaKey);
+    }
+
+    internal static IResult Stale(Quest current, string sagaKey) => Problems.StaleVersion(StaleTitle, "quest", QuestDto.From(current, sagaKey));
+
+    /// <summary>After a concurrency failure on save: reload and answer 412 with what the Quest looks like now (or 404 if it's gone).</summary>
+    private static async Task<IResult> StaleAfterSaveAsync(NornDbContext db, Guid id)
+    {
+        db.ChangeTracker.Clear();
+        var now = await FindWithSagaKey(db, id);
+        return now is null ? Problems.NotFound() : Stale(now.Value.Quest, now.Value.SagaKey);
     }
 
     /// <summary>
     /// Partial update with JSON Merge Patch semantics (design §6.1): a field left out stays the same,
     /// a field set to null is cleared. Status changes go through the move endpoint instead.
     /// </summary>
-    private static async Task<IResult> Update(Guid id, JsonElement patch, NornDbContext db, TimeProvider clock)
+    private static async Task<IResult> Update(Guid id, JsonElement patch, NornDbContext db, TimeProvider clock, HttpContext http)
     {
         var found = await FindWithSagaKey(db, id);
         if (found is null) return Problems.NotFound();
         var quest = found.Value.Quest;
+        if (CheckVersion(http, quest, found.Value.SagaKey) is { } refused) return refused;
 
         if (patch.ValueKind != JsonValueKind.Object) return Validation.Single("body", "Expected a JSON object.");
         var validation = new Validation();
@@ -156,21 +183,37 @@ public static class QuestsEndpoints
         if (!validation.IsValid) return validation.Problem();
 
         quest.UpdatedAt = clock.GetUtcNow();
-        await db.SaveChangesAsync();
-        return Results.Ok(QuestDto.From(quest, found.Value.SagaKey));
+        try
+        {
+            await db.SaveChangesAsync();   // only if the row still has the version we checked (xmin)
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return await StaleAfterSaveAsync(db, id);
+        }
+        return QuestDto.Ok(http, quest, found.Value.SagaKey);
     }
 
-    private static async Task<IResult> Delete(Guid id, NornDbContext db, TimeProvider clock)
+    private static async Task<IResult> Delete(Guid id, NornDbContext db, TimeProvider clock, HttpContext http)
     {
-        var quest = await db.Quests.FirstOrDefaultAsync(q => q.Id == id);
-        if (quest is null) return Problems.NotFound();
+        var found = await FindWithSagaKey(db, id);
+        if (found is null) return Problems.NotFound();
+        var quest = found.Value.Quest;
+        if (CheckVersion(http, quest, found.Value.SagaKey) is { } refused) return refused;
 
         // A finished Quest keeps counting toward the hero after it's gone (FR-HERO-01).
         if (quest.Status == QuestStatus.Urd)
             await HeroProgress.RetireAsync(db, quest.MemberId, quests: 1, sagas: 0, clock.GetUtcNow());
 
         db.Quests.Remove(quest);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return await StaleAfterSaveAsync(db, id);
+        }
         return Results.NoContent();
     }
 

@@ -1,16 +1,19 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using Norn.Api.Modules.Quests;
 using Norn.Api.Modules.Sagas;
 using Norn.Api.Shared;
 using Norn.Api.Shared.Persistence;
+using Norn.Api.Shared.Security;
 
 namespace Norn.Api.Modules.Board;
 
-/// <summary>A card. <c>TaskCount</c>/<c>TasksDone</c> give its checklist progress, e.g. 2/5 (FR-QUEST-06).</summary>
+/// <summary>
+/// A card. <c>TaskCount</c>/<c>TasksDone</c> give its checklist progress, e.g. 2/5 (FR-QUEST-06).
+/// <c>Version</c> is what a move must send back in If-Match (design §6.4).
+/// </summary>
 public sealed record BoardCard(
     Guid Id, string Key, string Title, QuestStatus Status, QuestPriority Priority, DateOnly? DueDate,
-    int TaskCount, int TasksDone);
+    int TaskCount, int TasksDone, string Version);
 
 public sealed record BoardColumn(QuestStatus Status, IReadOnlyList<BoardCard> Quests);
 
@@ -21,8 +24,7 @@ public sealed record MoveRequest(QuestStatus? ToStatus, Guid? AboveId, Guid? Bel
 
 /// <summary>
 /// The board and moving cards (FR-BOARD-01–04).
-/// M1 version: neighbour-based fractional ranks without version checks or row locks.
-/// M3 adds the conflict-safe parts of design §7 (ETags, locking, rebalancing).
+/// Conflict-safe (design §7): versions in If-Match, row locks, and renumbering when keys grow long.
 /// </summary>
 public static class BoardEndpoints
 {
@@ -55,77 +57,84 @@ public static class BoardEndpoints
             .Select(status => new BoardColumn(status, quests
                 .Where(r => r.Quest.Status == status)
                 .Select(r => new BoardCard(r.Quest.Id, $"{saga.Key}-{r.Quest.Number}", r.Quest.Title, r.Quest.Status,
-                    r.Quest.Priority, r.Quest.DueDate, r.TaskCount, r.TasksDone))
+                    r.Quest.Priority, r.Quest.DueDate, r.TaskCount, r.TasksDone, r.Quest.Version.ToString()))
                 .ToList()))
             .ToList();
 
         return Results.Ok(new BoardDto(SagaDto.From(saga), columns));
     }
 
-    private static async Task<IResult> Move(Guid id, MoveRequest request, NornDbContext db, TimeProvider clock)
+    private const string BoardChanged = "The board changed. Refresh and try again.";
+
+    /// <summary>
+    /// Moves a card next to the neighbours the client saw (design §7.4), in one transaction:
+    /// lock the rows involved, check the card's version and the neighbours, then place it right after
+    /// the card above as it is <em>now</em>, so two drops into the same gap both land (§7.5).
+    /// </summary>
+    private static async Task<IResult> Move(
+        Guid id, MoveRequest request, NornDbContext db, ICurrentMember member, TimeProvider clock, HttpContext http)
     {
         if (request.ToStatus is null) return Validation.Single("toStatus", "Say which column to move to.");
         var toStatus = request.ToStatus.Value;
+        if (request.AboveId == id || request.BelowId == id) return Problems.Conflict(BoardChanged);
 
-        var found = await QuestsEndpoints.FindWithSagaKey(db, id);
-        if (found is null) return Problems.NotFound();
-        var quest = found.Value.Quest;
+        // Without a version, say so (428), unless the Quest isn't theirs or doesn't exist (404 either way).
+        if (Versions.IfMatch(http) is null)
+            return await db.Quests.AnyAsync(q => q.Id == id) ? Problems.VersionRequired() : Problems.NotFound();
 
-        // Load the neighbours the client saw. Each must still be a live card in the target column of the same Saga.
-        var above = await LoadNeighbour(db, request.AboveId, quest, toStatus);
-        var below = await LoadNeighbour(db, request.BelowId, quest, toStatus);
-        if (above is { Ok: false } || below is { Ok: false })
-            return Problems.Conflict("The board changed. Refresh and try again.");
-
-        string? lower = above?.Rank;
-        string? upper = below?.Rank;
-
-        if (above is null && below is null)
+        return await ColumnOrder.InTransactionAsync(db, async () =>
         {
-            // Dropped into what looked like an empty column: go to the bottom of whatever is there.
-            lower = await db.Quests
-                .Where(q => q.SagaId == quest.SagaId && q.Status == toStatus && q.ArchivedAt == null && q.Id != quest.Id)
-                .OrderByDescending(q => q.Rank)
-                .Select(q => q.Rank)
-                .FirstOrDefaultAsync();
-        }
+            // 1. Lock the moving card and its neighbours, in ID order.
+            var ids = new[] { id, request.AboveId, request.BelowId }.OfType<Guid>().ToArray();
+            var locked = await ColumnOrder.LockAsync(db, member.Id, ids);
+            var quest = locked.FirstOrDefault(q => q.Id == id);
+            if (quest is null) return Problems.NotFound();
+            var sagaKey = await db.Sagas.Where(s => s.Id == quest.SagaId).Select(s => s.Key).SingleAsync();
 
-        if (lower is not null && upper is not null && string.CompareOrdinal(lower, upper) >= 0)
-            return Problems.Conflict("The board changed. Refresh and try again.");
+            // 2. The card must be the version the client saw.
+            if (QuestsEndpoints.CheckVersion(http, quest, sagaKey) is { } refused) return refused;
 
-        var now = clock.GetUtcNow();
-        var wasDone = quest.Status == QuestStatus.Urd;
-        quest.Status = toStatus;
-        quest.Rank = Rank.Between(lower, upper);
-        quest.UpdatedAt = now;
-        if (toStatus == QuestStatus.Urd && !wasDone) quest.CompletedAt = now;     // FR-BOARD-02
-        if (toStatus != QuestStatus.Urd) quest.CompletedAt = null;
+            // 3. Each neighbour sent must still be a live card in the target column of the same Saga.
+            var above = Neighbour(locked, request.AboveId);
+            var below = Neighbour(locked, request.BelowId);
+            bool Fits(Quest? n) => n is not null && n.SagaId == quest.SagaId && n.Status == toStatus && n.ArchivedAt is null;
+            if ((request.AboveId is not null && !Fits(above)) || (request.BelowId is not null && !Fits(below)))
+                return Problems.Conflict(BoardChanged);
+            if (above is not null && below is not null && string.CompareOrdinal(above.Rank, below.Rank) >= 0)
+                return Problems.Conflict(BoardChanged);
 
-        try
-        {
+            // 4. Anchor on the card above if there is one ("just below the card I dropped it under"),
+            //    reading what's directly after it now; else on the card below; else the bottom.
+            string? lower, upper;
+            if (above is not null)
+            {
+                lower = above.Rank;
+                upper = await ColumnOrder.RankAfterAsync(db, quest.SagaId, toStatus, above.Rank, quest.Id);
+            }
+            else if (below is not null)
+            {
+                upper = below.Rank;
+                lower = await ColumnOrder.RankBeforeAsync(db, quest.SagaId, toStatus, below.Rank, quest.Id);
+            }
+            else
+            {
+                lower = await ColumnOrder.LastRankAsync(db, quest.SagaId, toStatus, quest.Id);
+                upper = null;
+            }
+
+            // 5. One row changes (unless the column needs renumbering, §7.6).
+            var now = clock.GetUtcNow();
+            var wasDone = quest.Status == QuestStatus.Urd;
+            quest.Status = toStatus;
+            quest.UpdatedAt = now;
+            if (toStatus == QuestStatus.Urd && !wasDone) quest.CompletedAt = now;     // FR-BOARD-02
+            if (toStatus != QuestStatus.Urd) quest.CompletedAt = null;
+            await ColumnOrder.PlaceAsync(db, quest, lower, upper);
             await db.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            // Two moves landed on the same spot at once. M3's row locking makes this impossible.
-            return Problems.Conflict("The board changed. Refresh and try again.");
-        }
 
-        return Results.Ok(QuestDto.From(quest, found.Value.SagaKey));
+            return QuestDto.Ok(http, quest, sagaKey);
+        }, () => Problems.Conflict(BoardChanged));
     }
 
-    private sealed record Neighbour(bool Ok, string? Rank);
-
-    private static async Task<Neighbour?> LoadNeighbour(NornDbContext db, Guid? neighbourId, Quest moving, QuestStatus toStatus)
-    {
-        if (neighbourId is null) return null;
-        if (neighbourId == moving.Id) return new Neighbour(false, null);
-
-        var neighbour = await db.Quests.FirstOrDefaultAsync(q => q.Id == neighbourId);
-        var ok = neighbour is not null
-                 && neighbour.SagaId == moving.SagaId
-                 && neighbour.Status == toStatus
-                 && neighbour.ArchivedAt is null;
-        return new Neighbour(ok, neighbour?.Rank);
-    }
+    private static Quest? Neighbour(List<Quest> locked, Guid? id) => id is null ? null : locked.FirstOrDefault(q => q.Id == id);
 }

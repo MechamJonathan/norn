@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
 import type { Board, BoardStatus, Hero, HeroCharacter, Me, Quest, QuestPriority, QuestStatus, QuestTask, Saga, SagaOverview } from "./types";
 
@@ -14,6 +14,28 @@ export const keys = {
   hero: ["hero"] as const,
   tasks: (questId: string) => ["tasks", questId] as const,
 };
+
+// ── Quest versions (design §6.4, §7.8) ─────────────────────────────────────
+//
+// Every change to a Quest says which version it's based on. This remembers the newest version this tab
+// has seen for each Quest, from boards, Quests, and the answers to its own changes. A queued second
+// move of the same card then sends the version its first move produced, so a tab never conflicts with itself.
+
+const seenVersions = new WeakMap<QueryClient, Map<string, string>>();
+
+function versionsIn(queryClient: QueryClient) {
+  let versions = seenVersions.get(queryClient);
+  if (!versions) seenVersions.set(queryClient, (versions = new Map()));
+  return versions;
+}
+
+function rememberVersion(queryClient: QueryClient, quest: { id?: string; version?: string } | undefined) {
+  if (quest?.id && quest.version) versionsIn(queryClient).set(quest.id, quest.version);
+}
+
+function versionOf(queryClient: QueryClient, id: string, fallback?: string) {
+  return versionsIn(queryClient).get(id) ?? fallback;
+}
 
 // ── Accounts ───────────────────────────────────────────────────────────────
 
@@ -125,19 +147,45 @@ export const useDeleteSaga = () =>
 // ── Board & Quests ─────────────────────────────────────────────────────────
 
 export function useBoard(sagaId: string | undefined) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: keys.board(sagaId ?? "none"),
-    queryFn: () => api<Board>("GET", `/sagas/${sagaId}/board`),
+    queryFn: async () => {
+      const board = await api<Board>("GET", `/sagas/${sagaId}/board`);
+      for (const column of board.columns) for (const card of column.quests) rememberVersion(queryClient, card);
+      return board;
+    },
     enabled: sagaId !== undefined,
+    refetchOnWindowFocus: true,   // narrows the window in which a tab is out of date (design §7.8)
   });
 }
 
 export function useQuest(id: string | null) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: keys.quest(id ?? "none"),
-    queryFn: () => api<Quest>("GET", `/quests/${id}`),
+    queryFn: async () => {
+      const quest = await api<Quest>("GET", `/quests/${id}`);
+      rememberVersion(queryClient, quest);
+      return quest;
+    },
     enabled: id !== null,
   });
+}
+
+/**
+ * After a 409/412 on a Quest: show what it looks like now. A 412 carries the current Quest; otherwise
+ * (or if it was deleted) refetch.
+ */
+function catchUp(queryClient: QueryClient, sagaId: string, id: string, error: unknown) {
+  const current = error instanceof ApiError ? (error.body.quest as Quest | undefined) : undefined;
+  if (current) {
+    rememberVersion(queryClient, current);
+    queryClient.setQueryData(keys.quest(id), current);
+  } else {
+    void queryClient.invalidateQueries({ queryKey: keys.quest(id) });
+  }
+  return queryClient.invalidateQueries({ queryKey: keys.board(sagaId) });
 }
 
 export function useCreateQuest(sagaId: string) {
@@ -160,36 +208,45 @@ export type QuestPatch = Partial<{
   dueDate: string | null;
 }>;
 
+/** Edit a Quest's fields. `version` is the one the form was showing; a newer one on the server means 412. */
 export function useUpdateQuest(sagaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: QuestPatch }) => api<Quest>("PATCH", `/quests/${id}`, patch),
+    mutationFn: ({ id, version, patch }: { id: string; version: string; patch: QuestPatch }) =>
+      api<Quest>("PATCH", `/quests/${id}`, patch, { ifMatch: version }),
     onSuccess: (quest) => {
+      rememberVersion(queryClient, quest);
       queryClient.setQueryData(keys.quest(quest.id), quest);
       return queryClient.invalidateQueries({ queryKey: keys.board(sagaId) });
     },
+    onError: (error, { id }) => (error instanceof ApiError && error.isConflict ? catchUp(queryClient, sagaId, id, error) : undefined),
   });
 }
 
 export function useDeleteQuest(sagaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api<void>("DELETE", `/quests/${id}`),
+    mutationFn: ({ id, version }: { id: string; version: string }) => api<void>("DELETE", `/quests/${id}`, undefined, { ifMatch: version }),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
         queryClient.invalidateQueries({ queryKey: keys.hero }),
       ]),
+    onError: (error, { id }) => (error instanceof ApiError && error.isConflict ? catchUp(queryClient, sagaId, id, error) : undefined),
   });
 }
 
-export type MoveInput = { id: string; toStatus: QuestStatus; aboveId: string | null; belowId: string | null };
+export type MoveInput = { id: string; version: string; toStatus: QuestStatus; aboveId: string | null; belowId: string | null };
 
 export function useMoveQuest(sagaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...body }: MoveInput) => api<Quest>("POST", `/quests/${id}/move`, body),
-    // Moves of the same card from this tab run one after another, so a tab never races itself (design §7.8).
+    // Sends the newest version this tab knows: the board's, or the one an earlier move of the same card returned.
+    mutationFn: ({ id, version, ...body }: MoveInput) =>
+      api<Quest>("POST", `/quests/${id}/move`, body, { ifMatch: versionOf(queryClient, id, version) }),
+    onSuccess: (quest) => rememberVersion(queryClient, quest),
+    // This tab's moves run one after another, so a second move of the same card waits for the first
+    // one's new version instead of racing it (design §7.8).
     scope: { id: `move:${sagaId}` },
     onSettled: () =>
       Promise.all([

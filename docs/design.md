@@ -370,6 +370,11 @@ Every error uses **Problem Details** (RFC 9457), which ASP.NET Core produces nat
 - Every Quest response includes a `version` field and an `ETag` header, both taken from the row's PostgreSQL **`xmin`** value. `xmin` changes automatically on every update, so there's no version column to maintain. Npgsql's EF Core provider maps it as a concurrency token.
 - `PATCH /quests/{id}`, `POST /quests/{id}/move`, and `DELETE /quests/{id}` **require** `If-Match: "<version>"`. If it's missing → `428`. If it's stale → `412`, with the **current** Quest in the response body, so the client can refresh without another request.
 - Child resources (Tasks, Links, Relations) don't need their own versions: they're edited by one member, and the Quest's row lock serializes changes to them.
+- *Built (Dec 2026, M3):*
+  - `version` is a string in JSON (e.g. `"8812"`), and the ETag is the same value in quotes. The board's cards carry it too, since that's where moves start.
+  - A `412` body is Problem Details with the current Quest under `quest`. The SPA shows it straight away.
+  - For another member's Quest, the answer is `404` before any `428`, so a missing `If-Match` reveals nothing (NFR-SEC-01).
+  - The SPA remembers the newest version it has seen of each Quest, from boards, Quest loads, and its own changes. A tab's second move of a card therefore sends the version its first move produced.
 
 ### 6.5 Endpoints
 
@@ -526,6 +531,11 @@ The client sends **the cards it saw directly above and below the drop point**, n
 6. **Safety net.** If the unique index `(saga_id, status, rank)` is ever violated, which the locking should make impossible, retry the transaction once, then return 409.
 7. **Commit**, and return `200` with the updated Quest and its new `ETag`.
 
+*Built (Dec 2026, M3):*
+- Steps 1–7 run in one transaction, in `Modules/Board/ColumnOrder.cs` and `BoardEndpoints.Move`.
+- The lock query names `xmin` explicitly (`SELECT *, xmin …`), because `*` leaves out PostgreSQL's hidden columns.
+- Edits and deletes don't lock. EF Core sends the version in the `UPDATE`/`DELETE` itself (`WHERE xmin = …`), so a change that sneaks in between the check and the save still ends in `412`.
+
 ### 7.5 Why two drops into the same gap both succeed
 
 Tab 1 drops X and tab 2 drops Y, both just below card A:
@@ -537,6 +547,12 @@ Tab 1 drops X and tab 2 drops Y, both just below card A:
 ### 7.6 Rebalancing
 
 Repeatedly dropping cards into the same gap makes keys longer, roughly one character per few dozen inserts at the same spot. When a new key would exceed **32 characters**, the server **rebalances the whole column** in the same transaction: it locks every card in that column (sorted by ID) and assigns fresh, evenly spaced short keys in the current order. A column holds at most a few hundred cards (NFR-PERF-04), so this takes milliseconds and almost never happens. Other clients don't need to know. Their cards' order hasn't changed, and their next request carries neighbor IDs, not keys. **(?)** 32 is a guess, to be tuned once property tests show how fast keys actually grow.
+
+*Built (Dec 2026, M3):*
+- **Keys:** `Rank.Spread(n)` hands out evenly spaced keys of one length: 2 characters for up to ~1,900 cards.
+- **Two-step renumbering:** every key is first moved out of the way (`~` + the Quest's ID, which sorts after every key), then the final keys are written. PostgreSQL checks the unique order index row by row, so a single pass could clash with a key that hasn't moved yet.
+- **New Quests renumber too.** They go to the **top** of their column, so the first key keeps shrinking: a test showed 250 new Quests reaching 42-character keys, and the column's 64-character limit would have failed after ~400.
+- **Side effect:** renumbering changes the version of every card in that column, so another tab's next move of one of them gets `412`, then a refetch. It's rare enough not to matter.
 
 ### 7.7 Variations that reuse the same mechanism
 

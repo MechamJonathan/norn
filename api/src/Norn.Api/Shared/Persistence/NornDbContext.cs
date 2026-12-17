@@ -81,6 +81,7 @@ public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurr
             quest.Property(q => q.Status).HasConversion<string>().HasMaxLength(16);
             quest.Property(q => q.Priority).HasConversion<string>().HasMaxLength(16);
             quest.Property(q => q.Rank).HasMaxLength(64).UseCollation("C");      // byte order (design §5.2)
+            quest.Property(q => q.Version).IsRowVersion();                       // xmin: optimistic concurrency (§6.4)
 
             quest.HasIndex(q => new { q.SagaId, q.Number }).IsUnique();       // Quest IDs never collide
             quest.HasIndex(q => new { q.SagaId, q.Status, q.Rank })           // board order; no shared positions
