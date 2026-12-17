@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using Norn.Api.Modules.Board;
 using Norn.Api.Shared;
 using Norn.Api.Shared.Persistence;
@@ -22,7 +21,7 @@ public sealed record TaskDto(Guid Id, string Title, bool IsDone)
 /// A Quest's checklist (FR-QUEST-06): add, rename, check, uncheck, reorder, delete.
 /// Checking Tasks never changes the Quest's status: finishing a Quest is always the member's move.
 /// Task changes don't touch the Quest's UpdatedAt, so an open Quest form isn't reset by them.
-/// M1-style like board moves: row locks and rebalancing come with the rest of design §7 in M3.
+/// Every change locks the Quest's row first, so a Quest's Tasks change one request at a time (design §7.7).
 /// </summary>
 public static class TasksEndpoints
 {
@@ -53,117 +52,127 @@ public static class TasksEndpoints
 
     private static async Task<IResult> Add(Guid questId, AddTaskRequest request, NornDbContext db, ICurrentMember member, TimeProvider clock)
     {
-        if (!await db.Quests.AnyAsync(q => q.Id == questId)) return Problems.NotFound();
-
         var title = request.Title?.Trim() ?? "";
         if (title.Length is < 1 or > TaskRules.MaxTitleLength)
-            return Validation.Single("title", $"A Task needs a title of 1–{TaskRules.MaxTitleLength} characters.");
+            return await db.Quests.AnyAsync(q => q.Id == questId)
+                ? Validation.Single("title", $"A Task needs a title of 1–{TaskRules.MaxTitleLength} characters.")
+                : Problems.NotFound();
 
-        if (await db.Tasks.CountAsync(t => t.QuestId == questId) >= TaskRules.MaxPerQuest)
-            return Validation.Single("title", $"This Quest already has {TaskRules.MaxPerQuest} Tasks, the most allowed.");
-
-        // New Tasks go to the bottom of the list.
-        var last = await db.Tasks.Where(t => t.QuestId == questId)
-            .OrderByDescending(t => t.Rank).Select(t => t.Rank).FirstOrDefaultAsync();
-
-        var now = clock.GetUtcNow();
-        var task = new QuestTask
+        return await ColumnOrder.InTransactionAsync(db, async () =>
         {
-            QuestId = questId,
-            MemberId = member.Id,
-            Title = title,
-            Rank = Rank.Between(last, null),
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
-        db.Tasks.Add(task);
+            if (!await TaskOrder.LockQuestAsync(db, member.Id, questId)) return Problems.NotFound();
 
-        if (!await TrySaveAsync(db)) return Problems.Conflict(ListChanged);
-        return Results.Created($"/api/v1/tasks/{task.Id}", TaskDto.From(task));
+            // Counted under the Quest's lock, so Tasks added at the same moment can't get past the limit.
+            if (await db.Tasks.CountAsync(t => t.QuestId == questId) >= TaskRules.MaxPerQuest)
+                return Validation.Single("title", $"This Quest already has {TaskRules.MaxPerQuest} Tasks, the most allowed.");
+
+            var now = clock.GetUtcNow();
+            var task = new QuestTask { QuestId = questId, MemberId = member.Id, Title = title, CreatedAt = now, UpdatedAt = now };
+            db.Tasks.Add(task);
+            await TaskOrder.PlaceAsync(db, task, await TaskOrder.LastRankAsync(db, questId, task.Id), null);   // to the bottom
+            await db.SaveChangesAsync();
+            return Results.Created($"/api/v1/tasks/{task.Id}", TaskDto.From(task));
+        }, () => Problems.Conflict(ListChanged));
     }
 
     /// <summary>Rename and/or check/uncheck. Fields left out stay the same.</summary>
-    private static async Task<IResult> Update(Guid id, JsonElement patch, NornDbContext db, TimeProvider clock)
+    private static async Task<IResult> Update(Guid id, JsonElement patch, NornDbContext db, ICurrentMember member, TimeProvider clock)
     {
-        var task = await db.Tasks.FirstOrDefaultAsync(t => t.Id == id);
-        if (task is null) return Problems.NotFound();
         if (patch.ValueKind != JsonValueKind.Object) return Validation.Single("body", "Expected a JSON object.");
 
-        var validation = new Validation();
-
-        if (patch.TryGetProperty("title", out var titleJson))
+        return await WithTaskAsync(db, member, id, async task =>
         {
-            var title = titleJson.ValueKind == JsonValueKind.String ? titleJson.GetString()!.Trim() : "";
-            var ok = title.Length is >= 1 and <= TaskRules.MaxTitleLength;
-            validation.Require(ok, "title", $"A Task needs a title of 1–{TaskRules.MaxTitleLength} characters.");
-            if (ok) task.Title = title;
-        }
+            var validation = new Validation();
 
-        if (patch.TryGetProperty("isDone", out var doneJson))
-        {
-            var ok = doneJson.ValueKind is JsonValueKind.True or JsonValueKind.False;
-            validation.Require(ok, "isDone", "isDone must be true or false.");
-            if (ok) task.IsDone = doneJson.GetBoolean();
-        }
+            if (patch.TryGetProperty("title", out var titleJson))
+            {
+                var title = titleJson.ValueKind == JsonValueKind.String ? titleJson.GetString()!.Trim() : "";
+                var ok = title.Length is >= 1 and <= TaskRules.MaxTitleLength;
+                validation.Require(ok, "title", $"A Task needs a title of 1–{TaskRules.MaxTitleLength} characters.");
+                if (ok) task.Title = title;
+            }
 
-        if (!validation.IsValid) return validation.Problem();
+            if (patch.TryGetProperty("isDone", out var doneJson))
+            {
+                var ok = doneJson.ValueKind is JsonValueKind.True or JsonValueKind.False;
+                validation.Require(ok, "isDone", "isDone must be true or false.");
+                if (ok) task.IsDone = doneJson.GetBoolean();
+            }
 
-        task.UpdatedAt = clock.GetUtcNow();
-        await db.SaveChangesAsync();
-        return Results.Ok(TaskDto.From(task));
-    }
+            if (!validation.IsValid) return validation.Problem();   // nothing is saved
 
-    private static async Task<IResult> Delete(Guid id, NornDbContext db)
-    {
-        var task = await db.Tasks.FirstOrDefaultAsync(t => t.Id == id);
-        if (task is null) return Problems.NotFound();
-
-        db.Tasks.Remove(task);
-        await db.SaveChangesAsync();
-        return Results.NoContent();
-    }
-
-    private static async Task<IResult> Move(Guid id, MoveTaskRequest request, NornDbContext db, TimeProvider clock)
-    {
-        var task = await db.Tasks.FirstOrDefaultAsync(t => t.Id == id);
-        if (task is null) return Problems.NotFound();
-
-        // The neighbours the client saw must still be Tasks of the same Quest.
-        string? lower = null, upper = null;
-        if (request.AboveId is { } aboveId)
-        {
-            lower = await db.Tasks.Where(t => t.Id == aboveId && t.QuestId == task.QuestId && t.Id != task.Id)
-                .Select(t => t.Rank).FirstOrDefaultAsync();
-            if (lower is null) return Problems.Conflict(ListChanged);
-        }
-        if (request.BelowId is { } belowId)
-        {
-            upper = await db.Tasks.Where(t => t.Id == belowId && t.QuestId == task.QuestId && t.Id != task.Id)
-                .Select(t => t.Rank).FirstOrDefaultAsync();
-            if (upper is null) return Problems.Conflict(ListChanged);
-        }
-        if (lower is not null && upper is not null && string.CompareOrdinal(lower, upper) >= 0)
-            return Problems.Conflict(ListChanged);
-
-        if (lower is null && upper is null) return Results.Ok(TaskDto.From(task));   // nowhere to go
-
-        task.Rank = Rank.Between(lower, upper);
-        task.UpdatedAt = clock.GetUtcNow();
-        if (!await TrySaveAsync(db)) return Problems.Conflict(ListChanged);
-        return Results.Ok(TaskDto.From(task));
-    }
-
-    /// <summary>Two changes landing on the same rank at once lose cleanly instead of failing (M3 locks prevent it).</summary>
-    private static async Task<bool> TrySaveAsync(NornDbContext db)
-    {
-        try
-        {
+            task.UpdatedAt = clock.GetUtcNow();
             await db.SaveChangesAsync();
-            return true;
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            return Results.Ok(TaskDto.From(task));
+        });
+    }
+
+    private static Task<IResult> Delete(Guid id, NornDbContext db, ICurrentMember member) =>
+        WithTaskAsync(db, member, id, async task =>
         {
-            return false;
-        }
+            db.Tasks.Remove(task);
+            await db.SaveChangesAsync();
+            return Results.NoContent();
+        });
+
+    /// <summary>Like a board move (design §7.4), within one Quest's checklist.</summary>
+    private static Task<IResult> Move(Guid id, MoveTaskRequest request, NornDbContext db, ICurrentMember member, TimeProvider clock)
+    {
+        if (request.AboveId == id || request.BelowId == id) return Task.FromResult(Problems.Conflict(ListChanged));
+
+        return WithTaskAsync(db, member, id, async task =>
+        {
+            // The neighbours the client saw must still be Tasks of the same Quest, in that order (read after the lock).
+            async Task<QuestTask?> NeighbourAsync(Guid? neighbourId) => neighbourId is null ? null
+                : await db.Tasks.FirstOrDefaultAsync(t => t.Id == neighbourId && t.QuestId == task.QuestId);
+            var above = await NeighbourAsync(request.AboveId);
+            var below = await NeighbourAsync(request.BelowId);
+            if ((request.AboveId is not null && above is null) || (request.BelowId is not null && below is null))
+                return Problems.Conflict(ListChanged);
+            if (above is not null && below is not null && string.CompareOrdinal(above.Rank, below.Rank) >= 0)
+                return Problems.Conflict(ListChanged);
+
+            // Anchor on the Task above if there is one, reading what's directly after it now; else on the one below;
+            // else the bottom.
+            string? lower, upper;
+            if (above is not null)
+            {
+                lower = above.Rank;
+                upper = await TaskOrder.RankAfterAsync(db, task.QuestId, above.Rank, task.Id);
+            }
+            else if (below is not null)
+            {
+                upper = below.Rank;
+                lower = await TaskOrder.RankBeforeAsync(db, task.QuestId, below.Rank, task.Id);
+            }
+            else
+            {
+                lower = await TaskOrder.LastRankAsync(db, task.QuestId, task.Id);
+                upper = null;
+            }
+
+            await TaskOrder.PlaceAsync(db, task, lower, upper);
+            task.UpdatedAt = clock.GetUtcNow();
+            await db.SaveChangesAsync();
+            return Results.Ok(TaskDto.From(task));
+        });
+    }
+
+    /// <summary>
+    /// Runs <paramref name="work"/> on Task <paramref name="id"/> in a transaction, holding its Quest's lock.
+    /// The Task is read after the lock, so it's current. 404 if it doesn't exist, isn't the member's, or was
+    /// deleted while waiting for the lock.
+    /// </summary>
+    private static async Task<IResult> WithTaskAsync(NornDbContext db, ICurrentMember member, Guid id, Func<QuestTask, Task<IResult>> work)
+    {
+        var questId = await db.Tasks.Where(t => t.Id == id).Select(t => (Guid?)t.QuestId).FirstOrDefaultAsync();
+        if (questId is null) return Problems.NotFound();
+
+        return await ColumnOrder.InTransactionAsync(db, async () =>
+        {
+            if (!await TaskOrder.LockQuestAsync(db, member.Id, questId.Value)) return Problems.NotFound();
+            var task = await db.Tasks.FirstOrDefaultAsync(t => t.Id == id);
+            return task is null ? Problems.NotFound() : await work(task);
+        }, () => Problems.Conflict(ListChanged));
     }
 }
