@@ -11,8 +11,8 @@ const board: Board = {
     {
       status: "skuld",
       quests: [
-        { id: "q1", key: "JOB-1", title: "Fix resume", status: "skuld", priority: "high", dueDate: "2026-12-12", taskCount: 5, tasksDone: 2 },
-        { id: "q2", key: "JOB-2", title: "Email recruiter", status: "skuld", priority: "medium", dueDate: null, taskCount: 0, tasksDone: 0 },
+        { id: "q1", key: "JOB-1", title: "Fix resume", status: "skuld", priority: "high", dueDate: "2026-12-12", taskCount: 5, tasksDone: 2, version: "101" },
+        { id: "q2", key: "JOB-2", title: "Email recruiter", status: "skuld", priority: "medium", dueDate: null, taskCount: 0, tasksDone: 0, version: "102" },
       ],
     },
     { status: "verdandi", quests: [] },
@@ -56,6 +56,7 @@ describe("BoardView", () => {
     const moveCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/quests/q1/move"));
     expect(moveCall).toBeDefined();
     expect(JSON.parse(String(moveCall![1]!.body))).toEqual({ toStatus: "urd", aboveId: null, belowId: null });
+    expect(new Headers(moveCall![1]!.headers).get("If-Match")).toBe('"101"');   // the version on screen (§6.4)
     expect(within(screen.getByRole("region", { name: "Urd" })).getByText("Fix resume")).toBeInTheDocument();
   });
 
@@ -87,5 +88,25 @@ describe("BoardView", () => {
 
     expect(within(screen.getByRole("region", { name: "Verdandi" })).getByText("Fix resume")).toBeInTheDocument();
     expect(screen.queryByText("Quest complete")).not.toBeInTheDocument();
+  });
+
+  it("undoes a move that another tab beat it to, and says the board changed (FR-BOARD-07)", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+      String(input).endsWith("/move")
+        ? new Response(JSON.stringify({ title: "This Quest was changed somewhere else.", status: 412 }), {
+            status: 412,
+            headers: { "content-type": "application/problem+json" },
+          })
+        : okResponse(),
+    );
+    const user = userEvent.setup();
+    renderWithApp(<BoardView board={board} sagaId="saga-1" onOpen={() => {}} />);
+
+    await user.click(screen.getByRole("button", { name: "Move JOB-1 to…" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Urd · top/ }));
+
+    expect(await screen.findByText("The board changed")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Skuld" })).getByText("Fix resume")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Urd" })).queryByText("Fix resume")).not.toBeInTheDocument();
   });
 });

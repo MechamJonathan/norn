@@ -27,6 +27,8 @@ export type BoardCard = {
   /** Checklist progress (FR-QUEST-06): 0 Tasks means no checklist. */
   taskCount: number;
   tasksDone: number;
+  /** What a move must send back in If-Match (design §6.4). */
+  version: string;
 };
 
 export type BoardColumn = { status: BoardStatus; quests: BoardCard[] };
@@ -45,6 +47,8 @@ export type Quest = {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Changes send this back in If-Match; it changes whenever the Quest does (design §6.4). */
+  version: string;
 };
 
 export const BOARD_STATUSES: BoardStatus[] = ["skuld", "verdandi", "urd"];

@@ -5,7 +5,7 @@ import { CardBody } from "./QuestCard";
 
 const card: BoardCard = {
   id: "q1", key: "JOB-1", title: "Prep for interview", status: "skuld", priority: "medium", dueDate: null,
-  taskCount: 5, tasksDone: 2,
+  taskCount: 5, tasksDone: 2, version: "101",
 };
 
 describe("CardBody checklist progress (FR-QUEST-06)", () => {

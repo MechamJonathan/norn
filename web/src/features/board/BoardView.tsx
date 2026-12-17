@@ -98,7 +98,13 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
   function commit(card: BoardCard, status: BoardStatus, items: BoardCard[], fromStatus: BoardStatus) {
     const index = items.findIndex((c) => c.id === card.id);
     move.mutate(
-      { id: card.id, toStatus: status, aboveId: items[index - 1]?.id ?? null, belowId: items[index + 1]?.id ?? null },
+      {
+        id: card.id,
+        version: card.version,
+        toStatus: status,
+        aboveId: items[index - 1]?.id ?? null,
+        belowId: items[index + 1]?.id ?? null,
+      },
       {
         // FR-BOARD-09: celebrate once the server confirms the Quest is done, however it got there.
         onSuccess: () => {
@@ -106,12 +112,15 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
             setCompletion({ id: Date.now(), questKey: card.key, title: card.title });
           }
         },
-        onError: (error) =>
+        onError: (error) => {
+          resetToServer();   // snap back to what's saved; the refetch then shows the latest board (design §7.8)
           notify(
-            error instanceof ApiError && error.status === 409
+            // 409/412: this tab's view was out of date (FR-BOARD-07). The board is refetched in onSettled.
+            error instanceof ApiError && error.isConflict
               ? { tone: "warning", title: "The board changed", body: "It now shows the latest order. Try the move again." }
               : { tone: "error", title: "Couldn't save", body: "Your move was undone so the board matches what's saved." },
-          ),
+          );
+        },
       },
     );
   }

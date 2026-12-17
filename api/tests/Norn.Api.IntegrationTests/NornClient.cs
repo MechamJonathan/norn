@@ -28,15 +28,33 @@ public sealed class NornClient(HttpClient http)
 
     public Task<HttpResponseMessage> DeleteAsync(string url) => SendAsync(HttpMethod.Delete, url);
 
-    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, object? body = null, bool withCsrf = true)
+    // Changing a Quest needs its version in If-Match (design §6.4): PATCH/DELETE /quests/{id} and POST /quests/{id}/move.
+    private static readonly System.Text.RegularExpressions.Regex VersionedQuestUrl =
+        new(@"^/api/v1/quests/(?<id>[0-9a-f-]{36})(/move)?$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    /// Sends a request the way the SPA does. For requests that change a Quest, the SPA always knows the
+    /// version it's looking at, so by default this fetches the current one and sends it as If-Match.
+    /// Pass <paramref name="ifMatch"/> to send a specific (e.g. stale) version, or "" to send none.
+    /// </summary>
+    public async Task<HttpResponseMessage> SendAsync(
+        HttpMethod method, string url, object? body = null, bool withCsrf = true, string? ifMatch = null)
     {
         if (withCsrf && _csrfToken is null) await GetAsync("/api/v1/auth/csrf");
+
+        if (ifMatch is null && method != HttpMethod.Get && VersionedQuestUrl.Match(url) is { Success: true } match
+            && (method != HttpMethod.Post || url.EndsWith("/move")))
+        {
+            var current = await http.GetAsync($"/api/v1/quests/{match.Groups["id"].Value}", Ct);
+            ifMatch = current.Headers.ETag?.Tag;   // another member's Quest: no version, and the request gets 404
+        }
 
         using var request = new HttpRequestMessage(method, url)
         {
             Content = body is null ? null : JsonContent.Create(body),
         };
         if (withCsrf) request.Headers.Add("X-XSRF-TOKEN", _csrfToken);
+        if (!string.IsNullOrEmpty(ifMatch)) request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
 
         var response = await http.SendAsync(request, Ct);
         CaptureCsrf(response);
@@ -58,6 +76,18 @@ public sealed class NornClient(HttpClient http)
 
     public async Task<string> CreateQuestAsync(string sagaId, string title, string status = "skuld") =>
         (await JsonAsync(HttpMethod.Post, $"/api/v1/sagas/{sagaId}/quests", new { title, status })).GetProperty("id").GetString()!;
+
+    /// <summary>The Quest's current version, as the ETag header gives it (e.g. "\"8812\"").</summary>
+    public async Task<string> VersionAsync(string questId)
+    {
+        var response = await GetAsync($"/api/v1/quests/{questId}");
+        response.EnsureSuccessStatusCode();
+        return response.Headers.ETag?.Tag ?? throw new InvalidOperationException("The Quest has no ETag.");
+    }
+
+    /// <summary>Moves a Quest as a tab that loaded it at <paramref name="version"/> would (null: the current version).</summary>
+    public Task<HttpResponseMessage> MoveAsync(string questId, string toStatus, string? aboveId = null, string? belowId = null, string? version = null) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/quests/{questId}/move", new { toStatus, aboveId, belowId }, ifMatch: version);
 
     /// <summary>The titles in one board column, top to bottom.</summary>
     public async Task<List<string>> ColumnAsync(string sagaId, string status)

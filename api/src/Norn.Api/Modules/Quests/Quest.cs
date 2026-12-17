@@ -30,6 +30,12 @@ public sealed class Quest : IMemberOwned
     public DateTimeOffset? ArchivedAt { get; set; }
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; set; }
+
+    /// <summary>
+    /// The row's version: PostgreSQL's <c>xmin</c>, which changes on every update (design §6.4). Sent to
+    /// clients as the ETag; changes must send it back in If-Match, so a stale view can't overwrite a newer one.
+    /// </summary>
+    public uint Version { get; set; }
 }
 
 public static class QuestRules

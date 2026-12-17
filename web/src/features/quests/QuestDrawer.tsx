@@ -37,6 +37,13 @@ export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | nu
   );
 }
 
+/** Shown when an edit or delete was based on an older version of the Quest (412, NFR-DATA-01). */
+const CHANGED_ELSEWHERE = (key: string) => ({
+  tone: "warning" as const,
+  title: "Changed somewhere else",
+  body: `${key} was changed in another tab or device. It now shows the latest version; make your change again.`,
+});
+
 function QuestForm({ quest, sagaId, onClose }: { quest: Quest; sagaId: string; onClose: () => void }) {
   const update = useUpdateQuest(sagaId);
   const remove = useDeleteQuest(sagaId);
@@ -61,15 +68,24 @@ function QuestForm({ quest, sagaId, onClose }: { quest: Quest; sagaId: string; o
     if (priority !== quest.priority) patch.priority = priority;
     if (dueDate !== (quest.dueDate ?? "")) patch.dueDate = dueDate || null;
     try {
-      await update.mutateAsync({ id: quest.id, patch });
+      await update.mutateAsync({ id: quest.id, version: quest.version, patch });
       notify({ tone: "info", title: "Saved", body: `${quest.key} is up to date.` });
-    } catch {
-      // Field errors are shown in the form.
+    } catch (error) {
+      // Field errors are shown in the form. A conflict reloads the form with the latest version (NFR-DATA-01).
+      if (error instanceof ApiError && error.isConflict) notify(CHANGED_ELSEWHERE(quest.key));
     }
   }
 
   async function onDelete() {
-    await remove.mutateAsync(quest.id);
+    try {
+      await remove.mutateAsync({ id: quest.id, version: quest.version });
+    } catch (error) {
+      notify(error instanceof ApiError && error.isConflict
+        ? CHANGED_ELSEWHERE(quest.key)
+        : { tone: "error", title: "Couldn't delete", body: "Nothing was deleted. Try again." });
+      setConfirmDelete(false);
+      return;
+    }
     notify({ tone: "info", title: "Deleted", body: `${quest.key} is gone for good.` });
     onClose();
   }
