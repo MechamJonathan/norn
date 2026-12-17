@@ -1,18 +1,17 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { BOARD_STATUSES, type BoardCard, type BoardStatus, STATUS_LABELS } from "../../shared/api/types";
+import { type BoardCard, type QuestStatus, STATUS_LABELS } from "../../shared/api/types";
+import { FROM_BOARD, type MoveTo } from "./moveTargets";
 import { Rune } from "../../shared/ui/Rune";
 import { RUNES } from "../../shared/ui/runes";
 import menuStyles from "../../app/TopBar.module.css";
 import styles from "./board.module.css";
 
-/** "Move to…": every move possible without dragging (FR-BOARD-04, design board States sheet). */
-export function MoveMenu({
-  card,
-  onMoveTo,
-}: {
-  card: BoardCard;
-  onMoveTo: (card: BoardCard, status: BoardStatus, position: "top" | "bottom") => void;
-}) {
+
+/**
+ * "Move to…": every move possible without dragging (FR-BOARD-04, design board States sheet),
+ * including into and out of the backlog (FR-BACKLOG-02–04).
+ */
+export function MoveMenu({ card, onMoveTo, destinations = FROM_BOARD }: { card: BoardCard; onMoveTo: MoveTo; destinations?: QuestStatus[] }) {
   return (
     <Menu.Root>
       <Menu.Trigger
@@ -32,7 +31,7 @@ export function MoveMenu({
       <Menu.Portal>
         <Menu.Content className={menuStyles.menu} align="end" sideOffset={4} onClick={(e) => e.stopPropagation()}>
           <Menu.Label className={menuStyles.menuLabel}>Move {card.key} to</Menu.Label>
-          {BOARD_STATUSES.map((status) => (
+          {destinations.map((status) => (
             <div key={status}>
               {(["top", "bottom"] as const).map((position) => (
                 <Menu.Item key={position} className={menuStyles.menuItem} onSelect={() => onMoveTo(card, status, position)}>
