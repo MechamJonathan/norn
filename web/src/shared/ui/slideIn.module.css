@@ -1,0 +1,15 @@
+/* Switching between a Saga's Board and Backlog slides the new view in, like turning a page. */
+@media (prefers-reduced-motion: no-preference) {
+  .fromRight { animation: fromRight 240ms ease-out; }
+  .fromLeft { animation: fromLeft 240ms ease-out; }
+}
+
+@keyframes fromRight {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fromLeft {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}

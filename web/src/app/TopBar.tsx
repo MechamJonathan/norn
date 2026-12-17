@@ -1,25 +1,79 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useLogout, useMe, useSagas } from "../shared/api/queries";
 import type { Saga } from "../shared/api/types";
 import { Frame } from "../shared/ui/Frame";
 import { NewSagaDialog } from "../features/sagas/NewSagaDialog";
 import { rememberSaga } from "../features/sagas/lastSaga";
+import { type Slide, useSlideIn } from "../shared/ui/slideIn";
 import styles from "./TopBar.module.css";
 
+const ARROWS_USED_KEY = "norn:viewArrowsUsed";
+
+/** Whether to draw attention to the arrows: until they've been used once in this browser. */
+function arrowsNeverUsed() {
+  try {
+    return localStorage.getItem(ARROWS_USED_KEY) !== "1";
+  } catch {
+    return false;
+  }
+}
+
+function rememberArrowsUsed() {
+  try {
+    localStorage.setItem(ARROWS_USED_KEY, "1");
+  } catch {
+    // Not remembered; the hint shows again next time.
+  }
+}
+
+/** A Saga's two views. The arrows around the centre title switch between them. */
+const SAGA_VIEWS = [
+  { name: "Board", path: "board" },
+  { name: "Backlog", path: "backlog" },
+] as const;
+
 /** The framed top bar from the design board: logo, Saga switcher, tabs, account. */
-/** `section` is the name shown in the centre, e.g. "Board" or "Sagas". */
+/** `section` is the name shown in the centre, e.g. "Board", "Backlog" or "Sagas". */
 export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga; section?: string }) {
   const sagas = useSagas();
   const me = useMe();
   const logout = useLogout();
   const navigate = useNavigate();
   const [newSagaOpen, setNewSagaOpen] = useState(false);
+  const [beckon] = useState(arrowsNeverUsed);
+  const slideIn = useSlideIn();
+
+  const view = SAGA_VIEWS.findIndex((v) => v.name === section);
+  const isSagaView = view >= 0;
 
   function openSaga(saga: Saga) {
     rememberSaga(saga.key);
-    navigate(`/s/${saga.key}/board`);
+    navigate(`/s/${saga.key}/${isSagaView ? SAGA_VIEWS[view]!.path : "board"}`);   // stay on the same view
+  }
+
+  /**
+   * The arrow links to the previous / next view of this Saga (with two views, both go to the other one).
+   * Hovering shows where it goes. Until the arrows have been used once, ▷ nudges outward a few times,
+   * naming its view, so it's noticed. The new view slides in from the arrow's side.
+   */
+  function arrow(step: -1 | 1, glyph: string) {
+    if (!currentSaga || !isSagaView) return <span className={styles.tabArrow} aria-hidden="true">{glyph}</span>;
+    const target = SAGA_VIEWS[(view + step + SAGA_VIEWS.length) % SAGA_VIEWS.length]!;
+    const side = step === 1 ? styles.next : styles.prev;
+    return (
+      <Link
+        to={`/s/${currentSaga.key}/${target.path}`}
+        state={{ slide: step === 1 ? "fromRight" : "fromLeft" } satisfies { slide: Slide }}
+        className={`${styles.tabArrow} ${styles.tabLink} ${side} ${beckon && step === 1 ? styles.beckon : ""}`}
+        aria-label={target.name}
+        onClick={rememberArrowsUsed}
+      >
+        <span className={styles.tabGlyph} aria-hidden="true">{glyph}</span>
+        <span className={styles.tabHint} aria-hidden="true">{target.name}</span>
+      </Link>
+    );
   }
 
   return (
@@ -28,7 +82,7 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
         <nav className={styles.bar} aria-label="Main">
           <div className={styles.left}>
             {/* The Saga switcher belongs to the board; managing Sagas is its own tool in the tool bar. */}
-            {section === "Board" && (
+            {isSagaView && (
               <Menu.Root>
                 <Menu.Trigger className={styles.sagaButton} aria-label="Switch Saga">
                   {currentSaga ? (
@@ -58,9 +112,9 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
           </div>
 
           <div className={styles.tabs}>
-            <span className={styles.tabArrow} aria-hidden="true">◁</span>
-            <span className={styles.activeTab} aria-current="page">{section}</span>
-            <span className={styles.tabArrow} aria-hidden="true">▷</span>
+            {arrow(-1, "◁")}
+            <span className={`${styles.activeTab} ${slideIn}`} aria-current="page">{section}</span>
+            {arrow(1, "▷")}
           </div>
 
           <div className={styles.right}>
