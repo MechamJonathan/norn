@@ -570,10 +570,15 @@ Repeatedly dropping cards into the same gap makes keys longer, roughly one chara
 
 - **Backlog ordering (FR-BACKLOG-02, 03, 04):** the backlog is just the `backlog` status, so it uses the same endpoint. "Move to Skuld" sends `toStatus: skuld` with the last card as `aboveId`, so the card goes to the bottom (FR-BACKLOG-03). "Move to Backlog" sends the backlog's first card as `belowId`, so it goes to the top (FR-BACKLOG-04).
   - *Built (Dec 2026, M3):*
-    - **Where it lives:** on the board, as a column left of Skuld. `GET /sagas/{id}/backlog` returns the Saga and its Backlog Quests as board cards. There is no separate page.
-    - **Folding:** the column folds to a slim strip showing ᛃ, "Backlog" and the count. It is folded by default, and the choice is remembered in the browser (`norn:backlogOpen`). Focus moves to the new toggle after folding or unfolding.
-    - **Moving:** cards drag freely between the backlog and the Norns. A card dropped on the folded strip goes to the top of the backlog: the strip wins when the pointer is over it, because corner-based collision favours the wide columns. Keyboard ←/→ includes the backlog only while it is unfolded. "Move to…" lists every column, the Backlog included.
-    - **Cache:** the backlog's key is `['board', sagaId, 'backlog']`, so anything that refreshes a Saga's board refreshes its backlog too. The board's local order is kept while moves are saving, so the two refetches never show a card twice.
+    - **Where it lives:** its own page per Saga, `/s/:sagaKey/backlog`, one centred column. `GET /sagas/{id}/backlog` returns the Saga and its Backlog Quests as board cards.
+    - **Switching views:** the ◁ ▷ arrows around the top bar's title switch between a Saga's Board and Backlog, and the Saga switcher keeps the current view.
+      - Hovering or focusing an arrow names the view it leads to.
+      - Until the arrows have been used once in a browser (`norn:viewArrowsUsed`), ▷ nudges outward three times after the board loads, naming its view.
+      - The new view slides in from the side of the arrow clicked (`useSlideIn`, from the link's state).
+      - With reduced motion, nothing moves.
+    - **Moving with "Move to…":** every card's menu lists the Backlog, and backlog cards list the board columns. The client loads the other list if it needs neighbours from it.
+    - **Cache:** the backlog's key is `['board', sagaId, 'backlog']`, so anything that refreshes a Saga's board refreshes its backlog too.
+    - **Tried and dropped:** a fold-away column left of Skuld, and a panel opened from the top bar. Both changed the board's look; the page keeps the board as designed.
     - **Rune:** the backlog's column rune is Jera (ᛃ), the harvest rune.
 - **Moving while filtered (FR-FILTER-01):** the client sends the *visible* neighbors. Anchoring on `above` puts the card directly after it, which is between the two visible cards in the full order, as the requirement says.
 - **Bulk moves (FR-BOARD-10):** `POST /api/v1/quests/move-batch` with `questIds` in order plus the same neighbors. The server locks every card involved and generates *n* keys in one go with `KeysBetween(lower, upper, n)`, so the cards stay together and keep their relative order.

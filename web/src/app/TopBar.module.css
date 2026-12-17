@@ -51,6 +51,57 @@
 
 .tabArrow { color: var(--color-silver); font-size: 13px; }
 
+/* On a Saga's pages the arrows switch between its Board and Backlog. */
+.tabLink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  text-decoration: none;
+}
+.tabLink:hover { color: var(--color-frost); }
+.tabLink:focus-visible { outline: 1px solid var(--color-frost); outline-offset: 2px; color: var(--color-frost); }
+
+.tabGlyph { display: inline-block; }
+
+/* The name of the view an arrow leads to: shown on hover and focus, beside the arrow so the title doesn't move. */
+.tabHint {
+  position: absolute;
+  top: 50%;
+  font: 600 11px/1 var(--font-head);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-frost);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+}
+.next .tabHint { left: 100%; transform: translate(-4px, -50%); }
+.prev .tabHint { right: 100%; transform: translate(4px, -50%); }
+.tabLink:hover .tabHint, .tabLink:focus-visible .tabHint { opacity: 1; transform: translate(0, -50%); }
+
+/* Until the arrows have been used once, ▷ nudges outward three times and names its view, then rests. */
+@media (prefers-reduced-motion: no-preference) {
+  .beckon .tabGlyph { animation: beckon 3.2s ease-in-out 1.2s 3; }
+  .beckon .tabHint { animation: beckonHint 3.2s ease-in-out 1.2s 3; }
+  .beckon:hover .tabGlyph, .beckon:hover .tabHint,
+  .beckon:focus-visible .tabGlyph, .beckon:focus-visible .tabHint { animation: none; }
+}
+
+@keyframes beckon {
+  0%, 50%, 100% { transform: none; color: inherit; }
+  60%, 80% { transform: translateX(5px); color: var(--color-frost); }
+  70% { transform: translateX(1px); color: var(--color-frost); }
+}
+
+@keyframes beckonHint {
+  0%, 45%, 100% { opacity: 0; transform: translate(-4px, -50%); }
+  58%, 88% { opacity: 1; transform: translate(8px, -50%); }
+}
+
 .account {
   width: 44px;
   height: 44px;

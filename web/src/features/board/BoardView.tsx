@@ -1,7 +1,6 @@
 import {
   type Announcements,
   closestCorners,
-  type CollisionDetection,
   DndContext,
   type DragEndEvent,
   type DragOverEvent,
@@ -10,7 +9,6 @@ import {
   type KeyboardCoordinateGetter,
   KeyboardSensor,
   PointerSensor,
-  pointerWithin,
   type UniqueIdentifier,
   useSensor,
   useSensors,
@@ -18,81 +16,53 @@ import {
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
-import { useMoveQuest } from "../../shared/api/queries";
-import { type Backlog, BOARD_STATUSES, type Board, type BoardCard, type QuestStatus, STATUS_LABELS } from "../../shared/api/types";
+import { useQueryClient } from "@tanstack/react-query";
+import { backlogQuery, useMoveQuest } from "../../shared/api/queries";
+import { BOARD_STATUSES, type Board, type BoardCard, type BoardStatus, type QuestStatus, STATUS_LABELS } from "../../shared/api/types";
 import { useNotices } from "../../shared/ui/notices";
-import { useBacklogOpen } from "./backlogOpen";
-import { BacklogStrip } from "./BacklogStrip";
 import { Column } from "./Column";
-import { FROM_BACKLOG, FROM_BOARD } from "./moveTargets";
 import { CardBody } from "./QuestCard";
 import { type Completion, QuestComplete } from "./QuestComplete";
 import { StatusBar } from "./StatusBar";
 import styles from "./board.module.css";
 
-/** Every list a card can sit in on this page: the backlog (left, folds away) and the three Norns. */
-const STATUSES: QuestStatus[] = ["backlog", ...BOARD_STATUSES];
+type Columns = Record<BoardStatus, BoardCard[]>;
 
-type Columns = Record<QuestStatus, BoardCard[]>;
-
-function toColumns(board: Board, backlog: Backlog): Columns {
-  const columns = { backlog: backlog.quests, skuld: [], verdandi: [], urd: [] } as Columns;
+function toColumns(board: Board): Columns {
+  const columns = { skuld: [], verdandi: [], urd: [] } as Columns;
   for (const column of board.columns) columns[column.status] = column.quests;
   return columns;
 }
 
-const isStatus = (id: UniqueIdentifier): id is QuestStatus => (STATUSES as UniqueIdentifier[]).includes(id);
+const isStatus = (id: UniqueIdentifier): id is BoardStatus => (BOARD_STATUSES as UniqueIdentifier[]).includes(id);
 
 /**
- * The board with drag and drop (design §9.4): the three Norns, plus the Saga's backlog as a column on the
- * left that folds away to a slim strip (FR-BACKLOG-01). Cards move freely between all four. A card moves
- * on screen at once (NFR-PERF-03); the server is then told which two cards it now sits between (design §7.3).
+ * The three columns with drag and drop (design §9.4). The card moves on screen at once
+ * (NFR-PERF-03); the server is then told which two cards it now sits between (design §7.3).
  */
-export function BoardView({
-  board,
-  backlog,
-  sagaId,
-  onOpen,
-}: {
-  board: Board;
-  backlog: Backlog;
-  sagaId: string;
-  onOpen: (id: string) => void;
-}) {
-  const move = useMoveQuest(sagaId);
-
-  // The server's order, plus a local copy that drags and moves change instantly. The local copy is kept
-  // while moves are saving (the board and backlog refetch separately, and a half-updated mix would show a
-  // card twice); after that, fresh data from the server wins.
-  const serverColumns = useMemo(() => toColumns(board, backlog), [board, backlog]);
-  const [local, setLocal] = useState<{ board: Board; backlog: Backlog; columns: Columns } | null>(null);
-  const keep = (l: typeof local): l is NonNullable<typeof local> =>
-    !!l && (move.isPending || (l.board === board && l.backlog === backlog));
-  const columns = keep(local) ? local.columns : serverColumns;
+export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: string; onOpen: (id: string) => void }) {
+  // The server's order, plus a local copy that drags and moves change instantly.
+  // The local copy only applies to the board data it was made from: once fresh data
+  // arrives from the server (after every move), the server's order wins again.
+  const serverColumns = useMemo(() => toColumns(board), [board]);
+  const [local, setLocal] = useState<{ base: Board; columns: Columns } | null>(null);
+  const columns = local && local.base === board ? local.columns : serverColumns;
   const setColumns = (update: (prev: Columns) => Columns) =>
-    setLocal((prev) => ({ board, backlog, columns: update(keep(prev) ? prev.columns : serverColumns) }));
+    setLocal((prev) => ({ base: board, columns: update(prev && prev.base === board ? prev.columns : serverColumns) }));
   const resetToServer = () => setLocal(null);
 
-  const [backlogOpen, toggle] = useBacklogOpen();
-  // After a fold or unfold, the button just pressed is gone, so focus moves to the one that replaced it.
-  const [toggled, setToggled] = useState(false);
-  const toggleBacklog = () => {
-    setToggled(true);
-    toggle();
-  };
-  // The lists on screen, left to right. A folded backlog still takes drops on its strip, but isn't a stop for ←/→.
-  const visible = backlogOpen ? STATUSES : BOARD_STATUSES;
-
   const [activeId, setActiveId] = useState<string | null>(null);
-  const origin = useRef<{ status: QuestStatus; index: number } | null>(null);
+  const origin = useRef<{ status: BoardStatus; index: number } | null>(null);
+  const move = useMoveQuest(sagaId);
+  const queryClient = useQueryClient();
   const { notify } = useNotices();
   const [completion, setCompletion] = useState<Completion | null>(null);
   const clearCompletion = useCallback(() => setCompletion(null), []);
 
-  // The keyboard handler runs outside React's render, so it reads the latest values from a ref.
-  const latest = useRef({ columns, visible });
+  // The keyboard handler runs outside React's render, so it reads the latest columns from a ref.
+  const columnsRef = useRef(columns);
   useEffect(() => {
-    latest.current = { columns, visible };
+    columnsRef.current = columns;
   });
 
   /**
@@ -106,9 +76,8 @@ export function BoardView({
 
     const { active, droppableRects } = args.context;
     if (!active) return undefined;
-    const { columns: now, visible: order } = latest.current;
-    const current = order.find((s) => now[s].some((c) => c.id === active.id));
-    const target = current ? order[order.indexOf(current) + step] : undefined;
+    const current = BOARD_STATUSES.find((s) => columnsRef.current[s].some((c) => c.id === active.id));
+    const target = current ? BOARD_STATUSES[BOARD_STATUSES.indexOf(current) + step] : undefined;
     const rect = target ? droppableRects.get(target) : undefined;
     if (!rect) return undefined;
 
@@ -124,32 +93,26 @@ export function BoardView({
     }),
   );
 
-  // Columns are matched by the dragged card's corners, which suits wide columns. The folded strip is too
-  // narrow for that, so it wins whenever the pointer itself is over it.
-  const collisionDetection: CollisionDetection = (args) => {
-    const strip = backlogOpen ? undefined : pointerWithin(args).find((c) => c.id === "backlog");
-    return strip ? [strip] : closestCorners(args);
-  };
-
-  const statusOf = (id: UniqueIdentifier): QuestStatus | undefined =>
-    isStatus(id) ? id : STATUSES.find((s) => columns[s].some((c) => c.id === id));
-  const cardOf = (id: UniqueIdentifier) => STATUSES.flatMap((s) => columns[s]).find((c) => c.id === id);
+  const statusOf = (id: UniqueIdentifier): BoardStatus | undefined =>
+    isStatus(id) ? id : BOARD_STATUSES.find((s) => columns[s].some((c) => c.id === id));
+  const cardOf = (id: UniqueIdentifier) => BOARD_STATUSES.flatMap((s) => columns[s]).find((c) => c.id === id);
 
   /** Tells the server where the card now sits: between the cards around it in `items` (design §7.3). */
-  function commit(card: BoardCard, status: QuestStatus, items: BoardCard[], fromStatus: QuestStatus) {
+  function commit(card: BoardCard, status: BoardStatus, items: BoardCard[], fromStatus: BoardStatus) {
     const index = items.findIndex((c) => c.id === card.id);
+    send(card, status, items[index - 1]?.id ?? null, items[index + 1]?.id ?? null, fromStatus);
+  }
+
+  function send(card: BoardCard, status: QuestStatus, aboveId: string | null, belowId: string | null, fromStatus: BoardStatus) {
     move.mutate(
-      { id: card.id, version: card.version, toStatus: status, aboveId: items[index - 1]?.id ?? null, belowId: items[index + 1]?.id ?? null },
+      { id: card.id, version: card.version, toStatus: status, aboveId, belowId },
       {
         onSuccess: () => {
           // FR-BOARD-09: celebrate once the server confirms the Quest is done, however it got there.
           if (status === "urd" && fromStatus !== "urd") {
             setCompletion({ id: Date.now(), questKey: card.key, title: card.title });
           }
-          // A folded backlog doesn't show where the card went, so say so (FR-BACKLOG-04).
-          if (status === "backlog" && fromStatus !== "backlog" && !latest.current.visible.includes("backlog")) {
-            notify({ tone: "info", title: "Sent to the backlog", body: `${card.key} is off the board.` });
-          }
+          if (status === "backlog") notify({ tone: "info", title: "Sent to the backlog", body: `${card.key} is off the board.` });
         },
         onError: (error) => {
           resetToServer();   // snap back to what's saved; the refetch then shows the latest board (design §7.8)
@@ -177,8 +140,6 @@ export function BoardView({
     const from = statusOf(active.id);
     const to = statusOf(over.id);
     if (!from || !to || from === to) return;
-    // The folded backlog has no list to preview the card in (the dragged card would vanish); onDragEnd handles the drop.
-    if (to === "backlog" && !backlogOpen) return;
 
     setColumns((prev) => {
       const card = prev[from].find((c) => c.id === active.id);
@@ -203,13 +164,6 @@ export function BoardView({
       return;
     }
 
-    // Dropped on the folded backlog's strip: it goes on top, where you'll see it when you unfold.
-    if (over.id === "backlog" && !backlogOpen) {
-      const card = cardOf(active.id);
-      if (card) moveTo(card, "backlog", "top", start.status);
-      return;
-    }
-
     const status = statusOf(active.id);
     if (!status) return;
     let items = columns[status];
@@ -226,18 +180,40 @@ export function BoardView({
     commit(items[newIndex]!, status, items, start.status);
   }
 
-  // "Move to…" menu (FR-BOARD-04, FR-BACKLOG-02–04): top or bottom of any column, the backlog included.
-  function moveTo(card: BoardCard, status: QuestStatus, position: "top" | "bottom", fromStatus = card.status) {
+  // "Move to…" menu (FR-BOARD-04). The Backlog option sends it off the board (FR-BACKLOG-04).
+  function moveTo(card: BoardCard, status: QuestStatus, position: "top" | "bottom") {
+    if (status === "backlog") {
+      void sendToBacklog(card, position);
+      return;
+    }
     const others = columns[status].filter((c) => c.id !== card.id);
     const moved = { ...card, status };
     const items = position === "top" ? [moved, ...others] : [...others, moved];
     setColumns((prev) => {
       const next = { ...prev };
-      for (const s of STATUSES) next[s] = prev[s].filter((c) => c.id !== card.id);
+      for (const s of BOARD_STATUSES) next[s] = prev[s].filter((c) => c.id !== card.id);
       next[status] = items;
       return next;
     });
-    commit(moved, status, items, fromStatus);
+    commit(moved, status, items, card.status as BoardStatus);
+  }
+
+  async function sendToBacklog(card: BoardCard, position: "top" | "bottom") {
+    setColumns((prev) => {
+      const next = { ...prev };
+      for (const s of BOARD_STATUSES) next[s] = prev[s].filter((c) => c.id !== card.id);
+      return next;
+    });
+    try {
+      // Its new neighbours are in the backlog, which this page may not have loaded yet.
+      const backlog = await queryClient.ensureQueryData(backlogQuery(queryClient, sagaId));
+      const [first, last] = [backlog.quests[0], backlog.quests.at(-1)];
+      send(card, "backlog", position === "bottom" ? (last?.id ?? null) : null, position === "top" ? (first?.id ?? null) : null,
+        card.status as BoardStatus);
+    } catch {
+      resetToServer();
+      notify({ tone: "error", title: "Couldn't save", body: "Your move was undone so the board matches what's saved." });
+    }
   }
 
   // What screen readers hear while dragging (FR-BOARD-04).
@@ -262,7 +238,7 @@ export function BoardView({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={collisionDetection}
+      collisionDetection={closestCorners}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDragEnd={onDragEnd}
@@ -278,23 +254,9 @@ export function BoardView({
         },
       }}
     >
-      <div className={`${styles.columns} ${backlogOpen ? styles.withBacklog : styles.withStrip}`}>
-        {backlogOpen ? (
-          <Column
-            status="backlog"
-            cards={columns.backlog}
-            sagaId={sagaId}
-            onOpen={onOpen}
-            onMoveTo={moveTo}
-            destinations={FROM_BACKLOG}
-            onFold={toggleBacklog}
-            focusFold={toggled}
-          />
-        ) : (
-          <BacklogStrip count={columns.backlog.length} onUnfold={toggleBacklog} focus={toggled} />
-        )}
+      <div className={styles.columns}>
         {BOARD_STATUSES.map((status) => (
-          <Column key={status} status={status} cards={columns[status]} sagaId={sagaId} onOpen={onOpen} onMoveTo={moveTo} destinations={FROM_BOARD} />
+          <Column key={status} status={status} cards={columns[status]} sagaId={sagaId} onOpen={onOpen} onMoveTo={moveTo} />
         ))}
       </div>
       <StatusBar done={columns.urd.length} total={BOARD_STATUSES.reduce((sum, s) => sum + columns[s].length, 0)} />

@@ -148,7 +148,8 @@ export const useDeleteSaga = () =>
 
 // ── Board & Quests ─────────────────────────────────────────────────────────
 
-function boardQuery(queryClient: QueryClient, sagaId: string) {
+/** A Saga's board. Also used to find neighbours when a backlog Quest is committed (FR-BACKLOG-03). */
+export function boardQuery(queryClient: QueryClient, sagaId: string) {
   return {
     queryKey: keys.board(sagaId),
     queryFn: async () => {
@@ -159,7 +160,8 @@ function boardQuery(queryClient: QueryClient, sagaId: string) {
   };
 }
 
-function backlogQuery(queryClient: QueryClient, sagaId: string) {
+/** A Saga's backlog. Also used to find neighbours when a board Quest is sent back (FR-BACKLOG-04). */
+export function backlogQuery(queryClient: QueryClient, sagaId: string) {
   return {
     queryKey: keys.backlog(sagaId),
     queryFn: async () => {
@@ -170,7 +172,6 @@ function backlogQuery(queryClient: QueryClient, sagaId: string) {
   };
 }
 
-/** A Saga's three Norn columns. */
 export function useBoard(sagaId: string | undefined) {
   const queryClient = useQueryClient();
   return useQuery({
@@ -180,7 +181,6 @@ export function useBoard(sagaId: string | undefined) {
   });
 }
 
-/** A Saga's backlog, shown as the board's fold-away left column (FR-BACKLOG-01). */
 export function useBacklog(sagaId: string | undefined) {
   const queryClient = useQueryClient();
   return useQuery({

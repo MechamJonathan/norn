@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { TopBar } from "../../app/TopBar";
-import { useBacklog, useBoard, useSagas } from "../../shared/api/queries";
+import { useSlideIn } from "../../shared/ui/slideIn";
+import { useBoard, useSagas } from "../../shared/api/queries";
 import { QuestDrawer } from "../quests/QuestDrawer";
 import { rememberSaga } from "../sagas/lastSaga";
 import { BoardView } from "./BoardView";
@@ -9,11 +10,11 @@ import styles from "./board.module.css";
 
 /** /s/:sagaKey/board: one Saga's board. ?q=<questId> opens that Quest's drawer (bookmarkable, FR-QUEST-02). */
 export function BoardPage() {
+  const slideIn = useSlideIn();   // slides in from the side of the arrow that led here
   const { sagaKey } = useParams();
   const sagas = useSagas();
   const saga = sagas.data?.find((s) => s.key === sagaKey);
   const board = useBoard(saga?.id);
-  const backlog = useBacklog(saga?.id);
   const [params, setParams] = useSearchParams();
   const openQuestId = params.get("q");
 
@@ -37,12 +38,10 @@ export function BoardPage() {
   return (
     <>
       <TopBar currentSaga={saga} />
-      <main className={styles.main}>
+      <main className={`${styles.main} ${slideIn}`}>
         <h1 className={styles.srOnly}>{saga.name} board</h1>
-        {(board.isError || backlog.isError) && <p className={styles.message}>Couldn't load the board. Refresh to try again.</p>}
-        {board.data && backlog.data && (
-          <BoardView board={board.data} backlog={backlog.data} sagaId={saga.id} onOpen={(id) => setParams({ q: id })} />
-        )}
+        {board.isError && <p className={styles.message}>Couldn't load the board. Refresh to try again.</p>}
+        {board.data && <BoardView board={board.data} sagaId={saga.id} onOpen={(id) => setParams({ q: id })} />}
       </main>
       <QuestDrawer questId={openQuestId} sagaId={saga.id} onClose={() => setParams({})} />
     </>
