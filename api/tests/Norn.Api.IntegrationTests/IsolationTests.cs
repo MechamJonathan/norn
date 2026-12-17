@@ -23,6 +23,7 @@ public sealed class IsolationTests(NornApiFactory factory) : IClassFixture<NornA
         var attempts = new (string What, Func<Task<HttpResponseMessage>> Call)[]
         {
             ("view board", () => bob.GetAsync($"/api/v1/sagas/{saga}/board")),
+            ("view backlog", () => bob.GetAsync($"/api/v1/sagas/{saga}/backlog")),
             ("rename saga", () => bob.PatchAsync($"/api/v1/sagas/{saga}", new { name = "Mine now" })),
             ("add quest to saga", () => bob.PostAsync($"/api/v1/sagas/{saga}/quests", new { title = "Sneaky" })),
             ("view quest", () => bob.GetAsync($"/api/v1/quests/{quest}")),

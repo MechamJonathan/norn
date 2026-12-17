@@ -109,4 +109,25 @@ describe("BoardView", () => {
     expect(within(screen.getByRole("region", { name: "Skuld" })).getByText("Fix resume")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Urd" })).queryByText("Fix resume")).not.toBeInTheDocument();
   });
+
+  it("sends a Quest to the top of the backlog from Move to… (FR-BACKLOG-04)", async () => {
+    const moves: unknown[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/backlog")) {
+        return Response.json({ saga: board.saga, quests: [{ ...board.columns[0]!.quests[1]!, id: "waiting", status: "backlog" }] });
+      }
+      if (url.endsWith("/move")) moves.push(JSON.parse(String(init?.body)));
+      return okResponse();
+    });
+    const user = userEvent.setup();
+    renderWithApp(<BoardView board={board} sagaId="saga-1" onOpen={() => {}} />);
+
+    await user.click(screen.getByRole("button", { name: "Move JOB-1 to…" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Backlog · top/ }));
+
+    await vi.waitFor(() => expect(moves).toEqual([{ toStatus: "backlog", aboveId: null, belowId: "waiting" }]));
+    expect(screen.queryByRole("button", { name: "JOB-1: Fix resume" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Sent to the backlog")).toBeInTheDocument();
+  });
 });

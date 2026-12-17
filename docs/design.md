@@ -557,6 +557,12 @@ Repeatedly dropping cards into the same gap makes keys longer, roughly one chara
 ### 7.7 Variations that reuse the same mechanism
 
 - **Backlog ordering (FR-BACKLOG-02, 03, 04):** the backlog is just the `backlog` status, so it uses the same endpoint. "Move to Skuld" sends `toStatus: skuld` with the last card as `aboveId`, so the card goes to the bottom (FR-BACKLOG-03). "Move to Backlog" sends the backlog's first card as `belowId`, so it goes to the top (FR-BACKLOG-04).
+  - *Built (Dec 2026, M3):*
+    - **Where it lives:** `GET /sagas/{id}/backlog` returns the Saga and its Backlog Quests as board cards, and the page is `/s/:sagaKey/backlog`.
+    - **Switching views:** the ◁ ▷ arrows around the top bar's title switch between a Saga's Board and Backlog.
+    - **Moving with "Move to…":** every card's menu lists the Backlog, and backlog cards list the board columns. The client loads the other list if it needs neighbours from it.
+    - **Cache:** the backlog's key is `['board', sagaId, 'backlog']`, so anything that refreshes a Saga's board refreshes its backlog too.
+    - **Rune:** the backlog's column rune is Jera (ᛃ), the harvest rune.
 - **Moving while filtered (FR-FILTER-01):** the client sends the *visible* neighbors. Anchoring on `above` puts the card directly after it, which is between the two visible cards in the full order, as the requirement says.
 - **Bulk moves (FR-BOARD-10):** `POST /api/v1/quests/move-batch` with `questIds` in order plus the same neighbors. The server locks every card involved and generates *n* keys in one go with `KeysBetween(lower, upper, n)`, so the cards stay together and keep their relative order.
 - **Task order inside a Quest (FR-QUEST-06):** the same `rank` approach, with less at stake. A Quest's Tasks are edited by one person at a time, so the Quest's row lock is enough.

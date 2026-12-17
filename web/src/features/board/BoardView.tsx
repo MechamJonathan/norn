@@ -16,8 +16,9 @@ import {
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
-import { useMoveQuest } from "../../shared/api/queries";
-import { BOARD_STATUSES, type Board, type BoardCard, type BoardStatus, STATUS_LABELS } from "../../shared/api/types";
+import { useQueryClient } from "@tanstack/react-query";
+import { backlogQuery, useMoveQuest } from "../../shared/api/queries";
+import { BOARD_STATUSES, type Board, type BoardCard, type BoardStatus, type QuestStatus, STATUS_LABELS } from "../../shared/api/types";
 import { useNotices } from "../../shared/ui/notices";
 import { Column } from "./Column";
 import { CardBody } from "./QuestCard";
@@ -53,6 +54,7 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
   const [activeId, setActiveId] = useState<string | null>(null);
   const origin = useRef<{ status: BoardStatus; index: number } | null>(null);
   const move = useMoveQuest(sagaId);
+  const queryClient = useQueryClient();
   const { notify } = useNotices();
   const [completion, setCompletion] = useState<Completion | null>(null);
   const clearCompletion = useCallback(() => setCompletion(null), []);
@@ -95,22 +97,22 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
     isStatus(id) ? id : BOARD_STATUSES.find((s) => columns[s].some((c) => c.id === id));
   const cardOf = (id: UniqueIdentifier) => BOARD_STATUSES.flatMap((s) => columns[s]).find((c) => c.id === id);
 
+  /** Tells the server where the card now sits: between the cards around it in `items` (design §7.3). */
   function commit(card: BoardCard, status: BoardStatus, items: BoardCard[], fromStatus: BoardStatus) {
     const index = items.findIndex((c) => c.id === card.id);
+    send(card, status, items[index - 1]?.id ?? null, items[index + 1]?.id ?? null, fromStatus);
+  }
+
+  function send(card: BoardCard, status: QuestStatus, aboveId: string | null, belowId: string | null, fromStatus: BoardStatus) {
     move.mutate(
+      { id: card.id, version: card.version, toStatus: status, aboveId, belowId },
       {
-        id: card.id,
-        version: card.version,
-        toStatus: status,
-        aboveId: items[index - 1]?.id ?? null,
-        belowId: items[index + 1]?.id ?? null,
-      },
-      {
-        // FR-BOARD-09: celebrate once the server confirms the Quest is done, however it got there.
         onSuccess: () => {
+          // FR-BOARD-09: celebrate once the server confirms the Quest is done, however it got there.
           if (status === "urd" && fromStatus !== "urd") {
             setCompletion({ id: Date.now(), questKey: card.key, title: card.title });
           }
+          if (status === "backlog") notify({ tone: "info", title: "Sent to the backlog", body: `${card.key} is off the board.` });
         },
         onError: (error) => {
           resetToServer();   // snap back to what's saved; the refetch then shows the latest board (design §7.8)
@@ -178,8 +180,12 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
     commit(items[newIndex]!, status, items, start.status);
   }
 
-  // "Move to…" menu (FR-BOARD-04).
-  function moveTo(card: BoardCard, status: BoardStatus, position: "top" | "bottom") {
+  // "Move to…" menu (FR-BOARD-04). The Backlog option sends it off the board (FR-BACKLOG-04).
+  function moveTo(card: BoardCard, status: QuestStatus, position: "top" | "bottom") {
+    if (status === "backlog") {
+      void sendToBacklog(card, position);
+      return;
+    }
     const others = columns[status].filter((c) => c.id !== card.id);
     const moved = { ...card, status };
     const items = position === "top" ? [moved, ...others] : [...others, moved];
@@ -190,6 +196,24 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
       return next;
     });
     commit(moved, status, items, card.status as BoardStatus);
+  }
+
+  async function sendToBacklog(card: BoardCard, position: "top" | "bottom") {
+    setColumns((prev) => {
+      const next = { ...prev };
+      for (const s of BOARD_STATUSES) next[s] = prev[s].filter((c) => c.id !== card.id);
+      return next;
+    });
+    try {
+      // Its new neighbours are in the backlog, which this page may not have loaded yet.
+      const backlog = await queryClient.ensureQueryData(backlogQuery(queryClient, sagaId));
+      const [first, last] = [backlog.quests[0], backlog.quests.at(-1)];
+      send(card, "backlog", position === "bottom" ? (last?.id ?? null) : null, position === "top" ? (first?.id ?? null) : null,
+        card.status as BoardStatus);
+    } catch {
+      resetToServer();
+      notify({ tone: "error", title: "Couldn't save", body: "Your move was undone so the board matches what's saved." });
+    }
   }
 
   // What screen readers hear while dragging (FR-BOARD-04).

@@ -1,6 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
-import type { Board, BoardStatus, Hero, HeroCharacter, Me, Quest, QuestPriority, QuestStatus, QuestTask, Saga, SagaOverview } from "./types";
+import type { Backlog, Board, Hero, HeroCharacter, Me, Quest, QuestPriority, QuestStatus, QuestTask, Saga, SagaOverview } from "./types";
 
 // Server state lives in TanStack Query's cache (design §9.2). These hooks are the only place
 // the UI talks to the API.
@@ -10,6 +10,8 @@ export const keys = {
   sagas: ["sagas"] as const,
   sagaOverview: ["sagas", "overview"] as const,
   board: (sagaId: string) => ["board", sagaId] as const,
+  // Starts with the board's key, so refreshing a Saga's board refreshes its backlog too.
+  backlog: (sagaId: string) => ["board", sagaId, "backlog"] as const,
   quest: (id: string) => ["quest", id] as const,
   hero: ["hero"] as const,
   tasks: (questId: string) => ["tasks", questId] as const,
@@ -146,17 +148,45 @@ export const useDeleteSaga = () =>
 
 // ── Board & Quests ─────────────────────────────────────────────────────────
 
-export function useBoard(sagaId: string | undefined) {
-  const queryClient = useQueryClient();
-  return useQuery({
-    queryKey: keys.board(sagaId ?? "none"),
+/** A Saga's board. Also used to find neighbours when a backlog Quest is committed (FR-BACKLOG-03). */
+export function boardQuery(queryClient: QueryClient, sagaId: string) {
+  return {
+    queryKey: keys.board(sagaId),
     queryFn: async () => {
       const board = await api<Board>("GET", `/sagas/${sagaId}/board`);
       for (const column of board.columns) for (const card of column.quests) rememberVersion(queryClient, card);
       return board;
     },
+  };
+}
+
+/** A Saga's backlog. Also used to find neighbours when a board Quest is sent back (FR-BACKLOG-04). */
+export function backlogQuery(queryClient: QueryClient, sagaId: string) {
+  return {
+    queryKey: keys.backlog(sagaId),
+    queryFn: async () => {
+      const backlog = await api<Backlog>("GET", `/sagas/${sagaId}/backlog`);
+      for (const card of backlog.quests) rememberVersion(queryClient, card);
+      return backlog;
+    },
+  };
+}
+
+export function useBoard(sagaId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...boardQuery(queryClient, sagaId ?? "none"),
     enabled: sagaId !== undefined,
     refetchOnWindowFocus: true,   // narrows the window in which a tab is out of date (design §7.8)
+  });
+}
+
+export function useBacklog(sagaId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...backlogQuery(queryClient, sagaId ?? "none"),
+    enabled: sagaId !== undefined,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -191,7 +221,7 @@ function catchUp(queryClient: QueryClient, sagaId: string, id: string, error: un
 export function useCreateQuest(sagaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { title: string; status: BoardStatus }) => api<Quest>("POST", `/sagas/${sagaId}/quests`, input),
+    mutationFn: (input: { title: string; status: QuestStatus }) => api<Quest>("POST", `/sagas/${sagaId}/quests`, input),
     onSuccess: (quest) =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),

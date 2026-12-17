@@ -51,6 +51,18 @@
 
 .tabArrow { color: var(--color-silver); font-size: 13px; }
 
+/* On a Saga's pages the arrows switch between its Board and Backlog. */
+.tabLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  text-decoration: none;
+}
+.tabLink:hover { color: var(--color-frost); }
+.tabLink:focus-visible { outline: 1px solid var(--color-frost); outline-offset: 2px; color: var(--color-frost); }
+
 .account {
   width: 44px;
   height: 44px;

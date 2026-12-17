@@ -1,6 +1,6 @@
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { type BoardCard, type BoardStatus, STATUS_LABELS } from "../../shared/api/types";
+import { type BoardCard, type BoardStatus, type QuestStatus, STATUS_LABELS } from "../../shared/api/types";
 import { Frame } from "../../shared/ui/Frame";
 import { RUNES } from "../../shared/ui/runes";
 import { AddQuest } from "./AddQuest";
@@ -12,7 +12,7 @@ type Props = {
   cards: BoardCard[];
   sagaId: string;
   onOpen: (id: string) => void;
-  onMoveTo: (card: BoardCard, status: BoardStatus, position: "top" | "bottom") => void;
+  onMoveTo: (card: BoardCard, status: QuestStatus, position: "top" | "bottom") => void;
 };
 
 /** One board column (Skuld, Verdandi, or Urd), framed, with its rune behind the header. */
