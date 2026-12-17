@@ -1,5 +1,0 @@
-/* The backlog is one board-style column, centred and a little wider than a board column. */
-.list {
-  width: min(680px, 100%);
-  margin: 0 auto;
-}

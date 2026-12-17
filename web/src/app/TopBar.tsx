@@ -1,6 +1,6 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { useLogout, useMe, useSagas } from "../shared/api/queries";
 import type { Saga } from "../shared/api/types";
 import { Frame } from "../shared/ui/Frame";
@@ -8,14 +8,8 @@ import { NewSagaDialog } from "../features/sagas/NewSagaDialog";
 import { rememberSaga } from "../features/sagas/lastSaga";
 import styles from "./TopBar.module.css";
 
-/** A Saga's two views. The arrows around the centre title switch between them. */
-const SAGA_VIEWS = [
-  { name: "Board", path: "board" },
-  { name: "Backlog", path: "backlog" },
-] as const;
-
 /** The framed top bar from the design board: logo, Saga switcher, tabs, account. */
-/** `section` is the name shown in the centre, e.g. "Board", "Backlog" or "Sagas". */
+/** `section` is the name shown in the centre, e.g. "Board" or "Sagas". */
 export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga; section?: string }) {
   const sagas = useSagas();
   const me = useMe();
@@ -23,23 +17,9 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
   const navigate = useNavigate();
   const [newSagaOpen, setNewSagaOpen] = useState(false);
 
-  const view = SAGA_VIEWS.findIndex((v) => v.name === section);
-  const isSagaView = view >= 0;
-
   function openSaga(saga: Saga) {
     rememberSaga(saga.key);
-    navigate(`/s/${saga.key}/${isSagaView ? SAGA_VIEWS[view]!.path : "board"}`);   // stay on the same view
-  }
-
-  /** The arrow links to the previous / next view of this Saga (with two views, both go to the other one). */
-  function arrow(step: -1 | 1, glyph: string) {
-    if (!currentSaga || !isSagaView) return <span className={styles.tabArrow} aria-hidden="true">{glyph}</span>;
-    const target = SAGA_VIEWS[(view + step + SAGA_VIEWS.length) % SAGA_VIEWS.length]!;
-    return (
-      <Link to={`/s/${currentSaga.key}/${target.path}`} className={`${styles.tabArrow} ${styles.tabLink}`} aria-label={target.name} title={target.name}>
-        {glyph}
-      </Link>
-    );
+    navigate(`/s/${saga.key}/board`);
   }
 
   return (
@@ -48,7 +28,7 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
         <nav className={styles.bar} aria-label="Main">
           <div className={styles.left}>
             {/* The Saga switcher belongs to the board; managing Sagas is its own tool in the tool bar. */}
-            {isSagaView && (
+            {section === "Board" && (
               <Menu.Root>
                 <Menu.Trigger className={styles.sagaButton} aria-label="Switch Saga">
                   {currentSaga ? (
@@ -78,9 +58,9 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
           </div>
 
           <div className={styles.tabs}>
-            {arrow(-1, "◁")}
+            <span className={styles.tabArrow} aria-hidden="true">◁</span>
             <span className={styles.activeTab} aria-current="page">{section}</span>
-            {arrow(1, "▷")}
+            <span className={styles.tabArrow} aria-hidden="true">▷</span>
           </div>
 
           <div className={styles.right}>

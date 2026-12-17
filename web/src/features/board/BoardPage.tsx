@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { TopBar } from "../../app/TopBar";
-import { useBoard, useSagas } from "../../shared/api/queries";
+import { useBacklog, useBoard, useSagas } from "../../shared/api/queries";
 import { QuestDrawer } from "../quests/QuestDrawer";
 import { rememberSaga } from "../sagas/lastSaga";
 import { BoardView } from "./BoardView";
@@ -13,6 +13,7 @@ export function BoardPage() {
   const sagas = useSagas();
   const saga = sagas.data?.find((s) => s.key === sagaKey);
   const board = useBoard(saga?.id);
+  const backlog = useBacklog(saga?.id);
   const [params, setParams] = useSearchParams();
   const openQuestId = params.get("q");
 
@@ -38,8 +39,10 @@ export function BoardPage() {
       <TopBar currentSaga={saga} />
       <main className={styles.main}>
         <h1 className={styles.srOnly}>{saga.name} board</h1>
-        {board.isError && <p className={styles.message}>Couldn't load the board. Refresh to try again.</p>}
-        {board.data && <BoardView board={board.data} sagaId={saga.id} onOpen={(id) => setParams({ q: id })} />}
+        {(board.isError || backlog.isError) && <p className={styles.message}>Couldn't load the board. Refresh to try again.</p>}
+        {board.data && backlog.data && (
+          <BoardView board={board.data} backlog={backlog.data} sagaId={saga.id} onOpen={(id) => setParams({ q: id })} />
+        )}
       </main>
       <QuestDrawer questId={openQuestId} sagaId={saga.id} onClose={() => setParams({})} />
     </>
