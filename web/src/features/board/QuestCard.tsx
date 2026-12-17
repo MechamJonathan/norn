@@ -1,7 +1,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { KeyboardEvent } from "react";
-import type { BoardCard, BoardStatus } from "../../shared/api/types";
+import type { BoardCard, QuestStatus } from "../../shared/api/types";
 import { Priority } from "../../shared/ui/Priority";
 import { formatDate } from "./dates";
 import { MoveMenu } from "./MoveMenu";
@@ -10,14 +10,16 @@ import styles from "./board.module.css";
 type Props = {
   card: BoardCard;
   onOpen: (id: string) => void;
-  onMoveTo: (card: BoardCard, status: BoardStatus, position: "top" | "bottom") => void;
+  onMoveTo: (card: BoardCard, status: QuestStatus, position: "top" | "bottom") => void;
+  /** Where "Move to…" offers to send it (defaults to the board's columns, then the backlog). */
+  destinations?: QuestStatus[];
 };
 
 /**
  * One Quest on the board. Drag it with the mouse, or focus it and press Space to pick it up
  * with the keyboard (FR-BOARD-04). Click or press Enter to open it.
  */
-export function QuestCard({ card, onOpen, onMoveTo }: Props) {
+export function QuestCard({ card, onOpen, onMoveTo, destinations }: Props) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
   // dnd-kit supplies role="button" and tabIndex=0 so the card is focusable and announced as interactive.
   const { role, tabIndex, ...dndAttributes } = attributes;
@@ -45,7 +47,7 @@ export function QuestCard({ card, onOpen, onMoveTo }: Props) {
         listeners?.onKeyDown?.(event);
       }}
     >
-      <CardBody card={card} menu={<MoveMenu card={card} onMoveTo={onMoveTo} />} />
+      <CardBody card={card} menu={<MoveMenu card={card} onMoveTo={onMoveTo} destinations={destinations} />} />
     </div>
   );
 }

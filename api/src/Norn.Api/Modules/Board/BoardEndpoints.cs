@@ -19,6 +19,9 @@ public sealed record BoardColumn(QuestStatus Status, IReadOnlyList<BoardCard> Qu
 
 public sealed record BoardDto(SagaDto Saga, IReadOnlyList<BoardColumn> Columns);
 
+/// <summary>A Saga's backlog: Quests not committed to yet, in the member's own order (FR-BACKLOG-01).</summary>
+public sealed record BacklogDto(SagaDto Saga, IReadOnlyList<BoardCard> Quests);
+
 /// <summary>"Put the card between these two neighbours" (design §7.3). Null = top/bottom of the column.</summary>
 public sealed record MoveRequest(QuestStatus? ToStatus, Guid? AboveId, Guid? BelowId);
 
@@ -33,6 +36,7 @@ public static class BoardEndpoints
     public static RouteGroupBuilder MapBoard(this RouteGroupBuilder api)
     {
         api.MapGet("/sagas/{sagaId:guid}/board", GetBoard).WithTags("Board").RequireAuthorization();
+        api.MapGet("/sagas/{sagaId:guid}/backlog", GetBacklog).WithTags("Board").RequireAuthorization();
         api.MapPost("/quests/{id:guid}/move", Move).WithTags("Board").RequireAuthorization();
         return api;
     }
@@ -42,8 +46,30 @@ public static class BoardEndpoints
         var saga = await db.Sagas.FirstOrDefaultAsync(s => s.Id == sagaId);
         if (saga is null) return Problems.NotFound();
 
-        var quests = await db.Quests
-            .Where(q => q.SagaId == sagaId && q.ArchivedAt == null && q.Status != QuestStatus.Backlog)
+        var cards = await CardsAsync(db, saga.Id, saga.Key, q => q.Status != QuestStatus.Backlog);
+        var columns = BoardColumns
+            .Select(status => new BoardColumn(status, cards.Where(c => c.Status == status).ToList()))
+            .ToList();
+
+        return Results.Ok(new BoardDto(SagaDto.From(saga), columns));
+    }
+
+    private static async Task<IResult> GetBacklog(Guid sagaId, NornDbContext db)
+    {
+        var saga = await db.Sagas.FirstOrDefaultAsync(s => s.Id == sagaId);
+        if (saga is null) return Problems.NotFound();
+
+        var cards = await CardsAsync(db, saga.Id, saga.Key, q => q.Status == QuestStatus.Backlog);
+        return Results.Ok(new BacklogDto(SagaDto.From(saga), cards));
+    }
+
+    /// <summary>A Saga's live (unarchived) Quests as cards, in order, with their checklist progress.</summary>
+    private static async Task<List<BoardCard>> CardsAsync(
+        NornDbContext db, Guid sagaId, string sagaKey, System.Linq.Expressions.Expression<Func<Quest, bool>> which)
+    {
+        var rows = await db.Quests
+            .Where(q => q.SagaId == sagaId && q.ArchivedAt == null)
+            .Where(which)
             .OrderBy(q => q.Rank)
             .Select(q => new
             {
@@ -53,15 +79,9 @@ public static class BoardEndpoints
             })
             .ToListAsync();
 
-        var columns = BoardColumns
-            .Select(status => new BoardColumn(status, quests
-                .Where(r => r.Quest.Status == status)
-                .Select(r => new BoardCard(r.Quest.Id, $"{saga.Key}-{r.Quest.Number}", r.Quest.Title, r.Quest.Status,
-                    r.Quest.Priority, r.Quest.DueDate, r.TaskCount, r.TasksDone, r.Quest.Version.ToString()))
-                .ToList()))
+        return rows.Select(r => new BoardCard(r.Quest.Id, $"{sagaKey}-{r.Quest.Number}", r.Quest.Title, r.Quest.Status,
+                r.Quest.Priority, r.Quest.DueDate, r.TaskCount, r.TasksDone, r.Quest.Version.ToString()))
             .ToList();
-
-        return Results.Ok(new BoardDto(SagaDto.From(saga), columns));
     }
 
     private const string BoardChanged = "The board changed. Refresh and try again.";

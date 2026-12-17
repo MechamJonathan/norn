@@ -32,6 +32,8 @@ export type BoardCard = {
 };
 
 export type BoardColumn = { status: BoardStatus; quests: BoardCard[] };
+/** A Saga's backlog: Quests not committed to yet, in the member's own order (FR-BACKLOG-01). */
+export type Backlog = { saga: Saga; quests: BoardCard[] };
 export type Board = { saga: Saga; columns: BoardColumn[] };
 
 export type Quest = {

@@ -89,6 +89,13 @@ public sealed class NornClient(HttpClient http)
     public Task<HttpResponseMessage> MoveAsync(string questId, string toStatus, string? aboveId = null, string? belowId = null, string? version = null) =>
         SendAsync(HttpMethod.Post, $"/api/v1/quests/{questId}/move", new { toStatus, aboveId, belowId }, ifMatch: version);
 
+    /// <summary>The titles in a Saga's backlog, top to bottom.</summary>
+    public async Task<List<string>> BacklogAsync(string sagaId)
+    {
+        var backlog = await JsonAsync(HttpMethod.Get, $"/api/v1/sagas/{sagaId}/backlog");
+        return backlog.GetProperty("quests").EnumerateArray().Select(q => q.GetProperty("title").GetString()!).ToList();
+    }
+
     /// <summary>The titles in one board column, top to bottom.</summary>
     public async Task<List<string>> ColumnAsync(string sagaId, string status)
     {

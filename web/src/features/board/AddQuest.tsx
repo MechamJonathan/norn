@@ -1,12 +1,12 @@
 import { type FormEvent, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { useCreateQuest } from "../../shared/api/queries";
-import type { BoardStatus } from "../../shared/api/types";
+import type { QuestStatus } from "../../shared/api/types";
 import controlStyles from "../../shared/ui/controls.module.css";
 import styles from "./board.module.css";
 
 /** "+ Add Quest": type a title, press Enter. It lands at the top of the column (FR-QUEST-01). */
-export function AddQuest({ sagaId, status }: { sagaId: string; status: BoardStatus }) {
+export function AddQuest({ sagaId, status }: { sagaId: string; status: QuestStatus }) {
   const createQuest = useCreateQuest(sagaId);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");

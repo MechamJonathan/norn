@@ -11,6 +11,56 @@
 
 .columnFrame { min-width: 0; }
 
+/* The backlog sits left of the Norns: a full column when unfolded, a slim strip when folded (FR-BACKLOG-01). */
+.withBacklog { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.withStrip { grid-template-columns: 52px repeat(3, minmax(0, 1fr)); }
+
+.stripFrame { min-width: 0; align-self: stretch; }
+.stripFrame > div, .stripFrame > div > div { height: 100%; }
+
+.strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  min-height: 70vh;
+  padding: 16px 0;
+  border: 0;
+  background: none;
+  color: var(--color-silver);
+  cursor: pointer;
+}
+.strip:hover, .strip:focus-visible { color: var(--color-frost); }
+.strip:focus-visible { outline: 2px solid var(--color-frost); outline-offset: -4px; }
+.stripOver { background: rgba(142, 197, 232, 0.08); color: var(--color-frost); }
+.stripArrow { font-size: 12px; }
+.stripRune { font: 26px/1 var(--font-rune); color: #3a424b; }
+.strip:hover .stripRune, .strip:focus-visible .stripRune, .stripOver .stripRune { color: currentColor; }
+.stripName {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font: 600 15px/1 var(--font-head);
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+.stripCount { font-size: 13px; color: var(--color-dim); font-variant-numeric: tabular-nums; }
+
+.foldButton {
+  flex-shrink: 0;
+  margin-left: auto;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: none;
+  color: var(--color-silver);
+  font-size: 14px;
+  cursor: pointer;
+}
+.foldButton:hover, .foldButton:focus-visible { color: var(--color-frost); }
+
 .column {
   position: relative;
   overflow: hidden;
@@ -46,7 +96,14 @@
   text-transform: uppercase;
 }
 
-.columnPlain { font-size: 13px; color: var(--color-silver); }
+.columnPlain {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--color-silver);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .columnCount { font-size: 13px; color: var(--color-dim); font-variant-numeric: tabular-nums; }
 
 .cardList {
@@ -178,6 +235,8 @@
 
 @media (max-width: 900px) {
   .main { padding: 14px; }
-  .columns { grid-template-columns: minmax(0, 1fr); }
+  .columns, .withBacklog, .withStrip { grid-template-columns: minmax(0, 1fr); }
+  .strip { min-height: 0; flex-direction: row; justify-content: center; }
+  .stripName { writing-mode: horizontal-tb; transform: none; }
   .column { min-height: 0; }
 }
