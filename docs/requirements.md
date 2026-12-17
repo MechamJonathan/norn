@@ -81,6 +81,7 @@ Norn v1 will **not** include:
 | **Today** | The current calendar date in the **member's own timezone**, not the server's. | — |
 | **Overdue** | A Quest whose due date is before Today and whose status is not Urd. | — |
 | **Link** | A web address (URL) attached to a Quest, with an optional label, e.g. a job posting or a doc. | — |
+| **Quest Log** | A Quest's history: entries Norn writes automatically when the Quest is created, moved, or edited, plus **notes** the member writes. Newest first. | "What has been": Urd's part of the story, kept for every Quest. |
 | **Relation** | A connection between two of a member's Quests: **blocks / is blocked by**, or **relates to**. A Quest is **blocked** while a Quest that blocks it isn't in Urd. | — |
 | **Archive** | Hide a Quest or Saga from all default views without destroying it. Can be undone. | — |
 | **Delete** | Permanently remove a Quest or Saga and everything inside it. Cannot be undone. | — |
@@ -269,7 +270,7 @@ As a member, I want to delete a Quest I created by mistake, so that it's gone fo
 
 Acceptance criteria:
 - Given I choose Delete, then I must confirm before anything is removed.
-- Given I confirm, then the Quest, its Tasks, and its Links are permanently removed.
+- Given I confirm, then the Quest, its Tasks, its Links, and its Quest Log are permanently removed.
 
 #### FR-QUEST-10 — Move a Quest to another Saga   [Could]
 As a member, I want to move a Quest to a different Saga, so that I can fix where I filed it.
@@ -296,6 +297,20 @@ Acceptance criteria:
 - Given the side panel is open, when I open a different card, then the panel switches to that Quest without closing.
 - Given a narrower window, then details open over the board instead (as in FR-QUEST-02).
 - Given the panel is open, when I press Esc, then it closes and focus returns to the card I opened.
+
+#### FR-QUEST-13 — Quest Log   [Should]
+As a member, I want each Quest to keep a record of what happened to it, with room for my own notes, so that I can see its story: when I started it, how long it sat, and what I decided along the way.
+
+Acceptance criteria:
+- Given an open Quest, then its **Quest Log** lists entries newest first, each with the date and time in my time zone.
+- Given I create, move, complete, reopen, archive, or restore a Quest, then the log gains an entry saying what happened, e.g. "Moved from Skuld to Verdandi" or "Sent to the Backlog".
+- Given I change the title, priority, or due date, then the entry shows the old and new value. Given I edit the description, then the entry says "Description edited" without copying the text.
+- Given I add, check, uncheck, or delete a Task, then the log says so and names the Task. Renaming or reordering Tasks isn't logged.
+- Given I change the same field several times within 2 minutes, then the log shows one entry from the first value to the last. Reordering a Quest within its column isn't logged.
+- Given an open Quest, when I write a note and save it, then it appears in the log at the time I saved it. I can edit or delete my notes. Edited notes are marked "edited". Automatic entries can't be edited or deleted.
+- Given a note longer than 2,000 characters, or a Quest that already has 200 notes, then the note is refused and I'm told why.
+- Given a long log, then I see the latest 50 entries first and can load older ones.
+- Given I archive a Quest, then its log is kept. Given I delete it, then the log is deleted with it (FR-QUEST-09).
 
 ### 5.4 Board (`BOARD`)
 
@@ -688,7 +703,7 @@ All QRs are **Must** unless marked otherwise.
 | Bucket | Requirements |
 |---|---|
 | **Must** | FR-AUTH-01, 02, 03, 04, 06, 09 · FR-SAGA-01, 02, 03 · FR-QUEST-01, 02, 04, 05, 06, 09 · FR-BOARD-01, 02, 03, 04, 07 · FR-BACKLOG-01, 02, 03, 04 · FR-QUICK-01, 02 · FR-FILTER-01 · FR-TODAY-01, 02, 03 · all NFRs and QRs not marked otherwise |
-| **Should** | FR-AUTH-05 · FR-SAGA-04, 05 · FR-QUEST-03, 07, 08, 11, 12 · FR-BOARD-05, 06 · FR-QUICK-03 · FR-FILTER-02, 03 · FR-TODAY-04 · FR-MOBILE-01, 03 · FR-KEYS-01, 02 · NFR-PERF-04 · NFR-REL-05 · QR-TEST-06 · QR-DOC-03 |
+| **Should** | FR-AUTH-05 · FR-SAGA-04, 05 · FR-QUEST-03, 07, 08, 11, 12, 13 · FR-BOARD-05, 06 · FR-QUICK-03 · FR-FILTER-02, 03 · FR-TODAY-04 · FR-MOBILE-01, 03 · FR-KEYS-01, 02 · NFR-PERF-04 · NFR-REL-05 · QR-TEST-06 · QR-DOC-03 |
 | **Could** | FR-AUTH-08 · FR-QUEST-10 · FR-BOARD-08, 09, 10 · FR-BACKLOG-05 · FR-TODAY-05, 06 · FR-MOBILE-02 · FR-HERO-01 |
 | **Won't (v1)** | FR-AUTH-07 (email password reset) · FR-MOBILE-04 (add to home screen) · Tasks with their own status or dates (planned for v2) · everything listed in Non-goals (§2) |
 
@@ -759,3 +774,4 @@ All QRs are **Must** unless marked otherwise.
 | 2026-12-16 | Nightly backups go to a private **Backblaze B2** bucket using restic. A timer on the server runs them, not a `backup` container. Each new backup is test-restored once by the install script, then monthly. | B2 offers S3 compatibility and a free tier, which is ample for a few MB of data. restic encrypts on the server, so B2 only ever sees ciphertext. A timer matches the deploy timer, needs no cron in a container, and its logs are in one place. | Architecture |
 | 2026-12-16 | Built the Operator password reset (FR-AUTH-09) as a `reset-password` command in the API image, plus `POST /auth/change-password` and a change-password page. Until the new password is chosen, the API itself refuses everything but `/auth/*`. | Uses ASP.NET Identity's own password, lockout, and security-stamp calls, so no database edits by hand. Enforcing it in the API (not only the web app) means a temporary password can't be used to read data. | Security |
 | 2026-12-17 | Built conflict-safe moves and edits (FR-BOARD-07, NFR-DATA-01/02) as design §7 describes: versions from `xmin` in `If-Match`, row locks in ID order, anchoring on the card above, renumbering past 32 characters. The tests were written first and seen failing. | A second tab's drop into the same gap returned 409 instead of landing. 250 new Quests made 42-character keys, heading for a hard failure at the column's 64-character limit. | Architecture |
+| 2026-12-17 | Added the Quest Log (FR-QUEST-13, Should): an automatic history of each Quest plus the member's own notes. It's scheduled first in M4, straight after M3. | Asked for while using the board. Knowing when a Quest started and how long it sat is useful day to day, and it fits the Urd theme ("what has been"). Notes make it a journal as well as a record. | Requirement |
