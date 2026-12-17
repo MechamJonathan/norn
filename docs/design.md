@@ -44,7 +44,7 @@ Inside the API, code is organized by **feature module**, not by technical layer:
 |---|---|---|
 | `Accounts` | registration, login, sessions, profile, Operator reset | FR-AUTH-* |
 | `Sagas` | Saga CRUD, keys, archive | FR-SAGA-* |
-| `Quests` | Quest CRUD, Tasks, Links, Relations | FR-QUEST-* |
+| `Quests` | Quest CRUD, Tasks, Links, Relations, Quest Log | FR-QUEST-* |
 | `Board` | moves, ordering, backlog ordering, bulk moves | FR-BOARD-*, FR-BACKLOG-*, NFR-DATA-* |
 | `Today` | Today groups, time-zone logic | FR-TODAY-* |
 | `Demo` | sandbox creation, seeding, expiry | QR-DEMO-* |
@@ -245,6 +245,15 @@ All tables also have `created_at` and `updated_at` (`timestamptz`, UTC). The mem
 
 **`tasks`**, **`quest_links`**: each row carries `member_id` and has a composite foreign key `(quest_id, member_id) → quests (id, member_id) ON DELETE CASCADE`. `tasks` has `UNIQUE (quest_id, rank)`. `quest_links` has `CHECK (url ~* '^https?://')`, so `javascript:` URLs are refused even if the app check is bypassed (FR-QUEST-07).
 
+**`quest_log`** (FR-QUEST-13): one row per entry, automatic or note.
+- Columns: `id` (UUIDv7, so ids sort by time), `quest_id`, `member_id`, `kind` (`created`, `moved`, `edited`, `task`, `archived`, `restored`, `note`), `data jsonb` (e.g. `{"field": "priority", "from": "medium", "to": "urgent"}`), `body text` (notes only, `CHECK (char_length(body) <= 2000)`), `at`, and `edited_at`.
+- `CHECK ((kind = 'note') = (body IS NOT NULL))`: only notes have a body.
+- Composite foreign key `(quest_id, member_id) → quests (id, member_id) ON DELETE CASCADE`, like `tasks`.
+- Index `(quest_id, id DESC)` for reading newest first, a page at a time.
+- **Written in the same transaction as the change it records**, by the endpoint that makes the change, so a move and its entry are saved together or not at all.
+- **Merging rapid edits:** before writing an `edited` entry, the endpoint looks for an entry for the same field written in the last 2 minutes. If there is one, it updates that entry's `to` value instead of adding a new one. If the field ends up back at its original value, the entry is removed.
+- Writing an entry doesn't change the Quest's version (`xmin`) or `updated_at`, so an open drawer's edits are never invalidated by the log.
+
 **`quest_relations`**
 - `blocks` is stored in one direction: *from* blocks *to*. "Is blocked by" is the same row read from the other end.
 - `relates_to` is symmetric, so it's stored once, with `CHECK (kind <> 'relates_to' OR from_quest_id < to_quest_id)` forcing a single canonical direction.
@@ -415,6 +424,9 @@ Every error uses **Problem Details** (RFC 9457), which ASP.NET Core produces nat
 | `POST` | `/quests/{id}/tasks` | Add a Task (to the bottom; `400` at 50) | FR-QUEST-06 |
 | `PATCH` · `DELETE` | `/tasks/{id}` | Rename, check or uncheck, delete | FR-QUEST-06 |
 | `POST` | `/tasks/{id}/move` | Reorder (`aboveId` / `belowId`) | FR-QUEST-06 |
+| `GET` | `/quests/{id}/log?before={entryId}` | The Quest Log, newest first, 50 at a time | FR-QUEST-13 |
+| `POST` | `/quests/{id}/log` | Add a note (`400` over 2,000 characters or at 200 notes) | FR-QUEST-13 |
+| `PATCH` · `DELETE` | `/log/{id}` | Edit or delete a note. Automatic entries can't be changed (`409`) | FR-QUEST-13 |
 | `POST` | `/quests/{id}/links` | Add a Link | FR-QUEST-07 |
 | `PATCH` · `DELETE` | `/links/{id}` | Edit or remove | FR-QUEST-07 |
 | `POST` | `/quests/{id}/relations` | Add a Relation: `{ otherQuestId, kind: "blocks" \| "blocked_by" \| "relates_to" }` | FR-QUEST-11 |
@@ -1131,7 +1143,7 @@ Four principles shape the order:
 | **M1 — Personal board (local)** | Register, log in, log out (Identity + cookies), the member filter (§5.5). Sagas, and Quests with title, description, priority, and due date. The board with drag and drop and the **simple** move (rank keys only). The "Move to…" menu | FR-AUTH-01–04 · FR-SAGA-01–03 · FR-QUEST-01, 02, 04, 05, 09 · FR-BOARD-01–04 (basic) | I can manage my own Quests on the board, locally |
 | **M2 — Ship it** | Hostinger VPS, domain, HTTPS (Caddy), images, the main pipeline with deploy + smoke test, **nightly backups** with restic, Operator reset command | QR-CI-02, 03 · QR-BACKUP-01 · FR-AUTH-09 | **I use Norn day to day** from any computer, and a backup exists off the server |
 | **M3 — Make it right** | Concurrency per §7: ETags, `412`/`409`, row locking, rebalance, S1–S13 tests (starting with the failing two-tab test). Isolation tests on every endpoint. The contract check. E2E + axe in CI. Backlog. Tasks | FR-BOARD-07 · FR-BACKLOG-01–04 · FR-QUEST-06 · NFR-DATA-01–03 · NFR-SEC-01 · QR-TEST-02–05 | All of S1–S13 pass. *The deepest architecture lessons happen here: budget the most time* |
-| **M4 — Daily-driver features** | Today view with server-owned dates (§10), Quick add + shorthand parser, board filters in the URL, profile and timezone | FR-TODAY-01–03 · FR-QUICK-01, 02 · FR-FILTER-01 · FR-AUTH-06 | **Every Must is done** |
+| **M4 — Daily-driver features** | The Quest Log with notes (first, straight after M3), Today view with server-owned dates (§10), Quick add + shorthand parser, board filters in the URL, profile and timezone | FR-QUEST-13 · FR-TODAY-01–03 · FR-QUICK-01, 02 · FR-FILTER-01 · FR-AUTH-06 | **Every Must is done** |
 | **M5 — Desktop polish & Shoulds** | Keyboard shortcuts + cheat sheet, side panel, archive and restore, Links, Relations, Markdown, search, lockout, empty states, phone usability | The Should list in requirements §9 | Deployed. axe budget met |
 | **M6 — Demo & operations hardening** | Demo mode + sandboxes + cleanup, monthly restore drill, monitoring and alerts, the runbook, Lighthouse CI | QR-DEMO-01–05 · NFR-REL-02–05 · NFR-PERF-01 | A restore drill passes. The demo works on desktop and phone |
 | **M7 — Coulds & portfolio polish** | Chosen Coulds (progress bar, completion moment, Norse weekday…), README with screenshots, API reference, ADRs, the write-up on conflict-safe ordering | Coulds · QR-DOC-01, 02 · requirements §11 | Every box in requirements §11 is ticked |
@@ -1149,3 +1161,4 @@ Four principles shape the order:
 | 2026-12-04 | Round 3 drafted: §1, §2, §4, §9 Frontend, §12 Testing, §13 Deployment & operations, §14 Repository, §15 Risks, §16 ADRs, §17 Build plan. Deployment moved to M0 (walking skeleton). |
 | 2026-12-04 | §17 re-sequenced around the real goals (daily tool for my master's + learning architecture): a usable personal board by M2, deploy + backups in M2, "make it work, then make it right" with concurrency hardening in M3. Now M0–M7. |
 | 2026-12-06 | §17: December 31 target and delivery model (Claude builds via PRs; I review and merge). M6/M7 deferred to January. §14.2: oxlint instead of ESLint/Prettier; Microsoft Testing Platform for .NET tests. Local PostgreSQL uses host port 5433. |
+| 2026-12-17 | Added the Quest Log (FR-QUEST-13): the `quest_log` table in §5.2, its endpoints in §6.5, and a place at the start of M4 in §17. |
