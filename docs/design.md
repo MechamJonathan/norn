@@ -803,7 +803,8 @@ DateOnly TodayFor(Member m) =>
 
 From that date the server derives everything date-related and sends the results down:
 - `GET /today` returns the groups already sorted, plus `today` itself (FR-TODAY-01).
-- Every card in board, backlog, and search responses carries a **`dueState`**: `overdue | today | upcoming | none` (FR-QUEST-05).
+- Every card in board, backlog, and search responses carries a **`dueState`**: `overdue | today | soon | upcoming | none` (FR-QUEST-05). `soon` is tomorrow or the day after; a done Quest is `none`, never overdue.
+  - *Built (Dec 2026, M3):* `MemberToday` works out the member's today and each card's `dueState`, for the board and the backlog. An unknown time zone falls back to UTC. The midnight refetch below isn't built yet: a board left open overnight catches up when it next refreshes.
 - The Old Norse weekday (FR-TODAY-06) is looked up from `today`, in the SPA.
 
 **Why not let the browser work it out?** The browser's clock and timezone may differ from the member's saved timezone: a laptop still set to the wrong zone after a trip, or a phone and a laptop that disagree. If the server *and* the browser both computed "overdue", sooner or later they'd disagree, and the card would say one thing while the Today view said another. One source of truth avoids that.
@@ -1179,3 +1180,4 @@ Four principles shape the order:
 | 2026-12-06 | §17: December 31 target and delivery model (Claude builds via PRs; I review and merge). M6/M7 deferred to January. §14.2: oxlint instead of ESLint/Prettier; Microsoft Testing Platform for .NET tests. Local PostgreSQL uses host port 5433. |
 | 2026-12-17 | Added the Quest Log (FR-QUEST-13): the `quest_log` table in §5.2, its endpoints in §6.5, and a place at the start of M4 in §17. |
 | 2026-12-18 | Built the Quest Log (FR-QUEST-13). Added a note to §5.2 on how merging works and what isn't logged yet. |
+| 2026-12-18 | §10.1: `dueState` gains `soon` (the next two days), and is now built. Cards also carry `inColumnSince` and `noteCount` from the Quest Log. |
