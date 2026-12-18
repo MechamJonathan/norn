@@ -19,31 +19,31 @@ function mockApi(q: Quest) {
   });
 }
 
-describe("QuestDrawer description / notes", () => {
-  it("shows notes as plain text until clicked, then as a text box", async () => {
+describe("QuestDrawer description", () => {
+  it("shows the description as plain text until clicked, then as a text box", async () => {
     mockApi(quest);
     renderWithApp(<QuestDrawer questId="q1" sagaId="s1" onClose={() => {}} />);
 
-    const notes = await screen.findByRole("button", { name: "Description / Notes" });
-    expect(notes).toHaveTextContent("Interview is Tuesday.");
-    expect(screen.queryByRole("textbox", { name: "Description / Notes" })).not.toBeInTheDocument();
+    const description = await screen.findByRole("button", { name: "Description" });
+    expect(description).toHaveTextContent("Interview is Tuesday.");
+    expect(screen.queryByRole("textbox", { name: "Description" })).not.toBeInTheDocument();
 
-    await userEvent.click(notes);
-    const box = screen.getByRole("textbox", { name: "Description / Notes" });
+    await userEvent.click(description);
+    const box = screen.getByRole("textbox", { name: "Description" });
     expect(box).toHaveFocus();
     expect(box).toHaveValue("Interview is Tuesday.\nBring portfolio.");
 
     await userEvent.type(box, " Arrive early.");
     await userEvent.click(screen.getByRole("textbox", { name: "Title" }));
-    expect(screen.getByRole("button", { name: "Description / Notes" })).toHaveTextContent("Arrive early.");
+    expect(screen.getByRole("button", { name: "Description" })).toHaveTextContent("Arrive early.");
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
-  it("invites notes when there are none", async () => {
+  it("invites a description when there is none", async () => {
     mockApi({ ...quest, description: null });
     renderWithApp(<QuestDrawer questId="q1" sagaId="s1" onClose={() => {}} />);
 
-    expect(await screen.findByRole("button", { name: "Description / Notes" })).toHaveTextContent("Add notes, links, anything that helps…");
+    expect(await screen.findByRole("button", { name: "Description" })).toHaveTextContent("Add details, links, anything that helps…");
   });
 });
 
