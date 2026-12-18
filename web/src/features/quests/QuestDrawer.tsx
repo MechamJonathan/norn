@@ -9,9 +9,10 @@ import { useNotices } from "../../shared/ui/notices";
 import { Rune } from "../../shared/ui/Rune";
 import { RUNES } from "../../shared/ui/runes";
 import styles from "./QuestDrawer.module.css";
+import { QuestLog } from "./QuestLog";
 import { TaskList } from "./TaskList";
 
-/** View and edit one Quest in a window centered over the board (FR-QUEST-02, 04, 05, 06, 09). */
+/** View and edit one Quest in a window centered over the board (FR-QUEST-02, 04, 05, 06, 09, 13). */
 export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | null; sagaId: string; onClose: () => void }) {
   const quest = useQuest(questId);
 
@@ -19,11 +20,22 @@ export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | nu
     <Dialog.Root open={questId !== null} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={styles.drawer} aria-describedby={undefined}>
+        <Dialog.Content
+          className={styles.drawer}
+          aria-describedby={undefined}
+          // Escape in a note being written cancels that note instead of closing the window (QuestLog).
+          onEscapeKeyDown={(event) => {
+            if (document.activeElement instanceof HTMLElement && document.activeElement.dataset.escapeCancels !== undefined) event.preventDefault();
+          }}
+        >
           <div className={styles.panel}>
             {quest.data ? (
               // Re-mount the form when a different Quest (or a newer version) loads.
-              <QuestForm key={`${quest.data.id}:${quest.data.updatedAt}`} quest={quest.data} sagaId={sagaId} onClose={onClose} />
+              <>
+                <QuestForm key={`${quest.data.id}:${quest.data.updatedAt}`} quest={quest.data} sagaId={sagaId} onClose={onClose} />
+                {/* Outside the form, so saving the Quest doesn't wipe a note being written. */}
+                <QuestLog key={quest.data.id} questId={quest.data.id} />
+              </>
             ) : (
               <div className={styles.loading}>
                 <Dialog.Title className={styles.srOnly}>Quest</Dialog.Title>
@@ -53,7 +65,7 @@ function QuestForm({ quest, sagaId, onClose }: { quest: Quest; sagaId: string; o
   const [priority, setPriority] = useState<QuestPriority>(quest.priority);
   const [dueDate, setDueDate] = useState(quest.dueDate ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [editingNotes, setEditingNotes] = useState(false);
+  const [editingDescription, setEditingDescription] = useState(false);
 
   const apiError = update.error instanceof ApiError ? update.error : null;
   const status = STATUS_LABELS[quest.status];
@@ -124,29 +136,29 @@ function QuestForm({ quest, sagaId, onClose }: { quest: Quest; sagaId: string; o
       </div>
 
       <div className={controlStyles.field}>
-        <label htmlFor="quest-description" className={controlStyles.label}>Description / Notes</label>
+        <label htmlFor="quest-description" className={controlStyles.label}>Description</label>
         {/* Reads as plain text until clicked; then it's a normal text box. Edits still need Save. */}
-        {editingNotes || apiError?.fieldError("description") ? (
+        {editingDescription || apiError?.fieldError("description") ? (
           <textarea
             id="quest-description"
             className={controlStyles.input}
             value={description}
             maxLength={10000}
-            // oxlint-disable-next-line jsx-a11y/no-autofocus -- focus follows the user's click on the notes
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- focus follows the user's click on the description
             autoFocus
             onChange={(e) => setDescription(e.target.value)}
-            onBlur={() => setEditingNotes(false)}
-            placeholder="Notes, links, anything that helps."
+            onBlur={() => setEditingDescription(false)}
+            placeholder="Details, links, anything that helps."
           />
         ) : (
           <button
             type="button"
             id="quest-description"
-            className={`${styles.notes} ${description ? "" : styles.notesEmpty}`}
-            onClick={() => setEditingNotes(true)}
+            className={`${styles.description} ${description ? "" : styles.descriptionEmpty}`}
+            onClick={() => setEditingDescription(true)}
             title="Click to edit"
           >
-            {description || "Add notes, links, anything that helps…"}
+            {description || "Add details, links, anything that helps…"}
           </button>
         )}
         {apiError?.fieldError("description") && <span className={controlStyles.error}>{apiError.fieldError("description")}</span>}

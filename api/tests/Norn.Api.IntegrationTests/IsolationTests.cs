@@ -17,6 +17,8 @@ public sealed class IsolationTests(NornApiFactory factory) : IClassFixture<NornA
         var saga = await alice.CreateSagaAsync("Alice's secrets", "SEC");
         var quest = await alice.CreateQuestAsync(saga, "Private quest");
 
+        var note = (await alice.JsonAsync(HttpMethod.Post, $"/api/v1/quests/{quest}/log", new { body = "Private note" })).GetProperty("id").GetString();
+
         var bob = factory.CreateNornClient();
         await bob.RegisterNewMemberAsync("Bob");
 
@@ -29,6 +31,10 @@ public sealed class IsolationTests(NornApiFactory factory) : IClassFixture<NornA
             ("view quest", () => bob.GetAsync($"/api/v1/quests/{quest}")),
             ("edit quest", () => bob.PatchAsync($"/api/v1/quests/{quest}", new { title = "Hacked" })),
             ("move quest", () => bob.PostAsync($"/api/v1/quests/{quest}/move", new { toStatus = "urd" })),
+            ("read quest log", () => bob.GetAsync($"/api/v1/quests/{quest}/log")),
+            ("add a note", () => bob.PostAsync($"/api/v1/quests/{quest}/log", new { body = "Sneaky" })),
+            ("edit a note", () => bob.PatchAsync($"/api/v1/log/{note}", new { body = "Hacked" })),
+            ("delete a note", () => bob.DeleteAsync($"/api/v1/log/{note}")),
             ("delete quest", () => bob.DeleteAsync($"/api/v1/quests/{quest}")),
             ("complete saga", () => bob.PostAsync($"/api/v1/sagas/{saga}/archive")),
             ("restore saga", () => bob.PostAsync($"/api/v1/sagas/{saga}/restore")),

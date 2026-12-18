@@ -1,0 +1,108 @@
+/* The Quest Log (FR-QUEST-13), at the foot of the Quest window. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 30px 28px;
+}
+
+.header { display: flex; align-items: center; gap: 10px; }
+
+.title {
+  margin: 0;
+  font: 600 13px/1 var(--font-head);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-silver);
+}
+
+.rule { flex-grow: 1; height: 1px; background: var(--color-line); }
+
+.quiet { margin: 0; font-size: 13px; color: var(--color-dim); }
+
+.composer, .noteBody { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* Shorter than the shared 120px text box: a note is usually a line or two, and the box grows if pulled. */
+textarea.box { resize: vertical; min-height: 64px; font: 14px/1.5 var(--font-body); }
+
+.composerBar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.composerBar > :first-child { margin-right: auto; }
+
+.hint { font-size: 12px; color: var(--color-dim); }
+.counter { font-size: 12px; color: var(--color-silver); font-variant-numeric: tabular-nums; }
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+
+/* Time on the left, what happened on the right; a thin line between entries. */
+.entry {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.when {
+  font-size: 12px;
+  color: var(--color-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.what { font-size: 14px; color: var(--color-silver); overflow-wrap: anywhere; }
+
+/* The member's own words stand out from the record: brighter text and a frost mark. */
+.noteEntry { position: relative; }
+.noteEntry::before {
+  content: "";
+  position: absolute;
+  left: 104px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: var(--color-frost);
+  opacity: 0.6;
+}
+
+.noteText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-bone);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.edited { font-size: 12px; color: var(--color-dim); }
+
+.noteActions { display: flex; align-items: center; gap: 12px; }
+
+.link {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: 12px/1 var(--font-body);
+  color: var(--color-dim);
+  cursor: pointer;
+}
+.link:hover, .link:focus-visible { color: var(--color-frost); }
+.link:focus-visible { outline: 1px solid var(--color-frost); outline-offset: 2px; }
+.danger:hover, .danger:focus-visible { color: var(--color-urgent); }
+
+.older { align-self: center; }
+
+@media (max-width: 600px) {
+  .section { padding: 0 18px 24px; }
+  .entry { grid-template-columns: 1fr; gap: 4px; }
+  .noteEntry::before { display: none; }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

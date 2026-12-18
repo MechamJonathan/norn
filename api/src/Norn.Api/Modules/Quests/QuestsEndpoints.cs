@@ -87,6 +87,7 @@ public static class QuestsEndpoints
                 UpdatedAt = now,
             };
             db.Quests.Add(quest);
+            QuestLog.Created(db, quest, now);
 
             // New Quests go to the top of their column (FR-QUEST-01).
             await ColumnOrder.PlaceAsync(db, quest, null, await ColumnOrder.FirstRankAsync(db, saga.Id, status, quest.Id));
@@ -139,6 +140,7 @@ public static class QuestsEndpoints
 
         if (patch.ValueKind != JsonValueKind.Object) return Validation.Single("body", "Expected a JSON object.");
         var validation = new Validation();
+        var before = (quest.Title, quest.Description, quest.Priority, quest.DueDate);
 
         if (patch.TryGetProperty("title", out var titleJson))
         {
@@ -182,7 +184,14 @@ public static class QuestsEndpoints
 
         if (!validation.IsValid) return validation.Problem();
 
-        quest.UpdatedAt = clock.GetUtcNow();
+        // The Quest Log records what changed, saved together with the change (FR-QUEST-13).
+        var now = clock.GetUtcNow();
+        await QuestLog.EditedAsync(db, quest, "title", before.Title, quest.Title, now);
+        await QuestLog.EditedAsync(db, quest, "priority", QuestLog.Name(before.Priority), QuestLog.Name(quest.Priority), now);
+        await QuestLog.EditedAsync(db, quest, "dueDate", before.DueDate?.ToString("yyyy-MM-dd"), quest.DueDate?.ToString("yyyy-MM-dd"), now);
+        if (before.Description != quest.Description) await QuestLog.DescriptionEditedAsync(db, quest, now);
+
+        quest.UpdatedAt = now;
         try
         {
             await db.SaveChangesAsync();   // only if the row still has the version we checked (xmin)

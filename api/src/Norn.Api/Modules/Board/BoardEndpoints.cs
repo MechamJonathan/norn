@@ -9,11 +9,14 @@ namespace Norn.Api.Modules.Board;
 
 /// <summary>
 /// A card. <c>TaskCount</c>/<c>TasksDone</c> give its checklist progress, e.g. 2/5 (FR-QUEST-06).
+/// <c>DueState</c> says where the due date stands in the member's time zone (design §10.1).
+/// <c>InColumnSince</c> is when it entered its current column, from the Quest Log (null for Quests older than
+/// the log), and <c>NoteCount</c> how many notes it has (FR-QUEST-13).
 /// <c>Version</c> is what a move must send back in If-Match (design §6.4).
 /// </summary>
 public sealed record BoardCard(
-    Guid Id, string Key, string Title, QuestStatus Status, QuestPriority Priority, DateOnly? DueDate,
-    int TaskCount, int TasksDone, string Version);
+    Guid Id, string Key, string Title, QuestStatus Status, QuestPriority Priority, DateOnly? DueDate, DueState DueState,
+    int TaskCount, int TasksDone, DateTimeOffset? InColumnSince, int NoteCount, string Version);
 
 public sealed record BoardColumn(QuestStatus Status, IReadOnlyList<BoardCard> Quests);
 
@@ -41,12 +44,13 @@ public static class BoardEndpoints
         return api;
     }
 
-    private static async Task<IResult> GetBoard(Guid sagaId, NornDbContext db)
+    private static async Task<IResult> GetBoard(Guid sagaId, NornDbContext db, ICurrentMember member, TimeProvider clock)
     {
         var saga = await db.Sagas.FirstOrDefaultAsync(s => s.Id == sagaId);
         if (saga is null) return Problems.NotFound();
 
-        var cards = await CardsAsync(db, saga.Id, saga.Key, q => q.Status != QuestStatus.Backlog);
+        var today = await MemberToday.ForAsync(db, member.Id, clock);
+        var cards = await CardsAsync(db, saga.Id, saga.Key, today, q => q.Status != QuestStatus.Backlog);
         var columns = BoardColumns
             .Select(status => new BoardColumn(status, cards.Where(c => c.Status == status).ToList()))
             .ToList();
@@ -54,18 +58,19 @@ public static class BoardEndpoints
         return Results.Ok(new BoardDto(SagaDto.From(saga), columns));
     }
 
-    private static async Task<IResult> GetBacklog(Guid sagaId, NornDbContext db)
+    private static async Task<IResult> GetBacklog(Guid sagaId, NornDbContext db, ICurrentMember member, TimeProvider clock)
     {
         var saga = await db.Sagas.FirstOrDefaultAsync(s => s.Id == sagaId);
         if (saga is null) return Problems.NotFound();
 
-        var cards = await CardsAsync(db, saga.Id, saga.Key, q => q.Status == QuestStatus.Backlog);
+        var today = await MemberToday.ForAsync(db, member.Id, clock);
+        var cards = await CardsAsync(db, saga.Id, saga.Key, today, q => q.Status == QuestStatus.Backlog);
         return Results.Ok(new BacklogDto(SagaDto.From(saga), cards));
     }
 
-    /// <summary>A Saga's live (unarchived) Quests as cards, in order, with their checklist progress.</summary>
+    /// <summary>A Saga's live (unarchived) Quests as cards, in order, with their checklist progress and log details.</summary>
     private static async Task<List<BoardCard>> CardsAsync(
-        NornDbContext db, Guid sagaId, string sagaKey, System.Linq.Expressions.Expression<Func<Quest, bool>> which)
+        NornDbContext db, Guid sagaId, string sagaKey, DateOnly today, System.Linq.Expressions.Expression<Func<Quest, bool>> which)
     {
         var rows = await db.Quests
             .Where(q => q.SagaId == sagaId && q.ArchivedAt == null)
@@ -76,11 +81,16 @@ public static class BoardEndpoints
                 Quest = q,
                 TaskCount = db.Tasks.Count(t => t.QuestId == q.Id),
                 TasksDone = db.Tasks.Count(t => t.QuestId == q.Id && t.IsDone),
+                // The last time it was created or changed column; reorders aren't logged, so they don't reset it.
+                InColumnSince = db.QuestLog.Where(e => e.QuestId == q.Id && (e.Kind == LogKind.Created || e.Kind == LogKind.Moved))
+                    .Max(e => (DateTimeOffset?)e.At),
+                NoteCount = db.QuestLog.Count(e => e.QuestId == q.Id && e.Kind == LogKind.Note),
             })
             .ToListAsync();
 
         return rows.Select(r => new BoardCard(r.Quest.Id, $"{sagaKey}-{r.Quest.Number}", r.Quest.Title, r.Quest.Status,
-                r.Quest.Priority, r.Quest.DueDate, r.TaskCount, r.TasksDone, r.Quest.Version.ToString()))
+                r.Quest.Priority, r.Quest.DueDate, MemberToday.DueState(r.Quest.DueDate, r.Quest.Status == QuestStatus.Urd, today),
+                r.TaskCount, r.TasksDone, r.InColumnSince, r.NoteCount, r.Quest.Version.ToString()))
             .ToList();
     }
 
@@ -144,12 +154,14 @@ public static class BoardEndpoints
 
             // 5. One row changes (unless the column needs renumbering, §7.6).
             var now = clock.GetUtcNow();
-            var wasDone = quest.Status == QuestStatus.Urd;
+            var from = quest.Status;
+            var wasDone = from == QuestStatus.Urd;
             quest.Status = toStatus;
             quest.UpdatedAt = now;
             if (toStatus == QuestStatus.Urd && !wasDone) quest.CompletedAt = now;     // FR-BOARD-02
             if (toStatus != QuestStatus.Urd) quest.CompletedAt = null;
             await ColumnOrder.PlaceAsync(db, quest, lower, upper);
+            await QuestLog.MovedAsync(db, quest, from, now);   // FR-QUEST-13; a reorder within the column isn't logged
             await db.SaveChangesAsync();
 
             return QuestDto.Ok(http, quest, sagaKey);

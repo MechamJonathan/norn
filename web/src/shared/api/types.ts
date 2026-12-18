@@ -17,6 +17,8 @@ export type Saga = { id: string; key: string; name: string; color: string; compl
 /** A row on the Manage Sagas page: the Saga plus how much of it is done. */
 export type SagaOverview = Saga & { completedAt: string | null; questCount: number; doneCount: number };
 
+export type DueState = "none" | "overdue" | "today" | "soon" | "upcoming";
+
 export type BoardCard = {
   id: string;
   key: string;
@@ -24,9 +26,15 @@ export type BoardCard = {
   status: QuestStatus;
   priority: QuestPriority;
   dueDate: string | null;
+  /** Where the due date stands in the member's time zone, worked out by the server (design §10.1). */
+  dueState?: DueState;
   /** Checklist progress (FR-QUEST-06): 0 Tasks means no checklist. */
   taskCount: number;
   tasksDone: number;
+  /** When it entered its current column, from the Quest Log; null for Quests older than the log (FR-QUEST-13). */
+  inColumnSince?: string | null;
+  /** How many notes its Quest Log has (FR-QUEST-13). */
+  noteCount?: number;
   /** What a move must send back in If-Match (design §6.4). */
   version: string;
 };
@@ -82,3 +90,27 @@ export type Hero = {
 
 /** One step in a Quest's checklist (FR-QUEST-06). */
 export type QuestTask = { id: string; title: string; isDone: boolean };
+
+/** What a Quest Log entry records (FR-QUEST-13). */
+export type LogKind = "created" | "moved" | "edited" | "task" | "archived" | "restored" | "note";
+
+/** The details of an automatic entry; which fields are set depends on the kind (see the API's LogData). */
+export type LogData = {
+  field?: "title" | "priority" | "dueDate" | "description" | null;
+  from?: string | null;
+  to?: string | null;
+  action?: "added" | "checked" | "unchecked" | "deleted" | null;
+  taskId?: string | null;
+  title?: string | null;
+};
+
+export type LogEntry = {
+  id: string;
+  kind: LogKind;
+  data: LogData | null;
+  body: string | null;
+  at: string;
+  editedAt: string | null;
+};
+
+export type LogPage = { entries: LogEntry[]; hasMore: boolean };

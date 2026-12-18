@@ -447,6 +447,63 @@ namespace Norn.Api.Shared.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Norn.Api.Modules.Quests.QuestLogEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Body")
+                        .HasColumnType("text")
+                        .HasColumnName("body");
+
+                    b.Property<string>("Data")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("data");
+
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<Guid>("QuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quest_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_quest_log");
+
+                    b.HasIndex("QuestId", "Id")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_quest_log_quest_id_id");
+
+                    b.HasIndex("QuestId", "MemberId")
+                        .HasDatabaseName("ix_quest_log_quest_id_member_id");
+
+                    b.ToTable("quest_log", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_quest_log_body", "body IS NULL OR char_length(body) BETWEEN 1 AND 2000");
+
+                            t.HasCheckConstraint("ck_quest_log_kind", "kind IN ('Created', 'Moved', 'Edited', 'Task', 'Archived', 'Restored', 'Note')");
+
+                            t.HasCheckConstraint("ck_quest_log_note", "(kind = 'Note') = (body IS NOT NULL) AND (kind = 'Note') = (data IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Norn.Api.Modules.Quests.QuestTask", b =>
                 {
                     b.Property<Guid>("Id")
@@ -642,6 +699,17 @@ namespace Norn.Api.Shared.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_quests_sagas_saga_id_member_id");
+                });
+
+            modelBuilder.Entity("Norn.Api.Modules.Quests.QuestLogEntry", b =>
+                {
+                    b.HasOne("Norn.Api.Modules.Quests.Quest", null)
+                        .WithMany()
+                        .HasForeignKey("QuestId", "MemberId")
+                        .HasPrincipalKey("Id", "MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_quest_log_quests_quest_id_member_id");
                 });
 
             modelBuilder.Entity("Norn.Api.Modules.Quests.QuestTask", b =>

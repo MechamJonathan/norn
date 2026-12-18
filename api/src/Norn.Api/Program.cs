@@ -108,6 +108,7 @@ api.MapAccounts();
 api.MapSagas();
 api.MapQuests();
 api.MapTasks();
+api.MapQuestLog();
 api.MapBoard();
 api.MapHero();
 

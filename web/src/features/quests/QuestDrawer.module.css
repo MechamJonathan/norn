@@ -84,8 +84,8 @@
   gap: 16px;
 }
 
-/* Description / Notes, read view: plain text that turns into a text box on click. */
-.notes {
+/* Description, read view: plain text that turns into a text box on click. */
+.description {
   display: block;
   width: calc(100% + 20px);
   min-height: 40px;
@@ -100,9 +100,9 @@
   overflow-wrap: anywhere;
   cursor: text;
 }
-.notes:hover { background: var(--color-raised); border-color: var(--color-line); }
-.notes:focus-visible { outline: 2px solid var(--color-frost); outline-offset: 0; }
-.notesEmpty { color: var(--color-dim); }
+.description:hover { background: var(--color-raised); border-color: var(--color-line); }
+.description:focus-visible { outline: 2px solid var(--color-frost); outline-offset: 0; }
+.descriptionEmpty { color: var(--color-dim); }
 
 .actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .spacer { flex-grow: 1; }

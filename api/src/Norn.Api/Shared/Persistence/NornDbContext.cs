@@ -23,6 +23,7 @@ public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurr
     public DbSet<Saga> Sagas => Set<Saga>();
     public DbSet<Quest> Quests => Set<Quest>();
     public DbSet<QuestTask> Tasks => Set<QuestTask>();
+    public DbSet<QuestLogEntry> QuestLog => Set<QuestLogEntry>();
     public DbSet<HeroProgress> HeroProgress => Set<HeroProgress>();
 
     /// <summary>
@@ -117,6 +118,29 @@ public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurr
                 .OnDelete(DeleteBehavior.Cascade);
 
             task.HasQueryFilter(t => t.MemberId == CurrentMemberId);
+        });
+
+        builder.Entity<QuestLogEntry>(entry =>
+        {
+            entry.ToTable("quest_log", t =>
+            {
+                t.HasCheckConstraint("ck_quest_log_kind",
+                    "kind IN ('Created', 'Moved', 'Edited', 'Task', 'Archived', 'Restored', 'Note')");
+                t.HasCheckConstraint("ck_quest_log_body", "body IS NULL OR char_length(body) BETWEEN 1 AND 2000");
+                // Only notes have a body, and only automatic entries have data (design §5.2).
+                t.HasCheckConstraint("ck_quest_log_note", "(kind = 'Note') = (body IS NOT NULL) AND (kind = 'Note') = (data IS NULL)");
+            });
+            entry.Property(e => e.Kind).HasConversion<string>().HasMaxLength(16);
+            entry.Property(e => e.Data).HasColumnType("jsonb");
+            entry.HasIndex(e => new { e.QuestId, e.Id }).IsDescending(false, true);   // newest first, a page at a time
+
+            // The entry's member must be its Quest's member; deleting the Quest deletes its log (FR-QUEST-09).
+            entry.HasOne<Quest>().WithMany()
+                .HasForeignKey(e => new { e.QuestId, e.MemberId })
+                .HasPrincipalKey(q => new { q.Id, q.MemberId })
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entry.HasQueryFilter(e => e.MemberId == CurrentMemberId);
         });
 
         builder.Entity<HeroProgress>(hero =>
