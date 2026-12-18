@@ -253,6 +253,12 @@ All tables also have `created_at` and `updated_at` (`timestamptz`, UTC). The mem
 - **Written in the same transaction as the change it records**, by the endpoint that makes the change, so a move and its entry are saved together or not at all.
 - **Merging rapid edits:** before writing an `edited` entry, the endpoint looks for an entry for the same field written in the last 2 minutes. If there is one, it updates that entry's `to` value instead of adding a new one. If the field ends up back at its original value, the entry is removed.
 - Writing an entry doesn't change the Quest's version (`xmin`) or `updated_at`, so an open drawer's edits are never invalidated by the log.
+- *Built (Dec 2026, M3):*
+  - `QuestLogEntry` and `QuestLog` in the Quests module. `data` holds `field`, `from`, `to`, `action`, `taskId` and `title`, as the kind needs. A `CHECK` also makes sure only automatic entries have `data`.
+  - **Merging:** an entry merges only with the latest run of entries of its own kind. Something of another kind in between (a Task checked, a note) ends the run. So a Quest committed, worked on and completed within a minute keeps all three steps.
+  - **Status changes merge too:** Skuld → Verdandi → Urd in quick succession is one "Completed" entry. A Task checked and then unchecked within 2 minutes leaves no entry.
+  - **Not logged yet:** archive and restore wait for FR-QUEST-08. The kinds already exist.
+  - **Web:** the log sits under the Quest form in the Quest window, outside the form, so saving the Quest doesn't wipe a note being written. Times show in the member's time zone. Ctrl/⌘+Enter saves a note.
 
 **`quest_relations`**
 - `blocks` is stored in one direction: *from* blocks *to*. "Is blocked by" is the same row read from the other end.
@@ -1172,3 +1178,4 @@ Four principles shape the order:
 | 2026-12-04 | §17 re-sequenced around the real goals (daily tool for my master's + learning architecture): a usable personal board by M2, deploy + backups in M2, "make it work, then make it right" with concurrency hardening in M3. Now M0–M7. |
 | 2026-12-06 | §17: December 31 target and delivery model (Claude builds via PRs; I review and merge). M6/M7 deferred to January. §14.2: oxlint instead of ESLint/Prettier; Microsoft Testing Platform for .NET tests. Local PostgreSQL uses host port 5433. |
 | 2026-12-17 | Added the Quest Log (FR-QUEST-13): the `quest_log` table in §5.2, its endpoints in §6.5, and a place at the start of M4 in §17. |
+| 2026-12-18 | Built the Quest Log (FR-QUEST-13). Added a note to §5.2 on how merging works and what isn't logged yet. |

@@ -82,3 +82,27 @@ export type Hero = {
 
 /** One step in a Quest's checklist (FR-QUEST-06). */
 export type QuestTask = { id: string; title: string; isDone: boolean };
+
+/** What a Quest Log entry records (FR-QUEST-13). */
+export type LogKind = "created" | "moved" | "edited" | "task" | "archived" | "restored" | "note";
+
+/** The details of an automatic entry; which fields are set depends on the kind (see the API's LogData). */
+export type LogData = {
+  field?: "title" | "priority" | "dueDate" | "description" | null;
+  from?: string | null;
+  to?: string | null;
+  action?: "added" | "checked" | "unchecked" | "deleted" | null;
+  taskId?: string | null;
+  title?: string | null;
+};
+
+export type LogEntry = {
+  id: string;
+  kind: LogKind;
+  data: LogData | null;
+  body: string | null;
+  at: string;
+  editedAt: string | null;
+};
+
+export type LogPage = { entries: LogEntry[]; hasMore: boolean };

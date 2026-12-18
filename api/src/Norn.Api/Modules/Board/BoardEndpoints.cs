@@ -144,12 +144,14 @@ public static class BoardEndpoints
 
             // 5. One row changes (unless the column needs renumbering, §7.6).
             var now = clock.GetUtcNow();
-            var wasDone = quest.Status == QuestStatus.Urd;
+            var from = quest.Status;
+            var wasDone = from == QuestStatus.Urd;
             quest.Status = toStatus;
             quest.UpdatedAt = now;
             if (toStatus == QuestStatus.Urd && !wasDone) quest.CompletedAt = now;     // FR-BOARD-02
             if (toStatus != QuestStatus.Urd) quest.CompletedAt = null;
             await ColumnOrder.PlaceAsync(db, quest, lower, upper);
+            await QuestLog.MovedAsync(db, quest, from, now);   // FR-QUEST-13; a reorder within the column isn't logged
             await db.SaveChangesAsync();
 
             return QuestDto.Ok(http, quest, sagaKey);

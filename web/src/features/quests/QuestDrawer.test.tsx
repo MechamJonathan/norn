@@ -13,7 +13,8 @@ const quest: Quest = {
 
 function mockApi(q: Quest) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-    const body = String(input).endsWith("/tasks") ? [] : q;
+    const url = String(input);
+    const body = url.endsWith("/tasks") ? [] : url.endsWith("/log") ? { entries: [], hasMore: false } : q;
     return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   });
 }
@@ -53,6 +54,7 @@ describe("QuestDrawer saving (NFR-DATA-01)", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
       if (url.endsWith("/tasks")) return Response.json([]);
+      if (url.endsWith("/log")) return Response.json({ entries: [], hasMore: false });
       if (init?.method === "PATCH") {
         sentVersion = new Headers(init.headers).get("If-Match");
         return new Response(JSON.stringify({ title: "This Quest was changed somewhere else.", status: 412, quest: newer }), {

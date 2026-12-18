@@ -70,6 +70,7 @@ public static class TasksEndpoints
             var task = new QuestTask { QuestId = questId, MemberId = member.Id, Title = title, CreatedAt = now, UpdatedAt = now };
             db.Tasks.Add(task);
             await TaskOrder.PlaceAsync(db, task, await TaskOrder.LastRankAsync(db, questId, task.Id), null);   // to the bottom
+            QuestLog.TaskAdded(db, task, now);
             await db.SaveChangesAsync();
             return Results.Created($"/api/v1/tasks/{task.Id}", TaskDto.From(task));
         }, () => Problems.Conflict(ListChanged));
@@ -83,6 +84,7 @@ public static class TasksEndpoints
         return await WithTaskAsync(db, member, id, async task =>
         {
             var validation = new Validation();
+            var wasDone = task.IsDone;
 
             if (patch.TryGetProperty("title", out var titleJson))
             {
@@ -102,15 +104,17 @@ public static class TasksEndpoints
             if (!validation.IsValid) return validation.Problem();   // nothing is saved
 
             task.UpdatedAt = clock.GetUtcNow();
+            if (task.IsDone != wasDone) await QuestLog.TaskToggledAsync(db, task, task.UpdatedAt);   // renames aren't logged
             await db.SaveChangesAsync();
             return Results.Ok(TaskDto.From(task));
         });
     }
 
-    private static Task<IResult> Delete(Guid id, NornDbContext db, ICurrentMember member) =>
+    private static Task<IResult> Delete(Guid id, NornDbContext db, ICurrentMember member, TimeProvider clock) =>
         WithTaskAsync(db, member, id, async task =>
         {
             db.Tasks.Remove(task);
+            QuestLog.TaskDeleted(db, task, clock.GetUtcNow());
             await db.SaveChangesAsync();
             return Results.NoContent();
         });

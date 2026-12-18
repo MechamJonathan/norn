@@ -1,6 +1,8 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
-import type { Backlog, Board, Hero, HeroCharacter, Me, Quest, QuestPriority, QuestStatus, QuestTask, Saga, SagaOverview } from "./types";
+import type {
+  Backlog, Board, Hero, HeroCharacter, LogEntry, LogPage, Me, Quest, QuestPriority, QuestStatus, QuestTask, Saga, SagaOverview,
+} from "./types";
 
 // Server state lives in TanStack Query's cache (design §9.2). These hooks are the only place
 // the UI talks to the API.
@@ -13,6 +15,8 @@ export const keys = {
   // Starts with the board's key, so refreshing a Saga's board refreshes its backlog too.
   backlog: (sagaId: string) => ["board", sagaId, "backlog"] as const,
   quest: (id: string) => ["quest", id] as const,
+  // Starts with the Quest's key, so refreshing a Quest refreshes its log too.
+  questLog: (id: string) => ["quest", id, "log"] as const,
   hero: ["hero"] as const,
   tasks: (questId: string) => ["tasks", questId] as const,
 };
@@ -247,7 +251,10 @@ export function useUpdateQuest(sagaId: string) {
     onSuccess: (quest) => {
       rememberVersion(queryClient, quest);
       queryClient.setQueryData(keys.quest(quest.id), quest);
-      return queryClient.invalidateQueries({ queryKey: keys.board(sagaId) });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+        queryClient.invalidateQueries({ queryKey: keys.questLog(quest.id) }),
+      ]);
     },
     onError: (error, { id }) => (error instanceof ApiError && error.isConflict ? catchUp(queryClient, sagaId, id, error) : undefined),
   });
@@ -278,10 +285,11 @@ export function useMoveQuest(sagaId: string) {
     // This tab's moves run one after another, so a second move of the same card waits for the first
     // one's new version instead of racing it (design §7.8).
     scope: { id: `move:${sagaId}` },
-    onSettled: () =>
+    onSettled: (_quest, _error, { id }) =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
         queryClient.invalidateQueries({ queryKey: keys.hero }),     // a Quest reaching (or leaving) Urd changes XP
+        queryClient.invalidateQueries({ queryKey: keys.questLog(id) }),
       ]),
   });
 }
@@ -342,6 +350,7 @@ function useTaskMutation<TInput, TResult>(
         : Promise.all([
             queryClient.invalidateQueries({ queryKey: key }),
             queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+            queryClient.invalidateQueries({ queryKey: keys.questLog(questId) }),
           ]),
   });
 }
@@ -375,3 +384,32 @@ export const useMoveTask = (questId: string, sagaId: string) =>
       api<QuestTask>("POST", `/tasks/${id}/move`, { aboveId, belowId }),
     (_tasks, { order }) => order,
   );
+
+// ── Quest Log (FR-QUEST-13) ────────────────────────────────────────────────
+
+/** A Quest's log, newest first, 50 entries a page; `fetchNextPage` loads older ones. */
+export function useQuestLog(questId: string) {
+  return useInfiniteQuery({
+    queryKey: keys.questLog(questId),
+    queryFn: ({ pageParam }) => api<LogPage>("GET", `/quests/${questId}/log${pageParam ? `?before=${pageParam}` : ""}`),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => (last.hasMore ? (last.entries.at(-1)?.id ?? null) : null),
+  });
+}
+
+function useNoteMutation<TInput, TResult>(questId: string, call: (input: TInput) => Promise<TResult>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: call,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.questLog(questId) }),
+  });
+}
+
+export const useAddNote = (questId: string) =>
+  useNoteMutation(questId, (body: string) => api<LogEntry>("POST", `/quests/${questId}/log`, { body }));
+
+export const useEditNote = (questId: string) =>
+  useNoteMutation(questId, ({ id, body }: { id: string; body: string }) => api<LogEntry>("PATCH", `/log/${id}`, { body }));
+
+export const useDeleteNote = (questId: string) =>
+  useNoteMutation(questId, (id: string) => api<void>("DELETE", `/log/${id}`));

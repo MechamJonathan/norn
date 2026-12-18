@@ -9,9 +9,10 @@ import { useNotices } from "../../shared/ui/notices";
 import { Rune } from "../../shared/ui/Rune";
 import { RUNES } from "../../shared/ui/runes";
 import styles from "./QuestDrawer.module.css";
+import { QuestLog } from "./QuestLog";
 import { TaskList } from "./TaskList";
 
-/** View and edit one Quest in a window centered over the board (FR-QUEST-02, 04, 05, 06, 09). */
+/** View and edit one Quest in a window centered over the board (FR-QUEST-02, 04, 05, 06, 09, 13). */
 export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | null; sagaId: string; onClose: () => void }) {
   const quest = useQuest(questId);
 
@@ -19,11 +20,22 @@ export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | nu
     <Dialog.Root open={questId !== null} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={styles.drawer} aria-describedby={undefined}>
+        <Dialog.Content
+          className={styles.drawer}
+          aria-describedby={undefined}
+          // Escape in a note being written cancels that note instead of closing the window (QuestLog).
+          onEscapeKeyDown={(event) => {
+            if (document.activeElement instanceof HTMLElement && document.activeElement.dataset.escapeCancels !== undefined) event.preventDefault();
+          }}
+        >
           <div className={styles.panel}>
             {quest.data ? (
               // Re-mount the form when a different Quest (or a newer version) loads.
-              <QuestForm key={`${quest.data.id}:${quest.data.updatedAt}`} quest={quest.data} sagaId={sagaId} onClose={onClose} />
+              <>
+                <QuestForm key={`${quest.data.id}:${quest.data.updatedAt}`} quest={quest.data} sagaId={sagaId} onClose={onClose} />
+                {/* Outside the form, so saving the Quest doesn't wipe a note being written. */}
+                <QuestLog key={quest.data.id} questId={quest.data.id} />
+              </>
             ) : (
               <div className={styles.loading}>
                 <Dialog.Title className={styles.srOnly}>Quest</Dialog.Title>
