@@ -401,7 +401,11 @@ function useNoteMutation<TInput, TResult>(questId: string, call: (input: TInput)
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: call,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.questLog(questId) }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.questLog(questId) }),
+        queryClient.invalidateQueries({ queryKey: ["board"] }),   // the card's note count (any Saga's board)
+      ]),
   });
 }
 

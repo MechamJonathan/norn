@@ -319,7 +319,8 @@ As a member, I want to see a Saga's committed Quests in three columns, so that I
 
 Acceptance criteria:
 - Given a Saga, when I open its board, then I see the columns Skuld, Verdandi, and Urd, each with its plain-English meaning (To Do, In Progress, Done) and a count of its Quests.
-- Given a card, then it shows the Quest ID, title, priority, due date (with overdue marking), Task progress, and a "Blocked" marker when it applies (FR-QUEST-11).
+- Given a card, then it shows the Quest ID, title, priority, due date (with overdue, due-today and due-soon marking), Task progress, and a "Blocked" marker when it applies (FR-QUEST-11).
+- Given a card that has sat in its column (or the Backlog) for a day or more, then it shows how long, e.g. "4d", in weeks after two weeks. Given its Quest has notes, then it shows how many (FR-QUEST-13).
 - Given Quests in the backlog or archived, then they're **not** on the board.
 
 #### FR-BOARD-02 — Move a Quest between columns by dragging   [Must]
@@ -779,3 +780,4 @@ All QRs are **Must** unless marked otherwise.
 | 2026-12-17 | Made Task changes conflict-safe (FR-QUEST-06, NFR-DATA-02). Every change locks the Quest's row, moves anchor on the Task above, long keys are renumbered, and refused changes say why. | Finishes the "Tasks" part of M3. Two tabs editing the same checklist could clash on the same order key, and the 50-Task limit could be passed by adds arriving together. | Requirement |
 | 2026-12-17 | Moved the Backlog back to its own page behind the ◁ BOARD ▷ arrows, replacing the fold-away column. Until the arrows are first used, ▷ nudges and names "Backlog". Hovering an arrow names its view, and views slide in from the side clicked. | After living with the column, and trying a panel opened from the top bar, the board looked best as its original three columns. The page was only hard to find, and the animation fixes that without changing the look. | Requirement |
 | 2026-12-18 | Built the Quest Log (FR-QUEST-13) at the end of M3 rather than the start of M4. Quick changes merge only when nothing else happened in between. | Asked for again once Tasks were safe. The merge rule keeps a Quest that was committed, worked on and completed within a minute as three steps, not one. | Requirement |
+| 2026-12-18 | Cards show their due state (overdue, today, soon), how long they have sat in their column, and their note count (FR-BOARD-01, FR-QUEST-05, FR-QUEST-13). | With the Quest Log in place, a card can say at a glance what is late and what is stuck without being opened. Tried as a prototype on a demo board first. Time in column is left blank for Quests older than the log rather than guessed. | Requirement |

@@ -178,7 +178,7 @@ public sealed class QuestLogTests(ClockedApiFactory factory) : IClassFixture<Clo
         var response = await client.PostAsync($"/api/v1/quests/{quest}/log", new { body = text });
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync()).ShouldContain("\"body\"");
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("\"body\"");
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public sealed class QuestLogTests(ClockedApiFactory factory) : IClassFixture<Clo
 
         var refused = await client.PostAsync($"/api/v1/quests/{quest}/log", new { body = "One too many" });
         refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await refused.Content.ReadAsStringAsync()).ShouldContain("200 notes");
+        (await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("200 notes");
 
         var seen = new List<string>();
         string? before = null;

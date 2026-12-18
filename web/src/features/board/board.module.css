@@ -115,14 +115,29 @@
 
 .cardTitle { font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
 .cardDue { font-size: 12px; color: var(--color-silver); }
+.dueOverdue { color: var(--color-urgent); font-weight: 600; }
+.dueToday { color: var(--color-frost); font-weight: 600; }
+.dueSoon { color: var(--color-bone); }
 
 .cardFoot { display: flex; align-items: center; gap: 12px; }
+.cardFootEnd { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+
+/* How long it has sat in its column: quiet, a little brighter after a week. */
+.cardAge, .cardNotes {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--color-dim);
+  font-variant-numeric: tabular-nums;
+}
+.cardAgeLong { color: var(--color-silver); }
+.cardNotes { color: var(--color-silver); }
 
 .cardTasks {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-left: auto;
   font-size: 12px;
   color: var(--color-silver);
   font-variant-numeric: tabular-nums;

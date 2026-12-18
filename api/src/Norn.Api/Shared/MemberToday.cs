@@ -1,0 +1,39 @@
+using Microsoft.EntityFrameworkCore;
+using Norn.Api.Shared.Persistence;
+
+namespace Norn.Api.Shared;
+
+/// <summary>
+/// Where a due date stands for the member today (design §10.1, FR-QUEST-05). Worked out by the server, in the
+/// member's saved time zone, so every view agrees. A done Quest (Urd) is never overdue.
+/// </summary>
+public enum DueState { None, Overdue, Today, Soon, Upcoming }
+
+/// <summary>The member's "today": now, converted to their saved time zone (design §10.1).</summary>
+public static class MemberToday
+{
+    /// <summary>Due within this many days after today counts as "soon": tomorrow and the day after.</summary>
+    public const int SoonDays = 2;
+
+    public static async Task<DateOnly> ForAsync(NornDbContext db, Guid memberId, TimeProvider clock)
+    {
+        var timeZone = await db.Users.Where(m => m.Id == memberId).Select(m => m.TimeZone).FirstOrDefaultAsync();
+        return In(timeZone ?? "UTC", clock.GetUtcNow());
+    }
+
+    public static DateOnly In(string timeZone, DateTimeOffset now)
+    {
+        var zone = TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var found) ? found : TimeZoneInfo.Utc;
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+    }
+
+    public static DueState DueState(DateOnly? due, bool done, DateOnly today) => due switch
+    {
+        null => Shared.DueState.None,
+        _ when done => Shared.DueState.None,
+        { } d when d < today => Shared.DueState.Overdue,
+        { } d when d == today => Shared.DueState.Today,
+        { } d when d.DayNumber - today.DayNumber <= SoonDays => Shared.DueState.Soon,
+        _ => Shared.DueState.Upcoming,
+    };
+}
