@@ -33,6 +33,8 @@ export function QuestLog({ questId }: { questId: string }) {
         <p className={styles.quiet}>Loading…</p>
       ) : log.isError ? (
         <p className={styles.quiet}>The log couldn't be loaded.</p>
+      ) : entries.length === 0 ? (
+        <p className={styles.quiet}>Nothing recorded yet. From now on, what happens to this Quest shows up here.</p>
       ) : (
         <ol className={styles.list}>
           {entries.map((entry) => (

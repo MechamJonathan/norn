@@ -129,6 +129,14 @@ group("Quest Log (FR-QUEST-13)", () => {
     expect(api.calls("DELETE")).toHaveLength(1);
   });
 
+  it("says so when nothing has been recorded yet", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+      Response.json(String(input).includes("/log") ? { entries: [], hasMore: false } : { timeZone: "UTC" }));
+    renderWithApp(<QuestLog questId="q1" />);
+
+    expect(await screen.findByText(/Nothing recorded yet/)).toBeInTheDocument();
+  });
+
   it("shows 50 entries, then older ones on request", async () => {
     mockLogApi({ long: true });
     const user = userEvent.setup();
