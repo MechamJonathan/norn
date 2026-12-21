@@ -2,16 +2,17 @@
   padding: 20px 32px 0;
 }
 
+/* Three columns: the outer two share what's left and can shrink, so the title stays centred and the bar stays one line. */
 .bar {
   min-height: 62px;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 16px;
   padding: 0 22px;
 }
 
-.left, .right { flex: 1 1 240px; display: flex; align-items: center; gap: 12px; }
+.left, .right { min-width: 0; display: flex; align-items: center; gap: 12px; }
 .right { justify-content: flex-end; }
 
 .sagaButton {
@@ -23,11 +24,18 @@
   border: 0;
   background: none;
   color: var(--color-bone);
+  max-width: 100%;
   font: 500 15px var(--font-body);
   cursor: pointer;
 }
 
+.sagaButton > svg { flex: none; }
+
+/* A long Saga name ends in "…" rather than crowding the title. */
+.sagaName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .key {
+  flex: none;
   font: 600 13px/1 var(--font-head);
   letter-spacing: 0.14em;
   color: var(--color-frost);
@@ -36,7 +44,6 @@
 }
 
 .tabs {
-  flex: 1 1 300px;
   display: flex;
   align-items: center;
   justify-content: center;
