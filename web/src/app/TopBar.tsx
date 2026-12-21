@@ -88,7 +88,7 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
                   {currentSaga ? (
                     <>
                       <span className={styles.key}>{currentSaga.key}</span>
-                      <span>{currentSaga.name}</span>
+                      <span className={styles.sagaName} title={currentSaga.name}>{currentSaga.name}</span>
                     </>
                   ) : (
                     <span>Choose a Saga</span>
