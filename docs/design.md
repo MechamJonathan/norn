@@ -713,7 +713,8 @@ Supply-chain risk (a compromised dependency) is reduced by lock files, dependenc
 | Route | Screen (design board) | Requirements |
 |---|---|---|
 | `/login`, `/register` | Sign in | FR-AUTH-01, 02 |
-| `/` → redirects to `/today` *(not yet: it opens the last board)* | Today | FR-TODAY-04 |
+| `/` → redirects to `/today` (or invites a member with no Sagas to create one) | Today | FR-TODAY-04 |
+| `/board` → redirects to the board of the Saga used last | Board | FR-SAGA-02 |
 | `/today` | Today | FR-TODAY-* |
 | `/s/:sagaKey/board` | Board, Board + side panel | FR-BOARD-* |
 | `/s/:sagaKey/backlog` | Backlog | FR-BACKLOG-* |
@@ -1183,4 +1184,4 @@ Four principles shape the order:
 | 2026-12-17 | Added the Quest Log (FR-QUEST-13): the `quest_log` table in §5.2, its endpoints in §6.5, and a place at the start of M4 in §17. |
 | 2026-12-18 | Built the Quest Log (FR-QUEST-13). Added a note to §5.2 on how merging works and what isn't logged yet. |
 | 2026-12-18 | §10.1: `dueState` gains `soon` (the next two days), and is now built. Cards also carry `inColumnSince` and `noteCount` from the Quest Log. |
-| 2026-12-28 | Built the Today view (FR-TODAY-01–03). Notes in §10.1 on what it covers and how it handles midnight; §6.5 gives the response's shape. |
+| 2026-12-28 | Built the Today view (FR-TODAY-01–04), which `/` now opens; `/board` opens the last board (§9.1). Notes in §10.1 on what it covers and how it handles midnight; §6.5 gives the response's shape. |

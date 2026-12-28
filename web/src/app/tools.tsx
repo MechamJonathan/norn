@@ -20,7 +20,7 @@ export const TOOLS: Tool[] = [
     id: "today",
     name: "Today",
     to: "/today",
-    isActive: (path) => path === "/today",
+    isActive: (path) => path === "/" || path === "/today", // "/" opens it (FR-TODAY-04)
     icon: (
       // The sun rising over the sea.
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -34,8 +34,8 @@ export const TOOLS: Tool[] = [
   {
     id: "board",
     name: "Quest Board",
-    to: "/", // opens the Saga used last
-    isActive: (path) => path === "/" || path.startsWith("/s/"),
+    to: "/board", // opens the Saga used last
+    isActive: (path) => path === "/board" || path.startsWith("/s/"),
     icon: (
       // An unrolled scroll: wooden rollers top and bottom, parchment with lines of writing.
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">

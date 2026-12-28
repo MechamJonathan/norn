@@ -72,7 +72,7 @@ export function TodayView({ today, onOpen }: { today: Today; onOpen: (id: string
           <span className={styles.nothingRune} aria-hidden="true">{RUNES.verdandi}</span>
           <h2 className={styles.nothingTitle}>Nothing needs you today</h2>
           <p className={styles.quiet}>
-            Nothing is due or in progress. Rest, or <Link to="/">pick something from your board</Link>.
+            Nothing is due or in progress. Rest, or <Link to="/board">pick something from your board</Link>.
           </p>
         </div>
       ) : (

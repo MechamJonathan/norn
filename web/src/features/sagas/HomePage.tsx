@@ -8,16 +8,17 @@ import { NewSagaDialog } from "./NewSagaDialog";
 import styles from "./sagas.module.css";
 
 /**
- * "/" opens the Saga used last (FR-SAGA-02). With no Sagas yet, it invites the member
- * to create the first one (FR-AUTH-01).
+ * "/" opens the Today view (FR-TODAY-04), and "/board" the board of the Saga used last (FR-SAGA-02).
+ * With no Sagas yet, both invite the member to create the first one (FR-AUTH-01).
  */
-export function HomePage() {
+export function HomePage({ opens }: { opens: "today" | "board" }) {
   const sagas = useSagas();
   const navigate = useNavigate();
   const [dialogOpen, setDialogOpen] = useState(false);
 
   if (sagas.isPending) return null;
   if (sagas.data && sagas.data.length > 0) {
+    if (opens === "today") return <Navigate to="/today" replace />;
     const remembered = sagas.data.find((s) => s.key === lastSagaKey());
     return <Navigate to={`/s/${(remembered ?? sagas.data[0]).key}/board`} replace />;
   }

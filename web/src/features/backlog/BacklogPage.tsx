@@ -29,7 +29,7 @@ export function BacklogPage() {
       <>
         <TopBar section="Backlog" />
         <p className={boardStyles.message}>
-          There's no Saga with the key <strong>{sagaKey}</strong>. <Link to="/">Go to your Sagas</Link>
+          There's no Saga with the key <strong>{sagaKey}</strong>. <Link to="/sagas">Go to your Sagas</Link>
         </p>
       </>
     );

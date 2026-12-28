@@ -53,7 +53,8 @@ export function AppRoutes() {
         <Route path="/change-password" element={<ChangePasswordPage />} />
         {/* Every signed-in page sits next to the tool bar. New tools add their routes here (and in tools.tsx). */}
         <Route element={<AppShell />}>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<HomePage opens="today" />} />
+          <Route path="/board" element={<HomePage opens="board" />} />
           <Route path="/today" element={<TodayPage />} />
           <Route path="/s/:sagaKey/board" element={<BoardPage />} />
           <Route path="/s/:sagaKey/backlog" element={<BacklogPage />} />
