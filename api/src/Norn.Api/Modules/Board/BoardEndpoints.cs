@@ -7,17 +7,6 @@ using Norn.Api.Shared.Security;
 
 namespace Norn.Api.Modules.Board;
 
-/// <summary>
-/// A card. <c>TaskCount</c>/<c>TasksDone</c> give its checklist progress, e.g. 2/5 (FR-QUEST-06).
-/// <c>DueState</c> says where the due date stands in the member's time zone (design §10.1).
-/// <c>InColumnSince</c> is when it entered its current column, from the Quest Log (null for Quests older than
-/// the log), and <c>NoteCount</c> how many notes it has (FR-QUEST-13).
-/// <c>Version</c> is what a move must send back in If-Match (design §6.4).
-/// </summary>
-public sealed record BoardCard(
-    Guid Id, string Key, string Title, QuestStatus Status, QuestPriority Priority, DateOnly? DueDate, DueState DueState,
-    int TaskCount, int TasksDone, DateTimeOffset? InColumnSince, int NoteCount, string Version);
-
 public sealed record BoardColumn(QuestStatus Status, IReadOnlyList<BoardCard> Quests);
 
 public sealed record BoardDto(SagaDto Saga, IReadOnlyList<BoardColumn> Columns);
@@ -68,30 +57,16 @@ public static class BoardEndpoints
         return Results.Ok(new BacklogDto(SagaDto.From(saga), cards));
     }
 
-    /// <summary>A Saga's live (unarchived) Quests as cards, in order, with their checklist progress and log details.</summary>
+    /// <summary>A Saga's live (unarchived) Quests as cards, in order.</summary>
     private static async Task<List<BoardCard>> CardsAsync(
         NornDbContext db, Guid sagaId, string sagaKey, DateOnly today, System.Linq.Expressions.Expression<Func<Quest, bool>> which)
     {
-        var rows = await db.Quests
+        var cards = await db.Quests
             .Where(q => q.SagaId == sagaId && q.ArchivedAt == null)
             .Where(which)
             .OrderBy(q => q.Rank)
-            .Select(q => new
-            {
-                Quest = q,
-                TaskCount = db.Tasks.Count(t => t.QuestId == q.Id),
-                TasksDone = db.Tasks.Count(t => t.QuestId == q.Id && t.IsDone),
-                // The last time it was created or changed column; reorders aren't logged, so they don't reset it.
-                InColumnSince = db.QuestLog.Where(e => e.QuestId == q.Id && (e.Kind == LogKind.Created || e.Kind == LogKind.Moved))
-                    .Max(e => (DateTimeOffset?)e.At),
-                NoteCount = db.QuestLog.Count(e => e.QuestId == q.Id && e.Kind == LogKind.Note),
-            })
-            .ToListAsync();
-
-        return rows.Select(r => new BoardCard(r.Quest.Id, $"{sagaKey}-{r.Quest.Number}", r.Quest.Title, r.Quest.Status,
-                r.Quest.Priority, r.Quest.DueDate, MemberToday.DueState(r.Quest.DueDate, r.Quest.Status == QuestStatus.Urd, today),
-                r.TaskCount, r.TasksDone, r.InColumnSince, r.NoteCount, r.Quest.Version.ToString()))
-            .ToList();
+            .ToCardsAsync(db, new Dictionary<Guid, string> { [sagaId] = sagaKey }, today);
+        return cards.ConvertAll(c => c.Card);
     }
 
     private const string BoardChanged = "The board changed. Refresh and try again.";

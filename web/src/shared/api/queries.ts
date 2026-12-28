@@ -1,7 +1,7 @@
 import { type QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
 import type {
-  Backlog, Board, Hero, HeroCharacter, LogEntry, LogPage, Me, Quest, QuestPriority, QuestStatus, QuestTask, Saga, SagaOverview,
+  Backlog, Board, Hero, HeroCharacter, LogEntry, LogPage, Me, Quest, QuestPriority, QuestStatus, QuestTask, Saga, SagaOverview, Today,
 } from "./types";
 
 // Server state lives in TanStack Query's cache (design §9.2). These hooks are the only place
@@ -17,6 +17,7 @@ export const keys = {
   quest: (id: string) => ["quest", id] as const,
   // Starts with the Quest's key, so refreshing a Quest refreshes its log too.
   questLog: (id: string) => ["quest", id, "log"] as const,
+  today: ["today"] as const,
   hero: ["hero"] as const,
   tasks: (questId: string) => ["tasks", questId] as const,
 };
@@ -41,6 +42,14 @@ function rememberVersion(queryClient: QueryClient, quest: { id?: string; version
 
 function versionOf(queryClient: QueryClient, id: string, fallback?: string) {
   return versionsIn(queryClient).get(id) ?? fallback;
+}
+
+/** After a change to a Saga's Quests, refresh everywhere its cards show: its board and backlog, and the Today view. */
+function refreshCards(queryClient: QueryClient, sagaId?: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: sagaId ? keys.board(sagaId) : ["board"] }),   // no ID: any Saga's
+    queryClient.invalidateQueries({ queryKey: keys.today }),
+  ]);
 }
 
 // ── Accounts ───────────────────────────────────────────────────────────────
@@ -135,7 +144,7 @@ function useSagaMutation<TInput extends { id: string }, TResult>(call: (input: T
     onSuccess: (_result, input) =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.sagas }),   // also covers keys.sagaOverview
-        queryClient.invalidateQueries({ queryKey: keys.board(input.id) }),
+        refreshCards(queryClient, input.id),
         queryClient.invalidateQueries({ queryKey: keys.hero }),     // completing a Saga earns XP
       ]),
   });
@@ -219,7 +228,7 @@ function catchUp(queryClient: QueryClient, sagaId: string, id: string, error: un
   } else {
     void queryClient.invalidateQueries({ queryKey: keys.quest(id) });
   }
-  return queryClient.invalidateQueries({ queryKey: keys.board(sagaId) });
+  return refreshCards(queryClient, sagaId);
 }
 
 export function useCreateQuest(sagaId: string) {
@@ -228,7 +237,7 @@ export function useCreateQuest(sagaId: string) {
     mutationFn: (input: { title: string; status: QuestStatus }) => api<Quest>("POST", `/sagas/${sagaId}/quests`, input),
     onSuccess: (quest) =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+        refreshCards(queryClient, sagaId),
         // A Quest added straight into Urd counts as finished.
         quest.status === "urd" ? queryClient.invalidateQueries({ queryKey: keys.hero }) : undefined,
       ]),
@@ -252,7 +261,7 @@ export function useUpdateQuest(sagaId: string) {
       rememberVersion(queryClient, quest);
       queryClient.setQueryData(keys.quest(quest.id), quest);
       return Promise.all([
-        queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+        refreshCards(queryClient, sagaId),
         queryClient.invalidateQueries({ queryKey: keys.questLog(quest.id) }),
       ]);
     },
@@ -266,7 +275,7 @@ export function useDeleteQuest(sagaId: string) {
     mutationFn: ({ id, version }: { id: string; version: string }) => api<void>("DELETE", `/quests/${id}`, undefined, { ifMatch: version }),
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+        refreshCards(queryClient, sagaId),
         queryClient.invalidateQueries({ queryKey: keys.hero }),
       ]),
     onError: (error, { id }) => (error instanceof ApiError && error.isConflict ? catchUp(queryClient, sagaId, id, error) : undefined),
@@ -275,24 +284,49 @@ export function useDeleteQuest(sagaId: string) {
 
 export type MoveInput = { id: string; version: string; toStatus: QuestStatus; aboveId: string | null; belowId: string | null };
 
-export function useMoveQuest(sagaId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    // Sends the newest version this tab knows: the board's, or the one an earlier move of the same card returned.
+/** How every move works, whichever view it's made from. No `sagaId`: moves of Quests from any Saga. */
+function moveOptions(queryClient: QueryClient, sagaId?: string) {
+  return {
+    // Sends the newest version this tab knows: the view's, or the one an earlier move of the same card returned.
     mutationFn: ({ id, version, ...body }: MoveInput) =>
       api<Quest>("POST", `/quests/${id}/move`, body, { ifMatch: versionOf(queryClient, id, version) }),
-    onSuccess: (quest) => rememberVersion(queryClient, quest),
+    onSuccess: (quest: Quest) => rememberVersion(queryClient, quest),
     // This tab's moves run one after another, so a second move of the same card waits for the first
     // one's new version instead of racing it (design §7.8).
-    scope: { id: `move:${sagaId}` },
-    onSettled: (_quest, _error, { id }) =>
+    scope: { id: `move:${sagaId ?? "today"}` },
+    onSettled: (_quest: Quest | undefined, _error: Error | null, { id }: MoveInput) =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
-        queryClient.invalidateQueries({ queryKey: keys.hero }),     // a Quest reaching (or leaving) Urd changes XP
+        refreshCards(queryClient, sagaId),
         queryClient.invalidateQueries({ queryKey: keys.questLog(id) }),
+        queryClient.invalidateQueries({ queryKey: keys.hero }),     // a Quest reaching (or leaving) Urd changes XP
       ]),
+  };
+}
+
+export const useMoveQuest = (sagaId: string) => useMutation(moveOptions(useQueryClient(), sagaId));
+
+// ── Today (FR-TODAY-01–03) ─────────────────────────────────────────────────
+
+/**
+ * What needs the member today, across their Sagas. The server decides what "today" is (design §10.1), so an open
+ * page asks again every few minutes: that way it also turns over soon after midnight.
+ */
+export function useToday() {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: keys.today,
+    queryFn: async () => {
+      const today = await api<Today>("GET", "/today");
+      for (const item of [...today.overdue, ...today.dueToday, ...today.inProgress]) rememberVersion(queryClient, item.quest);
+      return today;
+    },
+    refetchOnWindowFocus: true,
+    refetchInterval: 5 * 60_000,
   });
 }
+
+/** Moving a Quest from the Today view, where it can belong to any Saga (FR-TODAY-03). */
+export const useMoveFromToday = () => useMutation(moveOptions(useQueryClient()));
 
 // ── Hero (FR-HERO-01) ──────────────────────────────────────────────────────
 
@@ -349,7 +383,7 @@ function useTaskMutation<TInput, TResult>(
         ? undefined
         : Promise.all([
             queryClient.invalidateQueries({ queryKey: key }),
-            queryClient.invalidateQueries({ queryKey: keys.board(sagaId) }),
+            refreshCards(queryClient, sagaId),
             queryClient.invalidateQueries({ queryKey: keys.questLog(questId) }),
           ]),
   });
@@ -404,7 +438,7 @@ function useNoteMutation<TInput, TResult>(questId: string, call: (input: TInput)
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.questLog(questId) }),
-        queryClient.invalidateQueries({ queryKey: ["board"] }),   // the card's note count (any Saga's board)
+        refreshCards(queryClient),   // the card's note count
       ]),
   });
 }

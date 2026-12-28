@@ -239,7 +239,7 @@ All tables also have `created_at` and `updated_at` (`timestamptz`, UTC). The mem
 |---|---|
 | `(saga_id, status, rank) WHERE archived_at IS NULL` (the unique index above) | loading a board or backlog in order: the most frequent query |
 | `(member_id, due_date) WHERE archived_at IS NULL AND status <> 'urd'` | Today's Overdue and Due-today groups, across all Sagas (FR-TODAY-01) |
-| `(member_id, status) WHERE status = 'verdandi' AND archived_at IS NULL` | Today's In-progress group |
+| `(member_id, status) WHERE status = 'verdandi' AND archived_at IS NULL` | Today's In-progress group. *Not built:* one member has few Quests, so it isn't needed yet |
 | `(saga_id) WHERE archived_at IS NOT NULL` | the "Archived Quests" list (FR-QUEST-08) |
 | trigram index on `title` **(Should; added with FR-FILTER-02)** | text search |
 
@@ -441,7 +441,7 @@ Every error uses **Problem Details** (RFC 9457), which ASP.NET Core produces nat
 | `GET` | `/hero` | `{ character, level, rank, stage, questsCompleted, sagasCompleted, xp, levelXp, nextLevelXp }` (§5.9) | FR-HERO-01 *(Could)* |
 | `PUT` | `/hero/character` | Choose the hero: `{ character: "male" \| "female" }`; returns the hero | FR-HERO-01 *(Could)* |
 | **Today** | | | |
-| `GET` | `/today` | `{ today, overdue[], dueToday[], inProgress[], comingUp[] }` (§10) | FR-TODAY-01–03, 05 |
+| `GET` | `/today` | `{ today, overdue[], dueToday[], inProgress[] }`, each item `{ saga, quest }` with `quest` a board card (§10). `comingUp[]` joins them with FR-TODAY-05 | FR-TODAY-01–03, 05 |
 | **Demo** (demo instance only) | | | |
 | `POST` | `/demo/sandbox` | Create a sandbox and log in (§11) | QR-DEMO-01, 05 |
 | `POST` | `/demo/sandbox/reset` | "Start over" | QR-DEMO-03 |
@@ -713,7 +713,7 @@ Supply-chain risk (a compromised dependency) is reduced by lock files, dependenc
 | Route | Screen (design board) | Requirements |
 |---|---|---|
 | `/login`, `/register` | Sign in | FR-AUTH-01, 02 |
-| `/` → redirects to `/today` | Today | FR-TODAY-04 |
+| `/` → redirects to `/today` *(not yet: it opens the last board)* | Today | FR-TODAY-04 |
 | `/today` | Today | FR-TODAY-* |
 | `/s/:sagaKey/board` | Board, Board + side panel | FR-BOARD-* |
 | `/s/:sagaKey/backlog` | Backlog | FR-BACKLOG-* |
@@ -803,6 +803,7 @@ DateOnly TodayFor(Member m) =>
 
 From that date the server derives everything date-related and sends the results down:
 - `GET /today` returns the groups already sorted, plus `today` itself (FR-TODAY-01).
+  - *Built (Dec 2026, M4):* covers active Sagas only. Backlog Quests appear once they're due. A move from Today uses the board's move endpoint with no neighbours, so the Quest goes to the bottom of its new column.
 - Every card in board, backlog, and search responses carries a **`dueState`**: `overdue | today | soon | upcoming | none` (FR-QUEST-05). `soon` is tomorrow or the day after; a done Quest is `none`, never overdue.
   - *Built (Dec 2026, M3):* `MemberToday` works out the member's today and each card's `dueState`, for the board and the backlog. An unknown time zone falls back to UTC. The midnight refetch below isn't built yet: a board left open overnight catches up when it next refreshes.
 - The Old Norse weekday (FR-TODAY-06) is looked up from `today`, in the SPA.
@@ -810,6 +811,7 @@ From that date the server derives everything date-related and sends the results 
 **Why not let the browser work it out?** The browser's clock and timezone may differ from the member's saved timezone: a laptop still set to the wrong zone after a trip, or a phone and a laptop that disagree. If the server *and* the browser both computed "overdue", sooner or later they'd disagree, and the card would say one thing while the Today view said another. One source of truth avoids that.
 
 **Midnight:** a tab left open across midnight would show yesterday's states. The SPA sets a timer for the member's next local midnight and refetches then, as well as whenever the window regains focus.
+- *Built (Dec 2026, M4), more simply:* the Today view refetches every five minutes and on focus, so it turns over within five minutes of midnight. That also picks up changes made on another device.
 
 ### 10.2 The Denver example (FR-TODAY-02)
 
@@ -1181,3 +1183,4 @@ Four principles shape the order:
 | 2026-12-17 | Added the Quest Log (FR-QUEST-13): the `quest_log` table in §5.2, its endpoints in §6.5, and a place at the start of M4 in §17. |
 | 2026-12-18 | Built the Quest Log (FR-QUEST-13). Added a note to §5.2 on how merging works and what isn't logged yet. |
 | 2026-12-18 | §10.1: `dueState` gains `soon` (the next two days), and is now built. Cards also carry `inColumnSince` and `noteCount` from the Quest Log. |
+| 2026-12-28 | Built the Today view (FR-TODAY-01–03). Notes in §10.1 on what it covers and how it handles midnight; §6.5 gives the response's shape. |

@@ -15,7 +15,7 @@ public sealed class IsolationTests(NornApiFactory factory) : IClassFixture<NornA
         var alice = factory.CreateNornClient();
         await alice.RegisterNewMemberAsync("Alice");
         var saga = await alice.CreateSagaAsync("Alice's secrets", "SEC");
-        var quest = await alice.CreateQuestAsync(saga, "Private quest");
+        var quest = await alice.CreateQuestAsync(saga, "Private quest", "verdandi");
 
         var note = (await alice.JsonAsync(HttpMethod.Post, $"/api/v1/quests/{quest}/log", new { body = "Private note" })).GetProperty("id").GetString();
 
@@ -50,6 +50,8 @@ public sealed class IsolationTests(NornApiFactory factory) : IClassFixture<NornA
         // Bob's own list is empty, and Alice's data is untouched.
         (await bob.JsonAsync(HttpMethod.Get, "/api/v1/sagas")).GetArrayLength().ShouldBe(0);
         (await bob.JsonAsync(HttpMethod.Get, "/api/v1/sagas/overview")).GetArrayLength().ShouldBe(0);
+        (await alice.JsonAsync(HttpMethod.Get, "/api/v1/today")).GetProperty("inProgress").GetArrayLength().ShouldBe(1);
+        (await bob.JsonAsync(HttpMethod.Get, "/api/v1/today")).GetProperty("inProgress").GetArrayLength().ShouldBe(0);
         (await alice.JsonAsync(HttpMethod.Get, $"/api/v1/quests/{quest}")).GetProperty("title").GetString().ShouldBe("Private quest");
         (await alice.JsonAsync(HttpMethod.Get, "/api/v1/sagas")).GetArrayLength().ShouldBe(1);   // still active, not completed by Bob
     }
@@ -61,6 +63,7 @@ public sealed class IsolationTests(NornApiFactory factory) : IClassFixture<NornA
         var anonymous = factory.CreateNornClient();
 
         (await anonymous.GetAsync("/api/v1/sagas")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync("/api/v1/today")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await anonymous.PostAsync("/api/v1/sagas", new { name = "X", key = "XX" })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 }

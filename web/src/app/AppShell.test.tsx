@@ -23,6 +23,7 @@ describe("AppShell tool bar", () => {
     renderAt("/s/JOB/board");
 
     const tools = screen.getByRole("navigation", { name: "Tools" });
+    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("href", "/today");
     expect(tools).toHaveTextContent("Quest Board");
     expect(tools).toHaveTextContent("Sagas");
     expect(screen.getByRole("link", { name: "Hero" })).toHaveAttribute("href", "/hero");

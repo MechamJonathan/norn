@@ -1,0 +1,87 @@
+/* One centred list, a little wider than the backlog, since a card here also names its Saga. */
+.main {
+  max-width: 824px;
+  margin: 0 auto;
+  padding: 32px 32px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+
+.title {
+  margin: 0;
+  flex-grow: 1;
+  font: 600 36px/1 var(--font-head);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.day { font-size: 13px; color: var(--color-silver); }
+.norse {
+  font: 600 13px/1 var(--font-head);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-bone);
+}
+
+.group { display: flex; flex-direction: column; gap: 12px; }
+.groupHeader { display: flex; align-items: center; gap: 12px; }
+.groupName {
+  margin: 0;
+  font: 600 16px/1 var(--font-head);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.overdue { color: var(--color-urgent); }
+.dueToday { color: var(--color-frost); }
+.inProgress { color: var(--color-silver); }
+.count { font-size: 13px; color: var(--color-dim); font-variant-numeric: tabular-nums; }
+.rule { flex-grow: 1; height: 1px; background: var(--color-line); }
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+
+/* The board's card, but it isn't dragged here. */
+.card { cursor: pointer; touch-action: auto; }
+.card:has(.open:focus-visible) { background: var(--color-frost); }
+
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.open:focus-visible { outline: none; }   /* the whole card's frame lights up instead, as on the board */
+
+/* Sits right after the Quest ID, and takes the free space so priority stays on the right. */
+.where {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--color-silver);
+}
+
+.quiet { margin: 0; font-size: 14px; color: var(--color-dim); }
+
+.nothing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 10vh 0;
+  text-align: center;
+}
+.nothingRune { font: 64px/1 var(--font-rune); color: var(--color-iron); }
+.nothingTitle { margin: 0; font: 600 22px/1.2 var(--font-head); letter-spacing: 0.16em; text-transform: uppercase; }
+
+@media (max-width: 900px) {
+  .main { padding: 20px 14px 32px; }
+}

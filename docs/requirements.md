@@ -488,7 +488,7 @@ Acceptance criteria:
   2. **Due today**.
   3. **In progress**: Quests in Verdandi that aren't overdue or due today.
 - Given a Quest matches more than one group, then it appears only once, in the first group it matches.
-- Within each group, Quests are ordered by priority (Urgent first), then by due date.
+- Within Overdue, Quests due the same day are ordered by priority (Urgent first). Within the other groups, Quests are ordered by priority, then by due date (none last).
 - Each item shows its Quest ID, title, Saga, priority, and due date.
 - Given nothing matches, then I see a friendly "Nothing needs you today" message.
 
@@ -781,3 +781,4 @@ All QRs are **Must** unless marked otherwise.
 | 2026-12-17 | Moved the Backlog back to its own page behind the ◁ BOARD ▷ arrows, replacing the fold-away column. Until the arrows are first used, ▷ nudges and names "Backlog". Hovering an arrow names its view, and views slide in from the side clicked. | After living with the column, and trying a panel opened from the top bar, the board looked best as its original three columns. The page was only hard to find, and the animation fixes that without changing the look. | Requirement |
 | 2026-12-18 | Built the Quest Log (FR-QUEST-13) at the end of M3 rather than the start of M4. Quick changes merge only when nothing else happened in between. | Asked for again once Tasks were safe. The merge rule keeps a Quest that was committed, worked on and completed within a minute as three steps, not one. | Requirement |
 | 2026-12-18 | Cards show their due state (overdue, today, soon), how long they have sat in their column, and their note count (FR-BOARD-01, FR-QUEST-05, FR-QUEST-13). | With the Quest Log in place, a card can say at a glance what is late and what is stuck without being opened. Tried as a prototype on a demo board first. Time in column is left blank for Quests older than the log rather than guessed. | Requirement |
+| 2026-12-28 | Built the Today view (FR-TODAY-01–03) as its own tool, first in the tool bar. Overdue is ordered by due date first, the other groups by priority first. Backlog Quests with a due date count too. Norn still opens on the last board (FR-TODAY-04 not built). | FR-TODAY-01 gave two different orders for Overdue; oldest first shows what has waited longest. A deadline matters whether or not the Quest is on the board yet. | Requirement |
