@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using Norn.Api.Shared;
 using Norn.Api.Shared.Security;
 
 namespace Norn.Api.Modules.Accounts;
@@ -11,10 +12,18 @@ public sealed record RegisterRequest(string? Email, string? Password, string? Di
 public sealed record RegistrationStatus(bool Open);
 public sealed record LoginRequest(string? Email, string? Password);
 public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
-public sealed record MeResponse(Guid Id, string Email, string DisplayName, string TimeZone, bool MustChangePassword)
+/// <summary>The signed-in member and their settings. The <c>Show…</c> switches turn extras off (FR-AUTH-06).</summary>
+public sealed record MeResponse(
+    Guid Id, string Email, string DisplayName, string TimeZone, bool MustChangePassword,
+    bool ShowProgressBar, bool ShowQuestComplete, bool ShowHero)
 {
-    public static MeResponse From(Member m) => new(m.Id, m.Email!, m.DisplayName, m.TimeZone, m.MustChangePassword);
+    public static MeResponse From(Member m) => new(
+        m.Id, m.Email!, m.DisplayName, m.TimeZone, m.MustChangePassword, m.ShowProgressBar, m.ShowQuestComplete, m.ShowHero);
 }
+
+/// <summary>Only the settings being changed; anything left out (null) stays as it is.</summary>
+public sealed record UpdateMeRequest(
+    string? DisplayName, string? TimeZone, bool? ShowProgressBar, bool? ShowQuestComplete, bool? ShowHero);
 
 /// <summary>Registration, login, logout, and "who am I" (FR-AUTH-01–04, design §6.5).</summary>
 public static class AccountsEndpoints
@@ -33,6 +42,7 @@ public static class AccountsEndpoints
         auth.MapPost("/login", Login).RequireRateLimiting(RateLimits.Login);
         auth.MapPost("/logout", Logout).RequireAuthorization();
         auth.MapGet("/me", Me).RequireAuthorization();
+        auth.MapPatch("/me", UpdateMe).RequireAuthorization();
         auth.MapPost("/change-password", ChangePassword).RequireAuthorization().RequireRateLimiting(RateLimits.Login);
 
         return api;
@@ -70,7 +80,7 @@ public static class AccountsEndpoints
             errors["displayName"] = [$"Display name must be 1–{AccountRules.MaxDisplayNameLength} characters."];
         if (password.Length is < AccountRules.MinPasswordLength or > AccountRules.MaxPasswordLength)
             errors["password"] = [$"Password must be {AccountRules.MinPasswordLength}–{AccountRules.MaxPasswordLength} characters."];
-        if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out _))
+        if (!MemberToday.IsTimeZone(timeZone))
             errors["timeZone"] = ["Unknown time zone."];
         if (errors.Count > 0) return Results.ValidationProblem(errors);
 
@@ -143,6 +153,31 @@ public static class AccountsEndpoints
     {
         var member = await users.GetUserAsync(http.User);
         return member is null ? Results.Unauthorized() : Results.Ok(MeResponse.From(member));
+    }
+
+    /// <summary>Change your name, time zone, or which extras show (FR-AUTH-06).</summary>
+    private static async Task<IResult> UpdateMe(UpdateMeRequest request, HttpContext http, UserManager<Member> users)
+    {
+        var member = await users.GetUserAsync(http.User);
+        if (member is null) return Results.Unauthorized();
+
+        var displayName = request.DisplayName?.Trim();
+        var timeZone = request.TimeZone?.Trim();
+        var validation = new Validation()
+            .Require(displayName is null || displayName.Length is >= 1 and <= AccountRules.MaxDisplayNameLength, "displayName",
+                $"Display name must be 1–{AccountRules.MaxDisplayNameLength} characters.")
+            .Require(timeZone is null || MemberToday.IsTimeZone(timeZone), "timeZone", "Unknown time zone.");
+        if (!validation.IsValid) return validation.Problem();
+
+        member.DisplayName = displayName ?? member.DisplayName;
+        member.TimeZone = timeZone ?? member.TimeZone;
+        member.ShowProgressBar = request.ShowProgressBar ?? member.ShowProgressBar;
+        member.ShowQuestComplete = request.ShowQuestComplete ?? member.ShowQuestComplete;
+        member.ShowHero = request.ShowHero ?? member.ShowHero;
+
+        // Fails only if the account changed in the same instant, e.g. from another device.
+        var result = await users.UpdateAsync(member);
+        return result.Succeeded ? Results.Ok(MeResponse.From(member)) : Problems.Conflict("Your settings just changed somewhere else. Try again.");
     }
 
     /// <summary>

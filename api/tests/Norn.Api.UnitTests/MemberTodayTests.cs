@@ -21,6 +21,18 @@ public sealed class MemberTodayTests
     }
 
     [Theory]
+    [InlineData("America/Denver", true)]
+    [InlineData("Asia/Kolkata", true)]
+    [InlineData("UTC", true)]
+    [InlineData("Not/AZone", false)]
+    [InlineData("", false)]
+    [InlineData("Mountain Standard Time", false)]   // a Windows name: .NET knows it, browsers don't
+    public void Only_IANA_time_zones_are_accepted(string name, bool accepted)
+    {
+        MemberToday.IsTimeZone(name).ShouldBe(accepted);
+    }
+
+    [Theory]
     [InlineData("2026-12-01", false, DueState.Overdue)]
     [InlineData("2026-12-02", false, DueState.Today)]
     [InlineData("2026-12-03", false, DueState.Soon)]       // tomorrow

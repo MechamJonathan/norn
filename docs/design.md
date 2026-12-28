@@ -401,7 +401,7 @@ Every error uses **Problem Details** (RFC 9457), which ASP.NET Core produces nat
 | `POST` | `/auth/login` | Log in | FR-AUTH-02, 05 |
 | `POST` | `/auth/logout` | Log out | FR-AUTH-03 |
 | `GET` | `/auth/me` | Current member: name, timezone, preferences, `isDemo`, `demoExpiresAt` | FR-AUTH-04, 06, QR-DEMO-03 |
-| `PATCH` | `/auth/me` | Update name, timezone, preferences (progress bar, toast) | FR-AUTH-06, FR-BOARD-08, 09 |
+| `PATCH` | `/auth/me` | Update name, timezone, preferences (progress bar, "Quest complete", hero). Only the fields sent change | FR-AUTH-06, FR-BOARD-08, 09, FR-HERO-01 |
 | `POST` | `/auth/change-password` | Change password (required after an Operator reset) | FR-AUTH-09 |
 | `DELETE` | `/auth/me` | Delete account (password required) | FR-AUTH-08 *(Could)* |
 | **Sagas** | | | |
@@ -839,6 +839,7 @@ The server's own timezone never enters into it: the clock returns UTC, and only 
 
 - .NET 6+ understands IANA names (`America/Denver`) on Linux. The API's Docker image must include the system **tzdata** package. The official Debian-based ASP.NET images do. **(?)** Verify that if we switch to an Alpine image.
 - On save, a timezone is validated by trying to load it. Unknown names are rejected with `400`.
+  - *Built (Dec 2026, M4):* only IANA names are accepted. .NET also loads Windows names like "Mountain Standard Time", but browsers can't use those. The settings page lists the zones the browser knows, plus the saved one and UTC.
 - Shorthand like `@tomorrow` (FR-QUICK-03) is resolved in the browser, but using the member's **saved** timezone from `/auth/me`, not the device's, so the browser and the server agree on which day "tomorrow" is.
 
 ## 11. Demo sandboxes
@@ -1190,3 +1191,4 @@ Four principles shape the order:
 | 2026-12-18 | §10.1: `dueState` gains `soon` (the next two days), and is now built. Cards also carry `inColumnSince` and `noteCount` from the Quest Log. |
 | 2026-12-28 | Built the Today view (FR-TODAY-01–04), which `/` now opens; `/board` opens the last board (§9.1). Notes in §10.1 on what it covers and how it handles midnight; §6.5 gives the response's shape. |
 | 2026-12-28 | Built Quick add (FR-QUICK-01, 02). Notes in §6.7 and §9.5 on what waits: the shorthand and the shortcut registry. |
+| 2026-12-28 | Built profile settings (FR-AUTH-06): `PATCH /auth/me`, the `/settings` page, and three on/off columns on `members`. |

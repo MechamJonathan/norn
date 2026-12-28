@@ -10,6 +10,10 @@ export type Me = {
   displayName: string;
   timeZone: string;
   mustChangePassword: boolean;
+  /** Extras the member can switch off in their settings (FR-AUTH-06). Read them with `useExtras`. */
+  showProgressBar: boolean;
+  showQuestComplete: boolean;
+  showHero: boolean;
 };
 
 export type Saga = { id: string; key: string; name: string; color: string; completedAt?: string | null };

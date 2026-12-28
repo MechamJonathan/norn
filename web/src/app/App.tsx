@@ -8,6 +8,7 @@ import { BoardPage } from "../features/board/BoardPage";
 import { HeroPage } from "../features/hero/HeroPage";
 import { HomePage } from "../features/sagas/HomePage";
 import { ManageSagasPage } from "../features/sagas/ManageSagasPage";
+import { SettingsPage } from "../features/settings/SettingsPage";
 import { TodayPage } from "../features/today/TodayPage";
 import { AppShell } from "./AppShell";
 import { ApiError } from "../shared/api/client";
@@ -60,6 +61,7 @@ export function AppRoutes() {
           <Route path="/s/:sagaKey/backlog" element={<BacklogPage />} />
           <Route path="/sagas" element={<ManageSagasPage />} />
           <Route path="/hero" element={<HeroPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

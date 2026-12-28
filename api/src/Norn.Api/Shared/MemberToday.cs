@@ -21,6 +21,13 @@ public static class MemberToday
         return In(timeZone ?? "UTC", clock.GetUtcNow());
     }
 
+    /// <summary>
+    /// Whether this is an IANA name we know, like "America/Denver" (design §10.4). .NET also accepts Windows names
+    /// ("Mountain Standard Time"), but browsers don't, so those are refused.
+    /// </summary>
+    public static bool IsTimeZone(string name) =>
+        name.Length <= 64 && TimeZoneInfo.TryFindSystemTimeZoneById(name, out var zone) && zone.HasIanaId;
+
     public static DateOnly In(string timeZone, DateTimeOffset now)
     {
         var zone = TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var found) ? found : TimeZoneInfo.Utc;

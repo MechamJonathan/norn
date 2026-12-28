@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../shared/api/client";
-import { useMoveFromToday } from "../../shared/api/queries";
+import { useExtras, useMoveFromToday } from "../../shared/api/queries";
 import { type QuestStatus, STATUS_LABELS, type Today, type TodayItem } from "../../shared/api/types";
 import { useNotices } from "../../shared/ui/notices";
 import { RUNES } from "../../shared/ui/runes";
@@ -38,6 +38,7 @@ export function TodayView({ today, onOpen }: { today: Today; onOpen: (id: string
   const view = local && local.base === today ? local.view : today;
   const move = useMoveFromToday();
   const { notify } = useNotices();
+  const extras = useExtras();
   const [completion, setCompletion] = useState<Completion | null>(null);
   const clearCompletion = useCallback(() => setCompletion(null), []);
 
@@ -48,7 +49,7 @@ export function TodayView({ today, onOpen }: { today: Today; onOpen: (id: string
       { id: quest.id, version: quest.version, toStatus: status, aboveId: null, belowId: null },
       {
         onSuccess: () => {
-          if (status === "urd") setCompletion({ id: Date.now(), questKey: quest.key, title: quest.title });   // FR-BOARD-09
+          if (status === "urd" && extras.questComplete) setCompletion({ id: Date.now(), questKey: quest.key, title: quest.title });   // FR-BOARD-09
           else notify({ tone: "info", title: `Moved to ${STATUS_LABELS[status].name}`, body: `${quest.key} · ${saga.name}` });
         },
         onError: (error) => {

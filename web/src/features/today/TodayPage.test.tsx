@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { BoardCard, Today, TodayItem } from "../../shared/api/types";
+import type { BoardCard, Me, Today, TodayItem } from "../../shared/api/types";
 import { renderWithApp } from "../../test/render";
 import { TodayPage } from "./TodayPage";
 
@@ -28,7 +28,7 @@ const nothing: Today = { today: "2026-12-28", overdue: [], dueToday: [], inProgr
  * Answers GET /today with `view`. A move waits until the test calls `answer`, which says how it went and
  * what GET /today shows from then on; until then, only the page's own change is on screen.
  */
-function mockApi(view: Today) {
+function mockApi(view: Today, me: Partial<Me> | null = null) {
   const moves: { url: string; body: unknown; version: string | null }[] = [];
   let respond: (status: number) => void = () => {};
   const answer = (status: number, next: Today) => {
@@ -51,6 +51,7 @@ function mockApi(view: Today) {
         dueDate: "2026-12-20", completedAt: null, createdAt: "2026-12-12T10:00:00Z", updatedAt: "2026-12-12T10:00:00Z", version: "101",
       });
     }
+    if (url.endsWith("/auth/me")) return Response.json(me);
     return Response.json(null);
   });
   return { moves, answer };
@@ -106,6 +107,17 @@ describe("TodayPage", () => {
     answer(200, { ...today, overdue: [] });
     expect(await screen.findByText("Quest complete")).toBeInTheDocument();
     expect(moves).toEqual([{ url: "/api/v1/quests/JOB1/move", body: { toStatus: "urd", aboveId: null, belowId: null }, version: '"101"' }]);
+  });
+
+  it("doesn't celebrate when the member has switched that off (FR-AUTH-06)", async () => {
+    const { answer } = mockApi(today, { showQuestComplete: false });
+    renderWithApp(<TodayPage />);
+
+    await move("JOB-1", /Urd/);
+    answer(200, { ...nothing, inProgress: today.inProgress });
+
+    await waitFor(() => expect(group("Due today")).toHaveTextContent("Nothing due today."));   // the server's answer is in
+    expect(screen.queryByText("Quest complete")).not.toBeInTheDocument();
   });
 
   it("keeps a due Quest that was only started, and drops one that was only here for being in progress", async () => {

@@ -41,6 +41,10 @@ public sealed class NornDbContext(DbContextOptions<NornDbContext> options, ICurr
             member.ToTable("members");
             member.Property(m => m.DisplayName).HasMaxLength(80).IsRequired();
             member.Property(m => m.TimeZone).HasMaxLength(64).IsRequired();
+            // On by default in the database too, so the previous version can still add members (QR-CI-03).
+            member.Property(m => m.ShowProgressBar).HasDefaultValue(true).HasSentinel(true);
+            member.Property(m => m.ShowQuestComplete).HasDefaultValue(true).HasSentinel(true);
+            member.Property(m => m.ShowHero).HasDefaultValue(true).HasSentinel(true);
         });
 
         // Identity's built-in tables default to "AspNet…" names; keep everything snake_case.

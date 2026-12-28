@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Board } from "../../shared/api/types";
@@ -87,6 +87,20 @@ describe("BoardView", () => {
     await user.click(await screen.findByRole("menuitem", { name: /Verdandi · top/ }));
 
     expect(within(screen.getByRole("region", { name: "Verdandi" })).getByText("Fix resume")).toBeInTheDocument();
+    expect(screen.queryByText("Quest complete")).not.toBeInTheDocument();
+  });
+
+  it("doesn't celebrate, or show progress, when the member has switched those off (FR-AUTH-06)", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+      Response.json(String(input).endsWith("/auth/me") ? { timeZone: "UTC", showProgressBar: false, showQuestComplete: false } : {}));
+    const user = userEvent.setup();
+    renderWithApp(<BoardView board={board} sagaId="saga-1" onOpen={() => {}} />);
+    await waitFor(() => expect(screen.queryByRole("progressbar")).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "Move JOB-2 to…" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Urd · top/ }));
+
+    expect(within(screen.getByRole("region", { name: "Urd" })).getByText("Email recruiter")).toBeInTheDocument();
     expect(screen.queryByText("Quest complete")).not.toBeInTheDocument();
   });
 

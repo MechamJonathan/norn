@@ -17,7 +17,7 @@ import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../shared/api/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { backlogQuery, useMoveQuest } from "../../shared/api/queries";
+import { backlogQuery, useExtras, useMoveQuest } from "../../shared/api/queries";
 import { BOARD_STATUSES, type Board, type BoardCard, type BoardStatus, type QuestStatus, STATUS_LABELS } from "../../shared/api/types";
 import { useNotices } from "../../shared/ui/notices";
 import { Column } from "./Column";
@@ -56,6 +56,7 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
   const move = useMoveQuest(sagaId);
   const queryClient = useQueryClient();
   const { notify } = useNotices();
+  const extras = useExtras();
   const [completion, setCompletion] = useState<Completion | null>(null);
   const clearCompletion = useCallback(() => setCompletion(null), []);
 
@@ -109,7 +110,7 @@ export function BoardView({ board, sagaId, onOpen }: { board: Board; sagaId: str
       {
         onSuccess: () => {
           // FR-BOARD-09: celebrate once the server confirms the Quest is done, however it got there.
-          if (status === "urd" && fromStatus !== "urd") {
+          if (status === "urd" && fromStatus !== "urd" && extras.questComplete) {
             setCompletion({ id: Date.now(), questKey: card.key, title: card.title });
           }
           if (status === "backlog") notify({ tone: "info", title: "Sent to the backlog", body: `${card.key} is off the board.` });

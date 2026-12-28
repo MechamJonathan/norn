@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from "react-router";
 import { HeroBadge } from "../features/hero/HeroBadge";
 import { LevelUp } from "../features/hero/LevelUp";
 import { QuickAdd } from "../features/quick-add/QuickAdd";
+import { useExtras } from "../shared/api/queries";
 import { useShortcut } from "../shared/lib/useShortcut";
 import { Button } from "../shared/ui/controls";
 import { Logo } from "../shared/ui/Logo";
@@ -26,6 +27,7 @@ function readCollapsed() {
 export function AppShell() {
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const extras = useExtras();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   useShortcut("q", () => setQuickAddOpen(true));
 
@@ -57,7 +59,7 @@ export function AppShell() {
         <nav aria-label="Tools" className={styles.tools}>
           <span className={styles.label}>Tools</span>
           <ul className={styles.list}>
-            {TOOLS.map((tool) => {
+            {TOOLS.filter((tool) => tool.id !== "hero" || extras.hero).map((tool) => {
               const active = tool.isActive(pathname);
               return (
                 <li key={tool.id}>
@@ -76,8 +78,8 @@ export function AppShell() {
           </ul>
         </nav>
 
-        {/* FR-HERO-01: your hero, always in view. */}
-        <HeroBadge compact={collapsed} />
+        {/* FR-HERO-01: your hero, always in view (unless switched off in settings). */}
+        {extras.hero && <HeroBadge compact={collapsed} />}
 
         <button
           type="button"
@@ -96,7 +98,7 @@ export function AppShell() {
       </div>
       <QuickAdd open={quickAddOpen} onOpenChange={setQuickAddOpen} />
       {/* FR-HERO-01: celebrates a level up from whichever tool is open. */}
-      <LevelUp />
+      {extras.hero && <LevelUp />}
     </div>
   );
 }

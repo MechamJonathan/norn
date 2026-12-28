@@ -125,6 +125,7 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
               <Menu.Portal>
                 <Menu.Content className={styles.menu} align="end" sideOffset={6}>
                   <Menu.Label className={styles.menuLabel}>{me.data?.email}</Menu.Label>
+                  <Menu.Item className={styles.menuItem} onSelect={() => navigate("/settings")}>Settings</Menu.Item>
                   <Menu.Item
                     className={styles.menuItem}
                     onSelect={() => logout.mutate(undefined, { onSuccess: () => navigate("/login", { replace: true }) })}
