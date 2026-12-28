@@ -36,6 +36,8 @@
   margin-top: 4px;
 }
 
+.intro { margin: 0; font-size: 14px; line-height: 1.5; color: var(--color-silver); }
+
 .warning {
   margin: 0;
   font-size: 14px;

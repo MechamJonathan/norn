@@ -39,6 +39,18 @@
   text-transform: uppercase;
 }
 
+.quickAdd { flex: none; font-size: 14px; }
+.quickAdd > span { padding: 0 10px; }
+.plus { font-size: 18px; letter-spacing: 0; }
+.shortcut {
+  margin-left: auto;
+  padding: 3px 6px;
+  border: 1px solid #3a424b;
+  color: var(--color-silver);
+  font: 600 11px/1 var(--font-head);
+  letter-spacing: 0;
+}
+
 .tools {
   display: flex;
   flex-direction: column;
@@ -127,6 +139,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.collapsed .shortcut { display: none; }
 .collapsed .tool,
 .collapsed .brand,
 .collapsed .toggle { justify-content: center; padding: 0; }
@@ -142,6 +155,7 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  .shortcut { display: none; }
   .tool, .brand, .toggle { justify-content: center; padding: 0; }
   .toggle { display: none; }
 }

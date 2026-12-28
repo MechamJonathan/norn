@@ -20,10 +20,13 @@ export function NewSagaDialog({
   open,
   onOpenChange,
   onCreated,
+  intro,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (saga: Saga) => void;
+  /** Why a Saga is needed first, when the member was on their way to something else. */
+  intro?: string;
 }) {
   const createSaga = useCreateSaga();
   const [name, setName] = useState("");
@@ -54,6 +57,7 @@ export function NewSagaDialog({
           <Frame knots>
             <form className={styles.form} onSubmit={onSubmit} noValidate>
               <Dialog.Title className={styles.title}>New Saga</Dialog.Title>
+              {intro && <p className={styles.intro}>{intro}</p>}
               <TextField label="Name" placeholder="Job search" value={name}
                 onChange={(e) => setName(e.target.value)} error={apiError?.fieldError("name")} />
               <TextField label="Key" placeholder="JOB" value={effectiveKey} maxLength={5}

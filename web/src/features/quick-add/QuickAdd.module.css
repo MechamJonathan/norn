@@ -1,0 +1,22 @@
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+.bottom { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+
+/* What was just added: one line, cut short rather than pushing the buttons around. */
+.added {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px;      /* room for the link's focus ring, which would otherwise be cut off */
+  margin: 0 -4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--color-silver);
+}
+
+@media (max-width: 600px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .bottom { flex-wrap: wrap; justify-content: flex-end; }
+  .added { flex-basis: 100%; }
+}

@@ -458,6 +458,8 @@ Every error uses **Problem Details** (RFC 9457), which ASP.NET Core produces nat
 
 ### 6.7 Where Quick add parsing lives
 
+*Built (Dec 2026, M4):* Quick add with a title, Saga and column (FR-QUICK-01, 02). The shorthand below isn't built yet.
+
 The `!high @tomorrow #JOB` shorthand (FR-QUICK-03) is parsed **in the browser**, which shows the live preview, and the browser sends a normal create request with structured fields. The server never parses shorthand. **Why:** the preview needs the parser in the browser anyway, and having a second copy on the server would mean two implementations that could disagree. The parser is a pure TypeScript function with thorough unit tests (QR-TEST-01). "Tomorrow" is calculated in the member's **saved** timezone, not the device's (§10).
 
 ### 6.8 Examples
@@ -761,6 +763,8 @@ Field edits in the Quest panel use the same snapshot/rollback pattern, with the 
 - The listener **ignores** key presses when focus is in an `input`, `textarea`, `select`, or editable element, or when a modal dialog is open, other than `Esc`. This satisfies "never fire while typing".
 - Two-key sequences (`G` then `T`) wait up to one second for the second key.
 - **The `?` cheat sheet is generated from the registry**, so it can never fall out of date with the real shortcuts.
+
+*Built (Dec 2026, M4):* only `Q` for Quick add, through a small `useShortcut(key, action)` hook that follows the "ignore" rules above. It grows into the registry when there are more shortcuts to register.
 
 **Why central?** Per-component listeners fight over the same keys, can't see what other screens have registered, and make the cheat sheet impossible to keep accurate.
 
@@ -1185,3 +1189,4 @@ Four principles shape the order:
 | 2026-12-18 | Built the Quest Log (FR-QUEST-13). Added a note to §5.2 on how merging works and what isn't logged yet. |
 | 2026-12-18 | §10.1: `dueState` gains `soon` (the next two days), and is now built. Cards also carry `inColumnSince` and `noteCount` from the Quest Log. |
 | 2026-12-28 | Built the Today view (FR-TODAY-01–04), which `/` now opens; `/board` opens the last board (§9.1). Notes in §10.1 on what it covers and how it handles midnight; §6.5 gives the response's shape. |
+| 2026-12-28 | Built Quick add (FR-QUICK-01, 02). Notes in §6.7 and §9.5 on what waits: the shorthand and the shortcut registry. |
