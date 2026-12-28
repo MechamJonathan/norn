@@ -15,6 +15,14 @@
 .left, .right { min-width: 0; display: flex; align-items: center; gap: 12px; }
 .right { justify-content: flex-end; }
 
+/* On a phone the three don't fit side by side, so the title gets a line of its own. */
+@media (max-width: 600px) {
+  .bar { grid-template: "left right" auto "tabs tabs" auto / minmax(0, 1fr) auto; gap: 0 12px; padding: 6px 14px 14px; }
+  .left { grid-area: left; }
+  .right { grid-area: right; }
+  .tabs { grid-area: tabs; }
+}
+
 .sagaButton {
   display: inline-flex;
   align-items: center;
