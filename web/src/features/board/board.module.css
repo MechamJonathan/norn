@@ -33,8 +33,9 @@
 .columnHeader {
   position: relative;
   display: flex;
+  flex-wrap: wrap;   /* in a narrow column, "In progress 2 of 8" goes under the name */
   align-items: baseline;
-  gap: 10px;
+  gap: 4px 10px;
   padding: 0 4px 8px;
   border-bottom: 1px solid var(--color-line);
 }
@@ -46,6 +47,7 @@
   text-transform: uppercase;
 }
 
+.columnInfo { display: inline-flex; gap: 10px; white-space: nowrap; }
 .columnPlain { font-size: 13px; color: var(--color-silver); }
 .columnCount { font-size: 13px; color: var(--color-dim); font-variant-numeric: tabular-nums; }
 

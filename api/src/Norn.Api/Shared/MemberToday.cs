@@ -7,13 +7,16 @@ namespace Norn.Api.Shared;
 /// Where a due date stands for the member today (design §10.1, FR-QUEST-05). Worked out by the server, in the
 /// member's saved time zone, so every view agrees. A done Quest (Urd) is never overdue.
 /// </summary>
-public enum DueState { None, Overdue, Today, Soon, Upcoming }
+public enum DueState { None, Overdue, Today, Soon, ThisWeek, Upcoming }
 
 /// <summary>The member's "today": now, converted to their saved time zone (design §10.1).</summary>
 public static class MemberToday
 {
     /// <summary>Due within this many days after today counts as "soon": tomorrow and the day after.</summary>
     public const int SoonDays = 2;
+
+    /// <summary>"This week" is today and the next 7 days, not a calendar week, so it means as much on a Sunday (FR-FILTER-01).</summary>
+    public const int WeekDays = 7;
 
     public static async Task<DateOnly> ForAsync(NornDbContext db, Guid memberId, TimeProvider clock)
     {
@@ -41,6 +44,7 @@ public static class MemberToday
         { } d when d < today => Shared.DueState.Overdue,
         { } d when d == today => Shared.DueState.Today,
         { } d when d.DayNumber - today.DayNumber <= SoonDays => Shared.DueState.Soon,
+        { } d when d.DayNumber - today.DayNumber <= WeekDays => Shared.DueState.ThisWeek,
         _ => Shared.DueState.Upcoming,
     };
 }

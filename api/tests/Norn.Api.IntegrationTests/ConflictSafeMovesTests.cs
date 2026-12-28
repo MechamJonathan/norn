@@ -120,6 +120,26 @@ public sealed class ConflictSafeMovesTests(NornApiFactory factory) : IClassFixtu
         }
     }
 
+    /// <summary>With filters on, only A and D are on screen. B and C are hidden between them and keep their order.</summary>
+    [Fact]
+    [Trait("Req", "FR-FILTER-01")]
+    public async Task S8_a_card_dropped_between_two_visible_cards_lands_between_them_in_the_full_order()
+    {
+        var (tab, _, saga) = await TwoTabsAsync();
+        var moving = await tab.CreateQuestAsync(saga, "X", "verdandi");
+        var d = await tab.CreateQuestAsync(saga, "D");      // each new Quest goes on top
+        await tab.CreateQuestAsync(saga, "C");
+        await tab.CreateQuestAsync(saga, "B");
+        var a = await tab.CreateQuestAsync(saga, "A");
+
+        (await tab.MoveAsync(moving, "skuld", aboveId: a, belowId: d)).EnsureSuccessStatusCode();
+        (await tab.ColumnAsync(saga, "skuld")).ShouldBe(["A", "X", "B", "C", "D"]);
+
+        // Dropped above the first visible card, D this time: right before it.
+        (await tab.MoveAsync(moving, "skuld", belowId: d)).EnsureSuccessStatusCode();
+        (await tab.ColumnAsync(saga, "skuld")).ShouldBe(["A", "B", "C", "X", "D"]);
+    }
+
     /// <summary>
     /// The two-tab test (design §7.5). Both tabs see A, B. Tab 1 drops X between them; tab 2, not yet
     /// refreshed, drops Y between them too. Both moves are kept: Y lands directly under A, where tab 2 put it.

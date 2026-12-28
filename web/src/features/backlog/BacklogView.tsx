@@ -18,23 +18,31 @@ import { type Backlog, type BoardCard, type QuestStatus, STATUS_LABELS } from ".
 import { Frame } from "../../shared/ui/Frame";
 import { useNotices } from "../../shared/ui/notices";
 import { RUNES } from "../../shared/ui/runes";
+import { type Filters, isFiltering, matches, NO_FILTERS } from "../filters/filters";
 import { AddQuest } from "../board/AddQuest";
 import boardStyles from "../board/board.module.css";
 import { FROM_BACKLOG } from "../board/moveTargets";
+import { place } from "../board/place";
 import { CardBody, QuestCard } from "../board/QuestCard";
-import styles from "./backlog.module.css";
 
 /**
  * A Saga's backlog as one column (FR-BACKLOG-01). Reorder by dragging, by keyboard (Space, ↑/↓, Space)
  * or with "Move to…" (FR-BACKLOG-02); "Move to…" also commits a Quest to the board (FR-BACKLOG-03).
- * Like the board, it changes on screen at once and then tells the server the new neighbours (design §7.3).
+ * Like the board, it changes on screen at once and then tells the server the new neighbours (design §7.3), and
+ * with filters on, `cards` still holds every card while dragging works with the ones on screen (`shown`).
  */
-export function BacklogView({ backlog, sagaId, onOpen }: { backlog: Backlog; sagaId: string; onOpen: (id: string) => void }) {
+export function BacklogView({ backlog, sagaId, filters = NO_FILTERS, onOpen }: {
+  backlog: Backlog;
+  sagaId: string;
+  filters?: Filters;
+  onOpen: (id: string) => void;
+}) {
   // The server's order, plus a local copy that applies only to the data it was made from (as on the board).
   const [local, setLocal] = useState<{ base: Backlog; cards: BoardCard[] } | null>(null);
   const cards = local && local.base === backlog ? local.cards : backlog.quests;
   const setCards = (next: BoardCard[]) => setLocal({ base: backlog, cards: next });
   const resetToServer = () => setLocal(null);
+  const shown = cards.filter((c) => matches(c, filters));
 
   const move = useMoveQuest(sagaId);
   const queryClient = useQueryClient();
@@ -70,20 +78,21 @@ export function BacklogView({ backlog, sagaId, onOpen }: { backlog: Backlog; sag
     );
   }
 
-  /** Reorders within the backlog and tells the server the card's new neighbours. */
+  /** Reorders within the backlog and tells the server the card's new neighbours in `next` (all cards, or those shown). */
   function reorder(card: BoardCard, next: BoardCard[]) {
-    setCards(next);
     const index = next.findIndex((c) => c.id === card.id);
-    send(card, "backlog", next[index - 1]?.id ?? null, next[index + 1]?.id ?? null);
+    const [aboveId, belowId] = [next[index - 1]?.id ?? null, next[index + 1]?.id ?? null];
+    setCards(place(cards, card, aboveId, belowId));
+    send(card, "backlog", aboveId, belowId);
   }
 
   function onDragEnd({ active, over }: DragEndEvent) {
     setActiveId(null);
     if (!over || active.id === over.id) return;
-    const from = cards.findIndex((c) => c.id === active.id);
-    const to = cards.findIndex((c) => c.id === over.id);
+    const from = shown.findIndex((c) => c.id === active.id);
+    const to = shown.findIndex((c) => c.id === over.id);
     if (from < 0 || to < 0) return;
-    reorder(cards[from]!, arrayMove(cards, from, to));
+    reorder(shown[from]!, arrayMove(shown, from, to));
   }
 
   // "Move to…": within the backlog, or onto the board (FR-BACKLOG-03).
@@ -108,7 +117,7 @@ export function BacklogView({ backlog, sagaId, onOpen }: { backlog: Backlog; sag
 
   const activeCard = activeId ? cards.find((c) => c.id === activeId) : undefined;
   const keyOf = (id: unknown) => cards.find((c) => c.id === id)?.key ?? "Quest";
-  const positionOf = (id: unknown) => cards.findIndex((c) => c.id === id) + 1;
+  const positionOf = (id: unknown) => shown.findIndex((c) => c.id === id) + 1;
 
   return (
     <DndContext
@@ -120,7 +129,7 @@ export function BacklogView({ backlog, sagaId, onOpen }: { backlog: Backlog; sag
       accessibility={{
         announcements: {
           onDragStart: ({ active }) => `Picked up ${keyOf(active.id)}.`,
-          onDragOver: ({ active, over }) => (over ? `${keyOf(active.id)} is at position ${positionOf(over.id)} of ${cards.length}.` : undefined),
+          onDragOver: ({ active, over }) => (over ? `${keyOf(active.id)} is at position ${positionOf(over.id)} of ${shown.length}.` : undefined),
           onDragEnd: ({ active, over }) => (over ? `${keyOf(active.id)} dropped at position ${positionOf(over.id)}.` : "Move cancelled."),
           onDragCancel: () => "Move cancelled.",
         },
@@ -129,31 +138,35 @@ export function BacklogView({ backlog, sagaId, onOpen }: { backlog: Backlog; sag
         },
       }}
     >
-      <div className={styles.list}>
-        <Frame color="#3a424b" className={boardStyles.columnFrame}>
-          <section className={boardStyles.column} aria-labelledby="col-backlog">
-            <span className={boardStyles.columnRune} aria-hidden="true">{RUNES.backlog}</span>
-            <header className={boardStyles.columnHeader}>
-              <h2 id="col-backlog" className={boardStyles.columnName}>{STATUS_LABELS.backlog.name}</h2>
+      <Frame color="#3a424b" className={boardStyles.columnFrame}>
+        <section className={boardStyles.column} aria-labelledby="col-backlog">
+          <span className={boardStyles.columnRune} aria-hidden="true">{RUNES.backlog}</span>
+          <header className={boardStyles.columnHeader}>
+            <h2 id="col-backlog" className={boardStyles.columnName}>{STATUS_LABELS.backlog.name}</h2>
+            <span className={boardStyles.columnInfo}>
               <span className={boardStyles.columnPlain}>{STATUS_LABELS.backlog.plain}</span>
-              <span className={boardStyles.columnCount} aria-label={`${cards.length} Quests`}>{cards.length}</span>
-            </header>
+              {isFiltering(filters)
+                ? <span className={boardStyles.columnCount}>{shown.length} of {cards.length}</span>
+                : <span className={boardStyles.columnCount} aria-label={`${cards.length} Quests`}>{cards.length}</span>}
+            </span>
+          </header>
 
-            <AddQuest sagaId={sagaId} status="backlog" />
+          <AddQuest sagaId={sagaId} status="backlog" filters={filters} />
 
-            <SortableContext items={cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>
-              <div className={boardStyles.cardList}>
-                {cards.map((card) => (
-                  <QuestCard key={card.id} card={card} onOpen={onOpen} onMoveTo={moveTo} destinations={FROM_BACKLOG} />
-                ))}
-                {cards.length === 0 && (
-                  <div className={boardStyles.emptyColumn}>Nothing waiting. Ideas you're not ready to start go here.</div>
-                )}
-              </div>
-            </SortableContext>
-          </section>
-        </Frame>
-      </div>
+          <SortableContext items={shown.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+            <div className={boardStyles.cardList}>
+              {shown.map((card) => (
+                <QuestCard key={card.id} card={card} onOpen={onOpen} onMoveTo={moveTo} destinations={FROM_BACKLOG} />
+              ))}
+              {shown.length === 0 && (
+                <div className={boardStyles.emptyColumn}>
+                  {cards.length > 0 ? "No Quests match your filters" : "Nothing waiting. Ideas you're not ready to start go here."}
+                </div>
+              )}
+            </div>
+          </SortableContext>
+        </section>
+      </Frame>
       <DragOverlay>
         {activeCard ? (
           <div className={`${boardStyles.card} ${boardStyles.cardLifted}`}>

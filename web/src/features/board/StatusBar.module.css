@@ -39,7 +39,8 @@
 .track {
   display: flex;
   align-items: center;
-  width: 240px;
+  flex: 0 1 240px;   /* shorter on a phone, so the page is never wider than the screen */
+  min-width: 0;
 }
 
 .cap {
@@ -65,6 +66,7 @@
 }
 
 .count {
+  white-space: nowrap;
   font-size: 13px;
   color: var(--color-bone);
   font-variant-numeric: tabular-nums;
