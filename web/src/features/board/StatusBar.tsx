@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMe } from "../../shared/api/queries";
+import { useExtras, useMe } from "../../shared/api/queries";
 import { norseDate } from "../../shared/lib/norseWeekday";
 import styles from "./StatusBar.module.css";
 
@@ -9,6 +9,7 @@ import styles from "./StatusBar.module.css";
  */
 export function StatusBar({ done, total }: { done: number; total: number }) {
   const me = useMe();
+  const extras = useExtras();
   const now = useNow();
   const day = norseDate(now, me.data?.timeZone ?? "UTC");
   const percent = total === 0 ? 0 : Math.round((done / total) * 100);
@@ -22,7 +23,7 @@ export function StatusBar({ done, total }: { done: number; total: number }) {
         {day.plain}
       </span>
 
-      <div className={styles.progress}>
+      {extras.progressBar && <div className={styles.progress}>
         <span className={styles.label} id="saga-progress-label">Saga progress</span>
         {/* The real, accessible progress element; the styled bar beside it is just its picture. */}
         <progress
@@ -40,7 +41,7 @@ export function StatusBar({ done, total }: { done: number; total: number }) {
           <span className={styles.cap} />
         </div>
         <span className={styles.count} aria-hidden="true">{done} / {total}</span>
-      </div>
+      </div>}
 
       <span className={styles.spacer} />
     </footer>

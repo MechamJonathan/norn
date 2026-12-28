@@ -22,5 +22,16 @@ public sealed class Member : IdentityUser<Guid>
     /// <summary>Set by the Operator password reset; forces a password change at next login (FR-AUTH-09).</summary>
     public bool MustChangePassword { get; set; }
 
+    // Extras a member can switch off in their settings (FR-AUTH-06). All start on.
+
+    /// <summary>The Saga progress bar under the board (FR-BOARD-08).</summary>
+    public bool ShowProgressBar { get; set; } = true;
+
+    /// <summary>The "Quest complete" moment (FR-BOARD-09).</summary>
+    public bool ShowQuestComplete { get; set; } = true;
+
+    /// <summary>The hero: its tool, its badge and "Level up" (FR-HERO-01). Levels are still earned while it's off.</summary>
+    public bool ShowHero { get; set; } = true;
+
     public DateTimeOffset CreatedAt { get; set; }
 }

@@ -70,6 +70,41 @@ export function useMe() {
   });
 }
 
+/** Which extras to show (FR-AUTH-06). They're on unless the member has switched them off. */
+export function useExtras() {
+  const { data } = useMe();
+  return {
+    progressBar: data?.showProgressBar !== false,
+    questComplete: data?.showQuestComplete !== false,
+    hero: data?.showHero !== false,
+  };
+}
+
+export type SettingsPatch = Partial<Pick<Me, "displayName" | "timeZone" | "showProgressBar" | "showQuestComplete" | "showHero">>;
+
+/**
+ * Change your settings (FR-AUTH-06). Shown at once and undone if saving fails. Changes are sent one at a time, and
+ * only the last answer is used, so flipping two switches quickly doesn't flicker.
+ */
+export function useUpdateSettings() {
+  const queryClient = useQueryClient();
+  const mutationKey = ["settings"];
+  return useMutation({
+    mutationKey,
+    scope: { id: "settings" },
+    mutationFn: (patch: SettingsPatch) => api<Me>("PATCH", "/auth/me", patch),
+    onMutate: ({ displayName: _name, timeZone: _zone, ...switches }) => {
+      // Only the switches: the name and time zone may still be refused, and their form shows them anyway.
+      queryClient.setQueryData<Me | null>(keys.me, (me) => me && { ...me, ...switches });
+    },
+    onSuccess: (me, patch) => {
+      if (queryClient.isMutating({ mutationKey }) === 1) queryClient.setQueryData(keys.me, me);
+      return patch.timeZone ? refreshCards(queryClient) : undefined;   // "today" and "overdue" may have moved
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: keys.me }),
+  });
+}
+
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({

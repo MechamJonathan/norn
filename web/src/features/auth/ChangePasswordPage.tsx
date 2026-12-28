@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../../shared/api/client";
 import { useChangePassword, useLogout, useMe } from "../../shared/api/queries";
 import { Button, TextField } from "../../shared/ui/controls";
@@ -82,12 +82,16 @@ export function ChangePasswordPage() {
         <Button type="submit" variant="primary" disabled={change.isPending}>
           {change.isPending ? "Saving…" : "Save new password"}
         </Button>
-        <p className={styles.switch}>
-          Not you?{" "}
-          <button type="button" className={styles.linkButton} onClick={() => logout.mutate()}>
-            Log out
-          </button>
-        </p>
+        {forced ? (
+          <p className={styles.switch}>
+            Not you?{" "}
+            <button type="button" className={styles.linkButton} onClick={() => logout.mutate()}>
+              Log out
+            </button>
+          </p>
+        ) : (
+          <p className={styles.switch}><Link to={safeReturnTo(params.get("returnTo"))}>Cancel</Link></p>
+        )}
       </form>
     </AuthLayout>
   );

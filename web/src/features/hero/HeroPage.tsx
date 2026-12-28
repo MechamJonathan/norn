@@ -1,5 +1,6 @@
+import { Navigate } from "react-router";
 import { TopBar } from "../../app/TopBar";
-import { useChooseHero, useHero } from "../../shared/api/queries";
+import { useChooseHero, useExtras, useHero } from "../../shared/api/queries";
 import type { Hero, HeroCharacter } from "../../shared/api/types";
 import { Frame } from "../../shared/ui/Frame";
 import styles from "./hero.module.css";
@@ -8,6 +9,8 @@ import { HERO_STAGES, stageImage, totalsText } from "./stages";
 /** The Hero tool (FR-HERO-01): your character, level, totals, and the ranks still ahead. */
 export function HeroPage() {
   const hero = useHero();
+  const extras = useExtras();
+  if (!extras.hero) return <Navigate to="/" replace />;   // switched off in settings
 
   return (
     <>
