@@ -237,7 +237,7 @@ export function useCreateQuest(sagaId: string) {
     mutationFn: (input: { title: string; status: QuestStatus }) => api<Quest>("POST", `/sagas/${sagaId}/quests`, input),
     onSuccess: (quest) =>
       Promise.all([
-        refreshCards(queryClient, sagaId),
+        refreshCards(queryClient, quest.sagaId),   // not `sagaId`: Quick add can switch Sagas while this one is saving
         // A Quest added straight into Urd counts as finished.
         quest.status === "urd" ? queryClient.invalidateQueries({ queryKey: keys.hero }) : undefined,
       ]),

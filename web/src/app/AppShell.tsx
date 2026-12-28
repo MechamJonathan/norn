@@ -2,6 +2,9 @@ import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { HeroBadge } from "../features/hero/HeroBadge";
 import { LevelUp } from "../features/hero/LevelUp";
+import { QuickAdd } from "../features/quick-add/QuickAdd";
+import { useShortcut } from "../shared/lib/useShortcut";
+import { Button } from "../shared/ui/controls";
 import { Logo } from "../shared/ui/Logo";
 import styles from "./AppShell.module.css";
 import { TOOLS } from "./tools";
@@ -17,12 +20,14 @@ function readCollapsed() {
 }
 
 /**
- * The signed-in layout: a tool bar on the left (one link per tool, your hero at the bottom) and the current page.
+ * The signed-in layout: a tool bar on the left (Quick add, one link per tool, your hero at the bottom) and the current page.
  * The bar can shrink to icons only; that choice is remembered in this browser.
  */
 export function AppShell() {
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  useShortcut("q", () => setQuickAddOpen(true));
 
   function toggle() {
     const next = !collapsed;
@@ -41,6 +46,13 @@ export function AppShell() {
           <Logo size={30} />
           <span className={styles.wordmark}>Norn</span>
         </Link>
+
+        {/* FR-QUICK-01: capture a Quest from any screen. */}
+        <Button variant="accent" className={styles.quickAdd} title="Quick add (Q)" aria-keyshortcuts="Q" onClick={() => setQuickAddOpen(true)}>
+          <span className={styles.plus} aria-hidden="true">+</span>
+          <span className={styles.name}>Quick add</span>
+          <kbd className={styles.shortcut} aria-hidden="true">Q</kbd>
+        </Button>
 
         <nav aria-label="Tools" className={styles.tools}>
           <span className={styles.label}>Tools</span>
@@ -82,6 +94,7 @@ export function AppShell() {
       <div className={styles.content}>
         <Outlet />
       </div>
+      <QuickAdd open={quickAddOpen} onOpenChange={setQuickAddOpen} />
       {/* FR-HERO-01: celebrates a level up from whichever tool is open. */}
       <LevelUp />
     </div>
