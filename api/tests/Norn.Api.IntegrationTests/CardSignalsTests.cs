@@ -49,7 +49,8 @@ public sealed class CardSignalsTests(ClockedApiFactory factory) : IClassFixture<
         var overdue = await Due("Overdue", Date(denverToday.AddDays(-1)));
         var today = await Due("Today", Date(denverToday));
         var soon = await Due("Soon", Date(denverToday.AddDays(2)));
-        var later = await Due("Later", Date(denverToday.AddDays(3)));
+        var week = await Due("This week", Date(denverToday.AddDays(7)));
+        var later = await Due("Later", Date(denverToday.AddDays(8)));
         var done = await Due("Done", Date(denverToday.AddDays(-1)), "urd");
         var someday = await Due("Someday", Date(denverToday.AddDays(-1)), "backlog");
         string State(JsonElement card) => card.GetProperty("dueState").GetString()!;
@@ -57,6 +58,7 @@ public sealed class CardSignalsTests(ClockedApiFactory factory) : IClassFixture<
         State(await CardAsync(client, saga, overdue)).ShouldBe("overdue");
         State(await CardAsync(client, saga, today)).ShouldBe("today");
         State(await CardAsync(client, saga, soon)).ShouldBe("soon");
+        State(await CardAsync(client, saga, week)).ShouldBe("thisWeek");
         State(await CardAsync(client, saga, later)).ShouldBe("upcoming");
         State(await CardAsync(client, saga, done)).ShouldBe("none");          // done is never overdue (FR-QUEST-05)
         State(await CardAsync(client, saga, someday)).ShouldBe("overdue");    // backlog cards say so too

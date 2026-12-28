@@ -725,7 +725,7 @@ Supply-chain risk (a compromised dependency) is reduced by lock files, dependenc
 | `/settings` | Profile and preferences | FR-AUTH-06, FR-BOARD-08/09 |
 | `/demo` (demo instance only) | Creates a sandbox, then redirects to `/today` | QR-DEMO-01 |
 
-Filters live in the query string (`/s/JOB/board?priority=urgent,high&due=overdue`), so they survive a refresh, can be bookmarked, and work with Back (FR-FILTER-03). Any `401` from the API sends the member to `/login?returnTo=<current URL>` (FR-AUTH-04).
+Filters live in the query string (`/s/JOB/board?priority=urgent,high&due=overdue`), so they survive a refresh, can be bookmarked, and work with Back (FR-FILTER-03). *Built (Dec 2026, M4)* for the board and the backlog: `priority` and `due` (`overdue`, `today`, `week`, `none`) each take several values. Any `401` from the API sends the member to `/login?returnTo=<current URL>` (FR-AUTH-04).
 
 ### 9.2 State: server state vs UI state
 
@@ -809,7 +809,7 @@ DateOnly TodayFor(Member m) =>
 From that date the server derives everything date-related and sends the results down:
 - `GET /today` returns the groups already sorted, plus `today` itself (FR-TODAY-01).
   - *Built (Dec 2026, M4):* covers active Sagas only. Backlog Quests appear once they're due. A move from Today uses the board's move endpoint with no neighbours, so the Quest goes to the bottom of its new column.
-- Every card in board, backlog, and search responses carries a **`dueState`**: `overdue | today | soon | upcoming | none` (FR-QUEST-05). `soon` is tomorrow or the day after; a done Quest is `none`, never overdue.
+- Every card in board, backlog, and search responses carries a **`dueState`**: `overdue | today | soon | thisWeek | upcoming | none` (FR-QUEST-05). `soon` is tomorrow or the day after, and `thisWeek` the rest of the next 7 days; a done Quest is `none`, never overdue.
   - *Built (Dec 2026, M3):* `MemberToday` works out the member's today and each card's `dueState`, for the board and the backlog. An unknown time zone falls back to UTC. The midnight refetch below isn't built yet: a board left open overnight catches up when it next refreshes.
 - The Old Norse weekday (FR-TODAY-06) is looked up from `today`, in the SPA.
 
@@ -1192,3 +1192,4 @@ Four principles shape the order:
 | 2026-12-28 | Built the Today view (FR-TODAY-01–04), which `/` now opens; `/board` opens the last board (§9.1). Notes in §10.1 on what it covers and how it handles midnight; §6.5 gives the response's shape. |
 | 2026-12-28 | Built Quick add (FR-QUICK-01, 02). Notes in §6.7 and §9.5 on what waits: the shorthand and the shortcut registry. |
 | 2026-12-28 | Built profile settings (FR-AUTH-06): `PATCH /auth/me`, the `/settings` page, and three on/off columns on `members`. |
+| 2026-12-28 | Built filters (FR-FILTER-01, 03) on the board and backlog (§9.1). §10.1: `dueState` gains `thisWeek`, so the server also decides what "due this week" means. |

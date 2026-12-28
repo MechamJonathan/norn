@@ -1,9 +1,12 @@
 import { useEffect } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { TopBar } from "../../app/TopBar";
 import { useSlideIn } from "../../shared/ui/slideIn";
 import { useBoard, useSagas } from "../../shared/api/queries";
+import { FilterBar } from "../filters/FilterBar";
+import { useFilters } from "../filters/filters";
 import { QuestDrawer } from "../quests/QuestDrawer";
+import { useOpenQuest } from "../quests/useOpenQuest";
 import { rememberSaga } from "../sagas/lastSaga";
 import { BoardView } from "./BoardView";
 import styles from "./board.module.css";
@@ -15,8 +18,8 @@ export function BoardPage() {
   const sagas = useSagas();
   const saga = sagas.data?.find((s) => s.key === sagaKey);
   const board = useBoard(saga?.id);
-  const [params, setParams] = useSearchParams();
-  const openQuestId = params.get("q");
+  const [openQuestId, openQuest] = useOpenQuest();
+  const [filters, setFilters] = useFilters();
 
   useEffect(() => {
     if (saga) rememberSaga(saga.key);
@@ -41,9 +44,14 @@ export function BoardPage() {
       <main className={`${styles.main} ${slideIn}`}>
         <h1 className={styles.srOnly}>{saga.name} board</h1>
         {board.isError && <p className={styles.message}>Couldn't load the board. Refresh to try again.</p>}
-        {board.data && <BoardView board={board.data} sagaId={saga.id} onOpen={(id) => setParams({ q: id })} />}
+        {board.data && (
+          <>
+            <FilterBar filters={filters} onChange={setFilters} cards={board.data.columns.flatMap((c) => c.quests)} />
+            <BoardView board={board.data} sagaId={saga.id} filters={filters} onOpen={openQuest} />
+          </>
+        )}
       </main>
-      <QuestDrawer questId={openQuestId} onClose={() => setParams({})} />
+      <QuestDrawer questId={openQuestId} onClose={() => openQuest(null)} />
     </>
   );
 }

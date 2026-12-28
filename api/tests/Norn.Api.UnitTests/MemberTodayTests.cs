@@ -37,10 +37,12 @@ public sealed class MemberTodayTests
     [InlineData("2026-12-02", false, DueState.Today)]
     [InlineData("2026-12-03", false, DueState.Soon)]       // tomorrow
     [InlineData("2026-12-04", false, DueState.Soon)]       // the day after
-    [InlineData("2026-12-05", false, DueState.Upcoming)]
+    [InlineData("2026-12-05", false, DueState.ThisWeek)]
+    [InlineData("2026-12-09", false, DueState.ThisWeek)]   // a week from today
+    [InlineData("2026-12-10", false, DueState.Upcoming)]
     [InlineData("2026-12-01", true, DueState.None)]        // done Quests are never overdue
     [InlineData(null, false, DueState.None)]
-    public void A_due_date_is_overdue_today_soon_or_upcoming(string? due, bool done, DueState expected)
+    public void A_due_date_is_overdue_today_soon_this_week_or_upcoming(string? due, bool done, DueState expected)
     {
         var today = new DateOnly(2026, 12, 2);
         MemberToday.DueState(due is null ? null : DateOnly.Parse(due), done, today).ShouldBe(expected);

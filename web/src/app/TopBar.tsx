@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useLogout, useMe, useSagas } from "../shared/api/queries";
 import type { Saga } from "../shared/api/types";
+import { Chevron } from "../shared/ui/Chevron";
 import { Frame } from "../shared/ui/Frame";
 import { NewSagaDialog } from "../features/sagas/NewSagaDialog";
 import { rememberSaga } from "../features/sagas/lastSaga";
@@ -153,12 +154,4 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
 function initials(name?: string) {
   if (!name) return "·";
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
-}
-
-function Chevron() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="var(--color-silver)" strokeWidth="1.4" aria-hidden="true">
-      <path d="M2.5 4.5L6 8l3.5-3.5" />
-    </svg>
-  );
 }

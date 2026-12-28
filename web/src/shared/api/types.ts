@@ -21,7 +21,8 @@ export type Saga = { id: string; key: string; name: string; color: string; compl
 /** A row on the Manage Sagas page: the Saga plus how much of it is done. */
 export type SagaOverview = Saga & { completedAt: string | null; questCount: number; doneCount: number };
 
-export type DueState = "none" | "overdue" | "today" | "soon" | "upcoming";
+/** `soon` is the next two days, `thisWeek` the rest of the next seven. */
+export type DueState = "none" | "overdue" | "today" | "soon" | "thisWeek" | "upcoming";
 
 export type BoardCard = {
   id: string;
