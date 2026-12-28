@@ -9,9 +9,16 @@ import styles from "./board.module.css";
 
 /**
  * "Move to…": every move possible without dragging (FR-BOARD-04, design board States sheet),
- * including into and out of the backlog (FR-BACKLOG-02–04).
+ * including into and out of the backlog (FR-BACKLOG-02–04). Where the columns aren't in view, `bottomOnly`
+ * offers each one once instead of its top and bottom (FR-TODAY-03).
  */
-export function MoveMenu({ card, onMoveTo, destinations = FROM_BOARD }: { card: BoardCard; onMoveTo: MoveTo; destinations?: QuestStatus[] }) {
+export function MoveMenu({ card, onMoveTo, destinations = FROM_BOARD, bottomOnly = false }: {
+  card: BoardCard;
+  onMoveTo: MoveTo;
+  destinations?: QuestStatus[];
+  bottomOnly?: boolean;
+}) {
+  const positions = bottomOnly ? (["bottom"] as const) : (["top", "bottom"] as const);
   return (
     <Menu.Root>
       <Menu.Trigger
@@ -33,10 +40,10 @@ export function MoveMenu({ card, onMoveTo, destinations = FROM_BOARD }: { card: 
           <Menu.Label className={menuStyles.menuLabel}>Move {card.key} to</Menu.Label>
           {destinations.map((status) => (
             <div key={status}>
-              {(["top", "bottom"] as const).map((position) => (
+              {positions.map((position) => (
                 <Menu.Item key={position} className={menuStyles.menuItem} onSelect={() => onMoveTo(card, status, position)}>
                   <Rune glyph={RUNES[status]} color={status === "verdandi" ? "var(--color-frost)" : "var(--color-silver)"} />
-                  {STATUS_LABELS[status].name} · {position}
+                  {STATUS_LABELS[status].name} · {bottomOnly ? STATUS_LABELS[status].plain : position}
                 </Menu.Item>
               ))}
             </div>

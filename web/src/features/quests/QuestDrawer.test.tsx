@@ -22,7 +22,7 @@ function mockApi(q: Quest) {
 describe("QuestDrawer description", () => {
   it("shows the description as plain text until clicked, then as a text box", async () => {
     mockApi(quest);
-    renderWithApp(<QuestDrawer questId="q1" sagaId="s1" onClose={() => {}} />);
+    renderWithApp(<QuestDrawer questId="q1" onClose={() => {}} />);
 
     const description = await screen.findByRole("button", { name: "Description" });
     expect(description).toHaveTextContent("Interview is Tuesday.");
@@ -41,7 +41,7 @@ describe("QuestDrawer description", () => {
 
   it("invites a description when there is none", async () => {
     mockApi({ ...quest, description: null });
-    renderWithApp(<QuestDrawer questId="q1" sagaId="s1" onClose={() => {}} />);
+    renderWithApp(<QuestDrawer questId="q1" onClose={() => {}} />);
 
     expect(await screen.findByRole("button", { name: "Description" })).toHaveTextContent("Add details, links, anything that helps…");
   });
@@ -65,7 +65,7 @@ describe("QuestDrawer saving (NFR-DATA-01)", () => {
       return Response.json(quest);
     });
     const user = userEvent.setup();
-    renderWithApp(<QuestDrawer questId="q1" sagaId="s1" onClose={() => {}} />);
+    renderWithApp(<QuestDrawer questId="q1" onClose={() => {}} />);
 
     const title = await screen.findByRole("textbox", { name: "Title" });
     await user.clear(title);

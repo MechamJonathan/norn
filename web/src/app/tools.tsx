@@ -17,10 +17,25 @@ export type Tool = {
 
 export const TOOLS: Tool[] = [
   {
+    id: "today",
+    name: "Today",
+    to: "/today",
+    isActive: (path) => path === "/" || path === "/today", // "/" opens it (FR-TODAY-04)
+    icon: (
+      // The sun rising over the sea.
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6.5 15.5A5.5 5.5 0 0 1 17.5 15.5Z" fill="currentColor" fillOpacity="0.12" />
+        <path d="M12 3.5V6.5M4.2 7.2L6.2 9.2M19.8 7.2L17.8 9.2" />
+        <path d="M2 15.5H22" />
+        <path d="M5 19Q7.3 17.4 9.7 19T14.3 19T19 19" strokeWidth="1.2" />
+      </svg>
+    ),
+  },
+  {
     id: "board",
     name: "Quest Board",
-    to: "/", // opens the Saga used last
-    isActive: (path) => path === "/" || path.startsWith("/s/"),
+    to: "/board", // opens the Saga used last
+    isActive: (path) => path === "/board" || path.startsWith("/s/"),
     icon: (
       // An unrolled scroll: wooden rollers top and bottom, parchment with lines of writing.
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">

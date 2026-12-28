@@ -8,6 +8,7 @@ import { BoardPage } from "../features/board/BoardPage";
 import { HeroPage } from "../features/hero/HeroPage";
 import { HomePage } from "../features/sagas/HomePage";
 import { ManageSagasPage } from "../features/sagas/ManageSagasPage";
+import { TodayPage } from "../features/today/TodayPage";
 import { AppShell } from "./AppShell";
 import { ApiError } from "../shared/api/client";
 import { keys, useMe } from "../shared/api/queries";
@@ -52,7 +53,9 @@ export function AppRoutes() {
         <Route path="/change-password" element={<ChangePasswordPage />} />
         {/* Every signed-in page sits next to the tool bar. New tools add their routes here (and in tools.tsx). */}
         <Route element={<AppShell />}>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<HomePage opens="today" />} />
+          <Route path="/board" element={<HomePage opens="board" />} />
+          <Route path="/today" element={<TodayPage />} />
           <Route path="/s/:sagaKey/board" element={<BoardPage />} />
           <Route path="/s/:sagaKey/backlog" element={<BacklogPage />} />
           <Route path="/sagas" element={<ManageSagasPage />} />

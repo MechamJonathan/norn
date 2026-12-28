@@ -29,7 +29,7 @@ export function BacklogPage() {
       <>
         <TopBar section="Backlog" />
         <p className={boardStyles.message}>
-          There's no Saga with the key <strong>{sagaKey}</strong>. <Link to="/">Go to your Sagas</Link>
+          There's no Saga with the key <strong>{sagaKey}</strong>. <Link to="/sagas">Go to your Sagas</Link>
         </p>
       </>
     );
@@ -43,7 +43,7 @@ export function BacklogPage() {
         {backlog.isError && <p className={boardStyles.message}>Couldn't load the backlog. Refresh to try again.</p>}
         {backlog.data && <BacklogView backlog={backlog.data} sagaId={saga.id} onOpen={(id) => setParams({ q: id })} />}
       </main>
-      <QuestDrawer questId={openQuestId} sagaId={saga.id} onClose={() => setParams({})} />
+      <QuestDrawer questId={openQuestId} onClose={() => setParams({})} />
     </>
   );
 }

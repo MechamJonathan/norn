@@ -12,8 +12,8 @@ import styles from "./QuestDrawer.module.css";
 import { QuestLog } from "./QuestLog";
 import { TaskList } from "./TaskList";
 
-/** View and edit one Quest in a window centered over the board (FR-QUEST-02, 04, 05, 06, 09, 13). */
-export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | null; sagaId: string; onClose: () => void }) {
+/** View and edit one Quest in a window centered over the page (FR-QUEST-02, 04, 05, 06, 09, 13). */
+export function QuestDrawer({ questId, onClose }: { questId: string | null; onClose: () => void }) {
   const quest = useQuest(questId);
 
   return (
@@ -32,7 +32,7 @@ export function QuestDrawer({ questId, sagaId, onClose }: { questId: string | nu
             {quest.data ? (
               // Re-mount the form when a different Quest (or a newer version) loads.
               <>
-                <QuestForm key={`${quest.data.id}:${quest.data.updatedAt}`} quest={quest.data} sagaId={sagaId} onClose={onClose} />
+                <QuestForm key={`${quest.data.id}:${quest.data.updatedAt}`} quest={quest.data} onClose={onClose} />
                 {/* Outside the form, so saving the Quest doesn't wipe a note being written. */}
                 <QuestLog key={quest.data.id} questId={quest.data.id} />
               </>
@@ -56,9 +56,9 @@ const CHANGED_ELSEWHERE = (key: string) => ({
   body: `${key} was changed in another tab or device. It now shows the latest version; make your change again.`,
 });
 
-function QuestForm({ quest, sagaId, onClose }: { quest: Quest; sagaId: string; onClose: () => void }) {
-  const update = useUpdateQuest(sagaId);
-  const remove = useDeleteQuest(sagaId);
+function QuestForm({ quest, onClose }: { quest: Quest; onClose: () => void }) {
+  const update = useUpdateQuest(quest.sagaId);
+  const remove = useDeleteQuest(quest.sagaId);
   const { notify } = useNotices();
   const [title, setTitle] = useState(quest.title);
   const [description, setDescription] = useState(quest.description ?? "");
@@ -165,7 +165,7 @@ function QuestForm({ quest, sagaId, onClose }: { quest: Quest; sagaId: string; o
       </div>
 
       {/* Tasks save as you go; the Save button below is only for the fields above. */}
-      <TaskList questId={quest.id} sagaId={sagaId} />
+      <TaskList questId={quest.id} sagaId={quest.sagaId} />
 
       <div className={styles.actions}>
         <Button type="submit" variant="primary" disabled={!dirty || update.isPending}>

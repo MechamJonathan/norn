@@ -44,6 +44,11 @@ export type BoardColumn = { status: BoardStatus; quests: BoardCard[] };
 export type Backlog = { saga: Saga; quests: BoardCard[] };
 export type Board = { saga: Saga; columns: BoardColumn[] };
 
+/** One Quest that needs attention, with the Saga it belongs to (FR-TODAY-01). */
+export type TodayItem = { saga: Saga; quest: BoardCard };
+/** `today` is the member's date, decided by the server (design §10.1). */
+export type Today = { today: string; overdue: TodayItem[]; dueToday: TodayItem[]; inProgress: TodayItem[] };
+
 export type Quest = {
   id: string;
   key: string;

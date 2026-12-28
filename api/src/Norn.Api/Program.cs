@@ -8,6 +8,7 @@ using Norn.Api.Modules.Board;
 using Norn.Api.Modules.Hero;
 using Norn.Api.Modules.Quests;
 using Norn.Api.Modules.Sagas;
+using Norn.Api.Modules.Today;
 using Norn.Api.Shared.Health;
 using Norn.Api.Shared.Persistence;
 using Norn.Api.Shared.Security;
@@ -110,6 +111,7 @@ api.MapQuests();
 api.MapTasks();
 api.MapQuestLog();
 api.MapBoard();
+api.MapToday();
 api.MapHero();
 
 app.Run();

@@ -52,16 +52,25 @@ export function QuestCard({ card, onOpen, onMoveTo, destinations }: Props) {
   );
 }
 
-/** The card's contents, shared by the real card and the floating copy shown while dragging. */
-export function CardBody({ card, menu }: { card: BoardCard; menu?: React.ReactNode }) {
+/**
+ * The card's contents, shared by the real card, the floating copy shown while dragging, and the Today view.
+ * Today adds `where` (its Saga and column), and passes a `title` that is itself the button that opens the Quest.
+ */
+export function CardBody({ card, menu, where, title = card.title }: {
+  card: BoardCard;
+  menu?: React.ReactNode;
+  where?: React.ReactNode;
+  title?: React.ReactNode;
+}) {
   return (
     <div className={styles.cardInner}>
       <div className={styles.cardTop}>
         <span className={styles.cardKey}>{card.key}</span>
+        {where}
         <Priority value={card.priority} />
         {menu}
       </div>
-      <div className={styles.cardTitle}>{card.title}</div>
+      <div className={styles.cardTitle}>{title}</div>
       <CardFoot card={card} />
     </div>
   );

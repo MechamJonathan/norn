@@ -29,7 +29,7 @@ export function BoardPage() {
       <>
         <TopBar />
         <p className={styles.message}>
-          There's no Saga with the key <strong>{sagaKey}</strong>. <Link to="/">Go to your Sagas</Link>
+          There's no Saga with the key <strong>{sagaKey}</strong>. <Link to="/sagas">Go to your Sagas</Link>
         </p>
       </>
     );
@@ -43,7 +43,7 @@ export function BoardPage() {
         {board.isError && <p className={styles.message}>Couldn't load the board. Refresh to try again.</p>}
         {board.data && <BoardView board={board.data} sagaId={saga.id} onOpen={(id) => setParams({ q: id })} />}
       </main>
-      <QuestDrawer questId={openQuestId} sagaId={saga.id} onClose={() => setParams({})} />
+      <QuestDrawer questId={openQuestId} onClose={() => setParams({})} />
     </>
   );
 }
