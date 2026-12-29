@@ -10,7 +10,7 @@ import { type Filters, matches, NO_FILTERS } from "./filters";
 
 const card = (n: number, title: string, rest: Partial<BoardCard> = {}): BoardCard => ({
   id: `q${n}`, key: `JOB-${n}`, title, status: "skuld", priority: "medium", dueDate: null, dueState: "none",
-  taskCount: 0, tasksDone: 0, version: `${100 + n}`, ...rest,
+  taskCount: 0, tasksDone: 0, inColumnSince: null, noteCount: 0, version: `${100 + n}`, ...rest,
 });
 
 const overdue = card(1, "Pay rent", { priority: "urgent", dueDate: "2026-12-20", dueState: "overdue" });
@@ -21,7 +21,7 @@ const later = card(5, "Renew passport", { priority: "low", dueDate: "2027-02-01"
 const undated = card(6, "Read a book", { priority: "low" });
 const done = card(7, "Fix resume", { status: "urd", priority: "urgent", dueDate: "2026-12-20", dueState: "none" });
 
-const saga = { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8" };
+const saga = { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8", completedAt: null };
 const board: Board = {
   saga,
   columns: [

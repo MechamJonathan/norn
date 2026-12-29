@@ -27,9 +27,9 @@ public static class BoardEndpoints
 
     public static RouteGroupBuilder MapBoard(this RouteGroupBuilder api)
     {
-        api.MapGet("/sagas/{sagaId:guid}/board", GetBoard).WithTags("Board").RequireAuthorization();
-        api.MapGet("/sagas/{sagaId:guid}/backlog", GetBacklog).WithTags("Board").RequireAuthorization();
-        api.MapPost("/quests/{id:guid}/move", Move).WithTags("Board").RequireAuthorization();
+        api.MapGet("/sagas/{sagaId:guid}/board", GetBoard).Produces<BoardDto>().WithTags("Board").RequireAuthorization();
+        api.MapGet("/sagas/{sagaId:guid}/backlog", GetBacklog).Produces<BacklogDto>().WithTags("Board").RequireAuthorization();
+        api.MapPost("/quests/{id:guid}/move", Move).Produces<QuestDto>().RequiresIfMatch<StaleQuestProblem>().WithTags("Board").RequireAuthorization();
         return api;
     }
 

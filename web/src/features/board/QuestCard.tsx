@@ -91,12 +91,12 @@ export function CardBody({ card, menu, where, title = card.title }: {
  */
 function CardFoot({ card }: { card: BoardCard }) {
   const days = daysInColumn(card);
-  const notes = card.noteCount ?? 0;
+  const notes = card.noteCount;
   if (!card.dueDate && days === null && notes === 0 && card.taskCount === 0) return null;
 
   return (
     <div className={styles.cardFoot}>
-      {card.dueDate && <DueDate date={card.dueDate} state={card.dueState ?? "upcoming"} />}
+      {card.dueDate && <DueDate date={card.dueDate} state={card.dueState} />}
       {days !== null && <TimeInColumn days={days} status={card.status} />}
       <span className={styles.cardFootEnd}>
         {notes > 0 && <NoteCount count={notes} />}
@@ -116,7 +116,7 @@ function daysInColumn(card: BoardCard): number | null {
 }
 
 /** Overdue in red, today in frost, the next two days brighter than the rest. The word always says it too. */
-function DueDate({ date, state }: { date: string; state: NonNullable<BoardCard["dueState"]> }) {
+function DueDate({ date, state }: { date: string; state: BoardCard["dueState"] }) {
   const [text, tone] =
     state === "overdue" ? [`Overdue · ${formatDate(date)}`, styles.dueOverdue]
     : state === "today" ? ["Due today", styles.dueToday]

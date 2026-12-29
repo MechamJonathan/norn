@@ -7,8 +7,8 @@ import type { Saga } from "../../shared/api/types";
 import { renderWithApp } from "../../test/render";
 import { rememberSaga } from "../sagas/lastSaga";
 
-const job: Saga = { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8" };
-const thesis: Saga = { id: "saga-2", key: "THES", name: "Thesis", color: "#8ec5e8" };
+const job: Saga = { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8", completedAt: null };
+const thesis: Saga = { id: "saga-2", key: "THES", name: "Thesis", color: "#8ec5e8", completedAt: null };
 
 /** A small server: lists and creates Sagas, and creates Quests numbered from 1. `failing` makes adding Quests fail. */
 function mockApi(sagas: Saga[], { failing = false } = {}) {
@@ -24,7 +24,7 @@ function mockApi(sagas: Saga[], { failing = false } = {}) {
       return Response.json({ id: `q${added.length}`, key: `${saga.key}-${added.length}`, sagaId: saga.id, ...body }, { status: 201 });
     }
     if (url.endsWith("/sagas") && init?.method === "POST") {
-      const saga = { ...body, id: "new-saga", color: "#8ec5e8" };
+      const saga = { ...body, id: "new-saga", color: "#8ec5e8", completedAt: null };
       sagas = [...sagas, saga];
       return Response.json(saga, { status: 201 });
     }

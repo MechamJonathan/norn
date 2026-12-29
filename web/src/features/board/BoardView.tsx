@@ -32,7 +32,9 @@ type Columns = Record<BoardStatus, BoardCard[]>;
 
 function toColumns(board: Board): Columns {
   const columns = { skuld: [], verdandi: [], urd: [] } as Columns;
-  for (const column of board.columns) columns[column.status] = column.quests;
+  for (const { status, quests } of board.columns) {
+    if (status !== "backlog") columns[status] = quests;   // a board never has a backlog column, but its type allows one
+  }
   return columns;
 }
 

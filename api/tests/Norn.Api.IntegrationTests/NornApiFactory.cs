@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Norn.Api.Shared.Persistence;
@@ -46,8 +47,9 @@ public class NornApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         foreach (var (key, value) in Settings) builder.UseSetting(key, value);
     }
 
-    /// <summary>A client with its own cookie jar, i.e. a separate browser.</summary>
-    public NornClient CreateNornClient() => new(CreateClient());
+    /// <summary>A client with its own cookie jar, i.e. a separate browser. It checks every response against the contract.</summary>
+    public NornClient CreateNornClient() =>
+        new(CreateDefaultClient(ClientOptions.BaseAddress, new ContractHandler(), new CookieContainerHandler()));
 
     public override async ValueTask DisposeAsync()
     {

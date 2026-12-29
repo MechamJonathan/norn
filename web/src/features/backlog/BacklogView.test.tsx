@@ -6,10 +6,10 @@ import { renderWithApp } from "../../test/render";
 import { BacklogView } from "./BacklogView";
 
 const card = (id: string, n: number, title: string, status: BoardCard["status"] = "backlog"): BoardCard => ({
-  id, key: `JOB-${n}`, title, status, priority: "medium", dueDate: null, taskCount: 0, tasksDone: 0, version: `${100 + n}`,
+  id, key: `JOB-${n}`, title, status, priority: "medium", dueDate: null, taskCount: 0, tasksDone: 0, dueState: "none", inColumnSince: null, noteCount: 0, version: `${100 + n}`,
 });
 
-const saga = { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8" };
+const saga = { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8", completedAt: null };
 const backlog: Backlog = { saga, quests: [card("b1", 1, "Learn Rust"), card("b2", 2, "Write a blog post"), card("b3", 3, "Redo portfolio")] };
 const board: Board = {
   saga,

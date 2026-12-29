@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Norn.Api.IntegrationTests;
 
-/// <summary>The Manage Sagas page: complete (archive), restore, delete (FR-SAGA-04, FR-SAGA-05).</summary>
+/// <summary>The Manage Sagas page: rename, complete (archive), restore, delete (FR-SAGA-03–05).</summary>
 public sealed class SagaManagementTests(NornApiFactory factory) : IClassFixture<NornApiFactory>
 {
     private async Task<NornClient> NewMemberAsync()
@@ -16,6 +16,23 @@ public sealed class SagaManagementTests(NornApiFactory factory) : IClassFixture<
     private static async Task<JsonElement> OverviewRowAsync(NornClient client, string sagaId) =>
         (await client.JsonAsync(HttpMethod.Get, "/api/v1/sagas/overview")).EnumerateArray()
             .Single(s => s.GetProperty("id").GetString() == sagaId);
+
+    [Fact]
+    [Trait("Req", "FR-SAGA-03")]
+    public async Task Renaming_a_Saga_keeps_its_key_and_color()
+    {
+        var client = await NewMemberAsync();
+        var saga = await client.CreateSagaAsync("Job search", "JOB");
+        var before = await OverviewRowAsync(client, saga);
+
+        var renamed = await client.JsonAsync(HttpMethod.Patch, $"/api/v1/sagas/{saga}", new { name = "  New job  " });
+
+        renamed.GetProperty("name").GetString().ShouldBe("New job");
+        var after = await OverviewRowAsync(client, saga);
+        after.GetProperty("name").GetString().ShouldBe("New job");
+        after.GetProperty("key").GetString().ShouldBe("JOB");
+        after.GetProperty("color").GetString().ShouldBe(before.GetProperty("color").GetString());
+    }
 
     [Fact]
     [Trait("Req", "FR-SAGA-04")]

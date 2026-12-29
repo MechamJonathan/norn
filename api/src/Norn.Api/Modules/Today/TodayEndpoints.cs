@@ -38,7 +38,7 @@ public static class TodayEndpoints
 {
     public static RouteGroupBuilder MapToday(this RouteGroupBuilder api)
     {
-        api.MapGet("/today", Get).WithTags("Today").RequireAuthorization();
+        api.MapGet("/today", Get).Produces<TodayDto>().WithTags("Today").RequireAuthorization();
         return api;
     }
 

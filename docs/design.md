@@ -137,7 +137,7 @@ The stack is fixed (C1), but the choices *inside* it aren't. Choices that are ha
 | Styling | **CSS Modules + CSS custom properties** (design tokens) | Tailwind; CSS-in-JS | The chamfered frames and runes are custom CSS anyway. Tokens map 1:1 to the design board |
 | Drag and drop | **dnd-kit** (C1) | react-beautiful-dnd (unmaintained) | Keyboard sensor and accessibility announcements built in |
 | Markdown | react-markdown (raw HTML off) + DOMPurify | marked + sanitize | Safe by default (§8.6) |
-| API contract | `Microsoft.AspNetCore.OpenApi` → **openapi-typescript / openapi-fetch** | NSwag; hand-written client | Built into ASP.NET Core; small, type-only client (§6.6) |
+| API contract | `Microsoft.AspNetCore.OpenApi` → **openapi-typescript** | NSwag; hand-written types; `openapi-fetch` | Built into ASP.NET Core; types only, so nothing is added to the app (§6.6) |
 | Reverse proxy / TLS | **Caddy** | nginx + certbot; Traefik | Automatic HTTPS with a ten-line config |
 | Background jobs | `BackgroundService` inside the API | Hangfire; Quartz; cron container | One small periodic job doesn't justify a job framework (§11.4) |
 | Backend tests | **xUnit v3**, Shouldly, **Testcontainers**, **FsCheck** | NUnit; FluentAssertions (now commercially licensed) | Standard, free, and FsCheck adds property-based testing for §7 |
@@ -450,11 +450,20 @@ Every error uses **Problem Details** (RFC 9457), which ASP.NET Core produces nat
 
 ### 6.6 The contract (QR-TEST-03)
 
-1. The API **generates its OpenAPI document at build time** with `Microsoft.AspNetCore.OpenApi`. The result is committed as `api/openapi.json`.
-2. The SPA **generates its TypeScript types and client** from that file with `openapi-typescript` and `openapi-fetch`. Frontend code never hand-writes a request or response type.
-3. **CI regenerates both and fails if either differs** from what's committed. A change to the API that isn't reflected in the committed contract, or a frontend built against an old contract, can't merge.
-4. API integration tests **validate real responses against the schema**, so the document can't lie about what the API actually returns.
-5. The same document powers the public API reference page (QR-DOC-02), rendered with Scalar.
+*Built (Dec 2026, M3).*
+
+1. The API **generates its OpenAPI document from its own endpoints** with `Microsoft.AspNetCore.OpenApi` (`Shared/Contract.cs`). The result is committed as `api/openapi.json`. The running app doesn't serve it.
+2. The SPA **generates its TypeScript types** from that file with `openapi-typescript` (`web/src/shared/api/schema.ts`). Frontend code never hand-writes a request or response type: `types.ts` only gives the generated ones their app names, and `api()` in `client.ts` takes what to send and what comes back from the path. A wrong path, field or missing `If-Match` doesn't compile.
+3. **CI fails if either file differs** from what the code generates. A change to the API that isn't reflected in the committed contract, or a frontend built against an old contract, can't merge.
+4. API integration tests **validate real responses against the contract**, so the document can't lie about what the API actually returns. `ContractHandler` sits in every test client, so every response in every test is checked. A field the contract doesn't mention fails too, which a general JSON Schema validator would allow.
+5. The same document will power the public API reference page (QR-DOC-02), rendered with Scalar. *Not built yet.*
+
+After changing an endpoint, run `npm run update` in `web/api-types` (`npm install` there first), then commit both files.
+
+**What differs from the first plan, and why:**
+- An integration test generates the document, not the build. The build-time generator starts the app, which needs a database connection string, and it would also run inside the Docker build. The tests already start the app properly.
+- `api()` stays, instead of `openapi-fetch`. It already handles the CSRF retry and Problem Details, and giving it the generated types took a few lines and no new dependency in the app.
+- The generator has its own small folder because it needs TypeScript 5, while the app uses 7.
 
 ### 6.7 Where Quick add parsing lives
 
@@ -791,7 +800,7 @@ web/src/
       └─ *.test.tsx    tests next to the code they test
   shared/
     ui/           Frame, Button, Dialog, Menu, Notice, Rune…
-    api/          generated OpenAPI types + configured client (§6.6)
+    api/          generated OpenAPI types + typed client (§6.6)
     lib/          quickAddParser, dates, norseWeekday
   styles/         tokens.css, fonts
 ```
@@ -924,7 +933,7 @@ Even if the demo API were fully compromised, its database user **has no permissi
 | **Backend unit** | Pure domain logic: `KeyBetween`/`KeysBetween` and rebalancing (§7), Today grouping and `dueState` with the Denver table (§10.2), Saga key rules, demo seed offsets | xUnit, Shouldly, **FsCheck** (property-based), `FakeTimeProvider` | Every PR, in seconds |
 | **Frontend unit/component** | `quickAddParser` (every shorthand form), `norseWeekday`, optimistic update and rollback in `useMoveQuest` (S13), shortcut registry (no firing in inputs), components' accessible names | Vitest, React Testing Library, **MSW** (fake API responses) | Every PR |
 | **API integration** | **Every endpoint**: success, validation errors, `401`, cross-member `404` (NFR-SEC-01), and for moves and edits the concurrency scenarios S3–S9 and S12 (§7.9). Real HTTP pipeline, real database | `WebApplicationFactory`, **Testcontainers** (PostgreSQL 17, same as production) | Every PR. Docker is available on GitHub's Linux runners |
-| **Contract** | The OpenAPI document matches the API, and the generated TypeScript client matches the document. Responses validate against the schema (§6.6) | Build-time OpenAPI generation, `git diff --exit-code`, a schema validator inside the API tests | Every PR |
+| **Contract** | The OpenAPI document matches the API, and the generated TypeScript client matches the document. Responses validate against the schema (§6.6) | `ContractTests`, `openapi-typescript --check`, and a contract check in every API test client | Every PR |
 | **E2E** | The main path of every **Must** story at desktop size in Chromium and WebKit. The **two-tab concurrent move** (FR-BOARD-07). One phone-size smoke test (QR-TEST-04) | **Playwright** against the full Docker Compose stack | Every PR |
 | **Accessibility** | Every main screen: zero *serious* or *critical* axe issues. One keyboard-only E2E journey: sign in, Quick add, move a card, open it, close it | `@axe-core/playwright` | Every PR, inside the E2E run |
 | **Performance** | NFR-PERF-01 budgets on the Today view and on a 200-Quest board | Lighthouse CI against seeded data | On merges to `main` (too slow and noisy for every PR) |
@@ -1045,7 +1054,7 @@ flowchart LR
 
   A build that fails isn't retried every minute. The smoke test waits for `/api/v1/health/version` to report the new SHA, then checks health, pages, client routes, security headers, and the HTTPS redirect. It runs in the GitHub environment `production`, once the repository variable `NORN_URL` is set.
 - **E2E + axe (built Dec 2026)** runs beside the other test jobs, not after them, to keep PRs quick. It uses `deploy/compose.prod.yaml` with the small changes in `e2e/compose.test.yaml`. Images are only published if it passes, so a build that fails it is never deployed.
-- **Not built yet:** branch protection, the contract check, the requirement → tests report (§12.3), demo-reset, and Lighthouse CI.
+- **Not built yet:** branch protection, the requirement → tests report (§12.3), demo-reset, and Lighthouse CI.
 - **Smoke tests** after a deploy check `/health/ready` on both hosts, then run a short Playwright journey: the sign-in page loads, and the demo creates a sandbox and shows the board. A failure alerts you (13.7).
 
 ### 13.6 Backups and restore (QR-BACKUP-01, NFR-REL-01–03)
@@ -1200,3 +1209,4 @@ Four principles shape the order:
 | 2026-12-28 | Built profile settings (FR-AUTH-06): `PATCH /auth/me`, the `/settings` page, and three on/off columns on `members`. |
 | 2026-12-28 | Built filters (FR-FILTER-01, 03) on the board and backlog (§9.1). §10.1: `dueState` gains `thisWeek`, so the server also decides what "due this week" means. |
 | 2026-12-29 | Built the E2E and accessibility tests (§12, §13.5). §10.3: they use the server's own date instead of a test-only clock. §9.6: notes on cards, button names and the scroll lock, from what the tests found. |
+| 2026-12-29 | Built the contract check (§6.6, QR-TEST-03), with notes on what differs from the plan: a test generates the document, and the app keeps its own small client. |

@@ -23,7 +23,7 @@ public sealed record MeResponse(
 
 /// <summary>Only the settings being changed; anything left out (null) stays as it is.</summary>
 public sealed record UpdateMeRequest(
-    string? DisplayName, string? TimeZone, bool? ShowProgressBar, bool? ShowQuestComplete, bool? ShowHero);
+    string? DisplayName = null, string? TimeZone = null, bool? ShowProgressBar = null, bool? ShowQuestComplete = null, bool? ShowHero = null);
 
 /// <summary>Registration, login, logout, and "who am I" (FR-AUTH-01–04, design §6.5).</summary>
 public static class AccountsEndpoints
@@ -36,14 +36,15 @@ public static class AccountsEndpoints
     {
         var auth = api.MapGroup("/auth").WithTags("Accounts");
 
-        auth.MapGet("/csrf", IssueCsrfToken);
-        auth.MapGet("/registration", (IOptions<RegistrationOptions> options) => Results.Ok(new RegistrationStatus(options.Value.IsOpen)));
-        auth.MapPost("/register", Register).RequireRateLimiting(RateLimits.Register);
-        auth.MapPost("/login", Login).RequireRateLimiting(RateLimits.Login);
-        auth.MapPost("/logout", Logout).RequireAuthorization();
-        auth.MapGet("/me", Me).RequireAuthorization();
-        auth.MapPatch("/me", UpdateMe).RequireAuthorization();
-        auth.MapPost("/change-password", ChangePassword).RequireAuthorization().RequireRateLimiting(RateLimits.Login);
+        auth.MapGet("/csrf", IssueCsrfToken).Produces(204);
+        auth.MapGet("/registration", (IOptions<RegistrationOptions> options) => Results.Ok(new RegistrationStatus(options.Value.IsOpen)))
+            .Produces<RegistrationStatus>();
+        auth.MapPost("/register", Register).Produces<MeResponse>(201).RequireRateLimiting(RateLimits.Register);
+        auth.MapPost("/login", Login).Produces<MeResponse>().RequireRateLimiting(RateLimits.Login);
+        auth.MapPost("/logout", Logout).Produces(204).RequireAuthorization();
+        auth.MapGet("/me", Me).Produces<MeResponse>().RequireAuthorization();
+        auth.MapPatch("/me", UpdateMe).Produces<MeResponse>().RequireAuthorization();
+        auth.MapPost("/change-password", ChangePassword).Produces<MeResponse>().RequireAuthorization().RequireRateLimiting(RateLimits.Login);
 
         return api;
     }
