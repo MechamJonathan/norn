@@ -1210,3 +1210,4 @@ Four principles shape the order:
 | 2026-12-28 | Built filters (FR-FILTER-01, 03) on the board and backlog (§9.1). §10.1: `dueState` gains `thisWeek`, so the server also decides what "due this week" means. |
 | 2026-12-29 | Built the E2E and accessibility tests (§12, §13.5). §10.3: they use the server's own date instead of a test-only clock. §9.6: notes on cards, button names and the scroll lock, from what the tests found. |
 | 2026-12-29 | Built the contract check (§6.6, QR-TEST-03), with notes on what differs from the plan: a test generates the document, and the app keeps its own small client. |
+| 2026-12-29 | Rewrote the README (QR-DOC-01): what Norn is, screenshots, architecture and quickstart. `npm run screenshots` in `e2e/` retakes the pictures with made-up data. The demo link waits for the demo (M6). |
