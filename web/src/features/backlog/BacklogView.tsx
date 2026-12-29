@@ -154,16 +154,16 @@ export function BacklogView({ backlog, sagaId, filters = NO_FILTERS, onOpen }: {
           <AddQuest sagaId={sagaId} status="backlog" filters={filters} />
 
           <SortableContext items={shown.map((c) => c.id)} strategy={verticalListSortingStrategy}>
-            <div className={boardStyles.cardList}>
+            <ul className={boardStyles.cardList}>
               {shown.map((card) => (
                 <QuestCard key={card.id} card={card} onOpen={onOpen} onMoveTo={moveTo} destinations={FROM_BACKLOG} />
               ))}
               {shown.length === 0 && (
-                <div className={boardStyles.emptyColumn}>
+                <li className={boardStyles.emptyColumn}>
                   {cards.length > 0 ? "No Quests match your filters" : "Nothing waiting. Ideas you're not ready to start go here."}
-                </div>
+                </li>
               )}
-            </div>
+            </ul>
           </SortableContext>
         </section>
       </Frame>

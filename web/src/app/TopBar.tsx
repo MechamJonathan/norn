@@ -85,10 +85,10 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
             {/* The Saga switcher belongs to the board; managing Sagas is its own tool in the tool bar. */}
             {isSagaView && (
               <Menu.Root>
-                <Menu.Trigger className={styles.sagaButton} aria-label="Switch Saga">
+                <Menu.Trigger className={styles.sagaButton} aria-label={currentSaga ? `Switch Saga: ${currentSaga.key} ${currentSaga.name}` : "Choose a Saga"}>
                   {currentSaga ? (
                     <>
-                      <span className={styles.key}>{currentSaga.key}</span>
+                      <span className={styles.key}>{currentSaga.key}</span>{" "}
                       <span className={styles.sagaName} title={currentSaga.name}>{currentSaga.name}</span>
                     </>
                   ) : (
@@ -120,7 +120,7 @@ export function TopBar({ currentSaga, section = "Board" }: { currentSaga?: Saga;
 
           <div className={styles.right}>
             <Menu.Root>
-              <Menu.Trigger className={styles.account} aria-label={`Account: ${me.data?.displayName ?? ""}`}>
+              <Menu.Trigger className={styles.account} aria-label={`Account: ${me.data?.displayName ?? ""}, ${initials(me.data?.displayName)}`}>
                 <span className={styles.initials}><span>{initials(me.data?.displayName)}</span></span>
               </Menu.Trigger>
               <Menu.Portal>

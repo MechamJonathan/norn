@@ -1,0 +1,39 @@
+# What the browser tests change about the production stack (deploy/compose.prod.yaml): images built from this
+# checkout, a database in memory, and no per-IP limits, since every test signs up from the same address.
+# Always run it through `npm run up` / `npm run down`, which give it its own project name (norn-e2e), so it never
+# touches your development database.
+services:
+  postgres:
+    volumes: !override []
+    tmpfs: [/var/lib/postgresql/data]
+
+  # Production runs this as a deploy step (design §13.4).
+  migrate:
+    image: norn-e2e-api
+    pull_policy: never
+    command: [migrate]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Norn: Host=postgres;Database=norn;Username=norn;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable
+    networks: [norn]
+
+  api:
+    image: norn-e2e-api
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      RateLimits__RegisterPerHour: 100000
+      RateLimits__LoginPerMinute: 100000
+
+  web:
+    image: norn-e2e-web
+    build:
+      context: ..
+      dockerfile: web/Dockerfile

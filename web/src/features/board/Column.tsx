@@ -39,12 +39,12 @@ export function Column({ status, cards, total, filters, sagaId, onOpen, onMoveTo
         {status === "skuld" && <AddQuest sagaId={sagaId} status={status} filters={filters} />}
 
         <SortableContext items={cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>
-          <div ref={setNodeRef} className={`${styles.cardList} ${isOver ? styles.cardListOver : ""}`}>
+          <ul ref={setNodeRef} className={`${styles.cardList} ${isOver ? styles.cardListOver : ""}`}>
             {cards.map((card) => (
               <QuestCard key={card.id} card={card} onOpen={onOpen} onMoveTo={onMoveTo} />
             ))}
-            {cards.length === 0 && <div className={styles.emptyColumn}>{total > 0 ? "No Quests match your filters" : "Drop a Quest here"}</div>}
-          </div>
+            {cards.length === 0 && <li className={styles.emptyColumn}>{total > 0 ? "No Quests match your filters" : "Drop a Quest here"}</li>}
+          </ul>
         </SortableContext>
       </section>
     </Frame>

@@ -66,6 +66,9 @@ function QuestForm({ quest, onClose }: { quest: Quest; onClose: () => void }) {
   const [dueDate, setDueDate] = useState(quest.dueDate ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editingDescription, setEditingDescription] = useState(false);
+  // Once edited, the description keeps the text box's height. If it shrank, whatever is below would slide away
+  // from under the pointer, and the click that left the box (on Save, say) would miss.
+  const [descriptionHeight, setDescriptionHeight] = useState<number>();
 
   const apiError = update.error instanceof ApiError ? update.error : null;
   const status = STATUS_LABELS[quest.status];
@@ -147,7 +150,10 @@ function QuestForm({ quest, onClose }: { quest: Quest; onClose: () => void }) {
             // oxlint-disable-next-line jsx-a11y/no-autofocus -- focus follows the user's click on the description
             autoFocus
             onChange={(e) => setDescription(e.target.value)}
-            onBlur={() => setEditingDescription(false)}
+            onBlur={(e) => {
+              setDescriptionHeight(e.currentTarget.offsetHeight);
+              setEditingDescription(false);
+            }}
             placeholder="Details, links, anything that helps."
           />
         ) : (
@@ -155,6 +161,7 @@ function QuestForm({ quest, onClose }: { quest: Quest; onClose: () => void }) {
             type="button"
             id="quest-description"
             className={`${styles.description} ${description ? "" : styles.descriptionEmpty}`}
+            style={{ minHeight: descriptionHeight }}
             onClick={() => setEditingDescription(true)}
             title="Click to edit"
           >

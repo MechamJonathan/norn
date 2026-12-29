@@ -16,39 +16,48 @@ type Props = {
 };
 
 /**
- * One Quest on the board. Drag it with the mouse, or focus it and press Space to pick it up
- * with the keyboard (FR-BOARD-04). Click or press Enter to open it.
+ * One Quest on the board. Drag it or click it anywhere with the mouse. From the keyboard, focus its title:
+ * Space picks it up (FR-BOARD-04) and Enter opens it. Only the title is a button, because the card holds
+ * another one ("Move to…"), and screen readers can't reach a button inside a button.
  */
 export function QuestCard({ card, onOpen, onMoveTo, destinations }: Props) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
-  // dnd-kit supplies role="button" and tabIndex=0 so the card is focusable and announced as interactive.
-  const { role, tabIndex, ...dndAttributes } = attributes;
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
+  const { onKeyDown: onDragKey, ...pointerListeners } = listeners ?? {};
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Enter" && event.target === event.currentTarget) onOpen(card.id);
+    if (event.key === "Enter") onOpen(card.id);
+    onDragKey?.(event);
   }
 
   return (
-    // The role comes from dnd-kit at runtime (role="button"), which static lint can't see.
-    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
-    <div
+    // The mouse can use the whole card; the keyboard has the title.
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+    <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`${styles.card} ${isDragging ? styles.cardPlaceholder : ""}`}
-      role={role}
-      tabIndex={tabIndex}
-      {...dndAttributes}
-      {...listeners}
-      aria-roledescription="draggable Quest"
-      aria-label={`${card.key}: ${card.title}`}
+      {...pointerListeners}
       onClick={() => onOpen(card.id)}
-      onKeyDown={(event) => {
-        onKeyDown(event);
-        listeners?.onKeyDown?.(event);
-      }}
     >
-      <CardBody card={card} menu={<MoveMenu card={card} onMoveTo={onMoveTo} destinations={destinations} />} />
-    </div>
+      <CardBody
+        card={card}
+        menu={<MoveMenu card={card} onMoveTo={onMoveTo} destinations={destinations} />}
+        title={
+          // dnd-kit's attributes make it a focusable button. Not a <button>: some browsers would also click it when Space drops the card.
+          // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
+          <div
+            ref={setActivatorNodeRef}
+            {...attributes}
+            className={styles.cardOpen}
+            aria-roledescription="draggable Quest"
+            aria-label={`${card.key}: ${card.title}`}
+            onKeyDown={onKeyDown}
+          >
+            {card.title}
+          </div>
+        }
+      />
+    </li>
   );
 }
 

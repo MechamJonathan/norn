@@ -18,7 +18,8 @@ export function HomePage({ opens }: { opens: "today" | "board" }) {
 
   if (sagas.isPending) return null;
   if (sagas.data && sagas.data.length > 0) {
-    if (opens === "today") return <Navigate to="/today" replace />;
+    // The dialog is open when they've just created their first Saga here: show them its board.
+    if (opens === "today" && !dialogOpen) return <Navigate to="/today" replace />;
     const remembered = sagas.data.find((s) => s.key === lastSagaKey());
     return <Navigate to={`/s/${(remembered ?? sagas.data[0]).key}/board`} replace />;
   }
