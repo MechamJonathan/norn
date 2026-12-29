@@ -107,6 +107,7 @@ test("everything important works from the keyboard alone", { tag: "@NFR-A11Y-02"
   await page.keyboard.type("Fix resume");
   await tabTo(/combobox "Add to"/);
   await page.keyboard.type("Skuld");
+  await tabTo(/button "Add"/);   // Enter on the list itself adds the Quest on a Mac, but opens the list elsewhere
   await page.keyboard.press("Enter");
   await expect(page.getByRole("link", { name: "JOB-1 · Fix resume" })).toBeVisible();
   await page.keyboard.press("Escape");
