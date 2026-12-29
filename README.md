@@ -48,7 +48,7 @@ flowchart LR
   API --> DB
   Backup --> DB
   Backup --> Store
-  VPS -. "checks for a new build every minute" .-> GitHub
+  GitHub -. "new builds, fetched by the server" .-> VPS
 ```
 
 The parts I'd point a reviewer to:
