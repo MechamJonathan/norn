@@ -1,5 +1,5 @@
 # Continuous integration and delivery (design §13.5, QR-CI-01, QR-CI-02).
-# Every pull request: lint, test, scan, and build the images.
+# Every pull request: lint, test (in real browsers too), scan, and build the images.
 # Every push to main: the same, then publish the images to GHCR. The VPS notices the new build
 # within a minute and deploys it itself (pull deploy, deploy/server/deploy.sh); the smoke test
 # then waits for the live site to report this commit and checks it works.
@@ -119,9 +119,77 @@ jobs:
           npm ci --ignore-scripts
           npm audit --audit-level=high
 
+  e2e:
+    name: Browser tests · Chromium & WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npm run check
+
+      - name: Install the browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      # The same images production runs, reusing the layers the last build cached.
+      - uses: docker/setup-buildx-action@v3
+
+      - name: API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: api/Dockerfile
+          tags: norn-e2e-api
+          load: true
+          cache-from: type=gha,scope=api
+
+      - name: Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web/Dockerfile
+          tags: norn-e2e-web
+          load: true
+          cache-from: type=gha,scope=web
+
+      - name: Start Norn
+        run: npm run stack -- up -d --no-build
+
+      - name: Test
+        run: npm test
+
+      - name: Show the server logs
+        if: failure()
+        run: npm run stack -- logs --tail 200
+
+      # Open a trace with: npx playwright show-trace trace.zip (or drop it on trace.playwright.dev)
+      - name: Upload the report and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
   images:
     name: Images · build & publish
-    needs: [api, web, scripts, security]
+    needs: [api, web, e2e, scripts, security]
     runs-on: ubuntu-latest
     permissions:
       contents: read

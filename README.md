@@ -43,6 +43,14 @@ npm test --prefix web                  # Web app tests
 npm run lint --prefix web              # Web app lint
 ```
 
+**Browser tests** run the production build in Chromium and WebKit, on its own ports and with its own throwaway database, so your local data isn't touched. The first time, run `npm install && npx playwright install chromium webkit` in `e2e/`. Then, in `e2e/`:
+
+```bash
+npm run up     # build and start Norn at https://localhost:8443 (run it again after changing the app)
+npm test       # all of them, or e.g.: npm test -- board --project=chromium
+npm run down   # stop it and delete its data
+```
+
 CI runs all of these automatically on every pull request.
 
 ## Database changes (migrations)

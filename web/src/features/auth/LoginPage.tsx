@@ -1,16 +1,17 @@
 import { type FormEvent, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { ApiError } from "../../shared/api/client";
 import { useLogin } from "../../shared/api/queries";
 import { Button, TextField } from "../../shared/ui/controls";
 import { AuthLayout } from "./AuthLayout";
 import styles from "./AuthPage.module.css";
 
-/** FR-AUTH-02: log in. Errors use the API's single, non-revealing message. */
+/**
+ * FR-AUTH-02: log in. Errors use the API's single, non-revealing message.
+ * Once signed in, the route guard in App.tsx moves on to the page they wanted.
+ */
 export function LoginPage() {
   const login = useLogin();
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -18,7 +19,6 @@ export function LoginPage() {
     event.preventDefault();
     try {
       await login.mutateAsync({ email, password });
-      navigate(safeReturnTo(params.get("returnTo")), { replace: true });   // FR-AUTH-04
     } catch {
       // Shown below from login.error.
     }
@@ -42,9 +42,4 @@ export function LoginPage() {
       </form>
     </AuthLayout>
   );
-}
-
-/** Only follow same-site paths, never an absolute URL someone put in the link. */
-function safeReturnTo(value: string | null): string {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 }

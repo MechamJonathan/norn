@@ -42,7 +42,7 @@ describe("ManageSagasPage (FR-SAGA-03–05)", () => {
     const fetchMock = mockApi();
     renderWithApp(<ManageSagasPage />, { route: "/sagas" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Mark Job search as completed" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as completed: Job search" }));
 
     expect(fetchMock.mock.calls.some(([url, init]) => String(url).endsWith("/sagas/s1/archive") && init?.method === "POST")).toBe(true);
   });

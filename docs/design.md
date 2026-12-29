@@ -775,6 +775,9 @@ Field edits in the Quest panel use the same snapshot/rollback pattern, with the 
 - `<Rune>` renders runes with `aria-hidden="true"`. They're decoration, never information.
 - **Fonts** (Barlow, Barlow Condensed, and a subset of Noto Sans Runic) are self-hosted as `woff2` (§8.6).
 - **Contrast:** the palette was checked on the design board, and axe scans in E2E keep it honest (QR-TEST-05). **Reduced motion:** a global `@media (prefers-reduced-motion: reduce)` rule removes transitions and animations.
+- **A card isn't a button; its title is.** The card also holds the "Move to…" button, and screen readers can't reach a button inside a button. The mouse can still click or drag the whole card.
+- **A button's accessible name includes the words on it**, so people who control the computer by voice can say what they see.
+- **Radix's scroll lock** adds a `<style>` element, which the Content-Security-Policy blocks (§8.6). `shared/ui/styleSingleton.ts` replaces the small package that does it with a style sheet made in code, which is allowed. That kept the policy strict.
 
 ### 9.7 Folder structure
 
@@ -833,7 +836,7 @@ The server's own timezone never enters into it: the clock returns UTC, and only 
 
 - Logic never calls `DateTime.Now` or `DateTime.UtcNow`. It asks .NET's built-in **`TimeProvider`**, which is registered for dependency injection. Production uses the system clock. Tests use **`FakeTimeProvider`** and set any moment they want, like the Denver table above, or a daylight-saving change.
 - A small analyzer rule bans `DateTime.Now` and `DateTime.UtcNow` in the API project, so this can't regress quietly.
-- E2E tests can set the server's clock through a test-only endpoint that exists **only** when the API runs in the `Testing` environment.
+- **E2E tests don't set the clock.** They ask the server for the member's date (`GET /today`) and give Quests due dates around it. *(Changed Dec 2026: the plan was a test-only endpoint, but E2E now runs the real production images, and those shouldn't contain a way to change the time.)*
 
 ### 10.4 Timezone data
 
@@ -930,11 +933,11 @@ Even if the demo API were fully compromised, its database user **has no permissi
 
 - **API tests:** **one** PostgreSQL container per test run, shared through an xUnit fixture and migrated once. Every test **registers its own fresh member(s)** with unique emails. Because every query is scoped to the member (§5.5), tests can't see each other's data, so they can run in parallel with no cleanup between them. This also proves isolation again on every run.
 - **Concurrency tests** fire real parallel HTTP requests (`Task.WhenAll`) from separate clients and assert outcomes, e.g. S5: "all succeed, all ranks unique, all cards present". They repeat each scenario many times to shake out timing-dependent bugs.
-- **E2E tests** create their member and starting data **through the API** in a setup helper, not by clicking through the UI, so each test starts fast from a known state. They control "now" through the test-only clock endpoint (§10.3).
+- **E2E tests** create their member and starting data **through the API** in a setup helper, not by clicking through the UI, so each test starts fast from a known state. Due dates are worked out from the server's own date (§10.3).
 
 ### 12.3 Traceability (QR-TEST-08)
 
-- xUnit tests carry `[Trait("Req", "FR-BOARD-07")]`. Playwright test titles start with tags like `@FR-BOARD-07`.
+- xUnit tests carry `[Trait("Req", "FR-BOARD-07")]`. Playwright tests are tagged the same way (`@FR-BOARD-07`), so `npm test -- --grep @FR-BOARD-07` runs one requirement's.
 - A small script builds a **requirement → tests report** from those tags, publishes it as a CI artifact, and **fails CI if any Must requirement has zero tests**.
 
 ### 12.4 Coverage
@@ -944,6 +947,8 @@ Coverage is reported on every PR (coverlet for .NET, Vitest's built-in coverage 
 ### 12.5 Keeping E2E reliable (QR-TEST-07)
 
 - **No fixed waits**, ever. Playwright's web-first assertions (`await expect(card).toBeVisible()`) wait for exactly the condition needed.
+- **Reduced motion is on**, so nothing waits for decoration.
+- **A page error or anything the Content-Security-Policy blocks fails the test**, whatever it was testing. Development has no such policy, so only these tests can see it.
 - Elements are selected by **role and accessible name** (`getByRole('button', { name: 'Move to…' })`), not by CSS classes. This makes tests sturdier, and it doubles as an accessibility check.
 - **`retries: 0` in CI.** A retry hides flakiness instead of fixing it. Failed tests upload a Playwright **trace** for diagnosis.
 - A flaky test is fixed or quarantined, with an issue opened, within a week.
@@ -1039,7 +1044,8 @@ flowchart LR
   5. waits for `/health/ready` through Caddy.
 
   A build that fails isn't retried every minute. The smoke test waits for `/api/v1/health/version` to report the new SHA, then checks health, pages, client routes, security headers, and the HTTPS redirect. It runs in the GitHub environment `production`, once the repository variable `NORN_URL` is set.
-- **Not built yet:** branch protection, the contract check, E2E + axe, demo-reset, and Lighthouse CI.
+- **E2E + axe (built Dec 2026)** runs beside the other test jobs, not after them, to keep PRs quick. It uses `deploy/compose.prod.yaml` with the small changes in `e2e/compose.test.yaml`. Images are only published if it passes, so a build that fails it is never deployed.
+- **Not built yet:** branch protection, the contract check, the requirement → tests report (§12.3), demo-reset, and Lighthouse CI.
 - **Smoke tests** after a deploy check `/health/ready` on both hosts, then run a short Playwright journey: the sign-in page loads, and the demo creates a sandbox and shows the board. A failure alerts you (13.7).
 
 ### 13.6 Backups and restore (QR-BACKUP-01, NFR-REL-01–03)
@@ -1193,3 +1199,4 @@ Four principles shape the order:
 | 2026-12-28 | Built Quick add (FR-QUICK-01, 02). Notes in §6.7 and §9.5 on what waits: the shorthand and the shortcut registry. |
 | 2026-12-28 | Built profile settings (FR-AUTH-06): `PATCH /auth/me`, the `/settings` page, and three on/off columns on `members`. |
 | 2026-12-28 | Built filters (FR-FILTER-01, 03) on the board and backlog (§9.1). §10.1: `dueState` gains `thisWeek`, so the server also decides what "due this week" means. |
+| 2026-12-29 | Built the E2E and accessibility tests (§12, §13.5). §10.3: they use the server's own date instead of a test-only clock. §9.6: notes on cards, button names and the scroll lock, from what the tests found. |

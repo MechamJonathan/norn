@@ -1,5 +1,5 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router";
 import { ChangePasswordPage } from "../features/auth/ChangePasswordPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
@@ -86,9 +86,15 @@ function RequireAuth() {
   return <Outlet />;
 }
 
-/** Signed-in members skip the login and register pages. */
+/** Signed-in members skip the login and register pages. Signing in lands here too: back to the page they wanted (FR-AUTH-04). */
 function PublicOnly() {
   const me = useMe();
+  const [params] = useSearchParams();
   if (me.isPending) return null;
-  return me.data ? <Navigate to="/" replace /> : <Outlet />;
+  return me.data ? <Navigate to={safeReturnTo(params.get("returnTo"))} replace /> : <Outlet />;
+}
+
+/** Only follow same-site paths, never an absolute URL someone put in the link. */
+function safeReturnTo(value: string | null): string {
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 }

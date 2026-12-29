@@ -58,6 +58,9 @@
   gap: 10px;
   min-height: 120px;
   flex-grow: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .cardListOver { outline: 1px dashed #3a424b; outline-offset: 4px; }
@@ -83,7 +86,8 @@
   clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)),
     calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
 }
-.card:focus-visible { outline: none; background: var(--color-frost); }
+.cardOpen:focus-visible { outline: none; }
+.card:has(.cardOpen:focus-visible) { background: var(--color-frost); }
 .card:hover .cardInner { background: #1f262e; }
 
 .cardPlaceholder { opacity: 0.35; }

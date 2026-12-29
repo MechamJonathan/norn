@@ -182,7 +182,7 @@ function SagaRow({ saga, onDelete }: { saga: SagaOverview; onDelete: () => void 
                   { onSuccess: () => notify({ tone: "info", title: "Saga completed", body: `${saga.name} moved to Completed. Restore it any time.` }) },
                 )
               }
-              aria-label={`Mark ${saga.name} as completed`}
+              aria-label={`Mark as completed: ${saga.name}`}
             >
               Mark as completed
             </GhostButton>
