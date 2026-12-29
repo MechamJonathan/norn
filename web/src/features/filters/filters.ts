@@ -17,7 +17,7 @@ export const isFiltering = (filters: Filters) => filters.priority.length + filte
 const THIS_WEEK: DueState[] = ["today", "soon", "thisWeek"];
 
 export function matches(card: Pick<BoardCard, "priority" | "dueDate" | "dueState">, { priority, due }: Filters): boolean {
-  const state = card.dueState ?? "none";   // "none" for a done Quest too, even one with a due date
+  const state = card.dueState;   // "none" for a done Quest too, even one with a due date
   return (priority.length === 0 || priority.includes(card.priority))
     && (due.length === 0 || due.some((d) =>
       d === "none" ? card.dueDate === null

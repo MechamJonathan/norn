@@ -22,8 +22,8 @@ public static class HeroEndpoints
     public static RouteGroupBuilder MapHero(this RouteGroupBuilder api)
     {
         var hero = api.MapGroup("/hero").WithTags("Hero").RequireAuthorization();
-        hero.MapGet("", Get);
-        hero.MapPut("/character", Choose);
+        hero.MapGet("", Get).Produces<HeroDto>();
+        hero.MapPut("/character", Choose).Produces<HeroDto>();
         return api;
     }
 

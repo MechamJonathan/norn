@@ -28,12 +28,12 @@ public static class QuestLogEndpoints
 
     public static RouteGroupBuilder MapQuestLog(this RouteGroupBuilder api)
     {
-        api.MapGet("/quests/{questId:guid}/log", List).WithTags("Quest Log").RequireAuthorization();
-        api.MapPost("/quests/{questId:guid}/log", AddNote).WithTags("Quest Log").RequireAuthorization();
+        api.MapGet("/quests/{questId:guid}/log", List).Produces<LogPage>().WithTags("Quest Log").RequireAuthorization();
+        api.MapPost("/quests/{questId:guid}/log", AddNote).Produces<LogEntryDto>(201).WithTags("Quest Log").RequireAuthorization();
 
         var log = api.MapGroup("/log").WithTags("Quest Log").RequireAuthorization();
-        log.MapPatch("/{id:guid}", EditNote);
-        log.MapDelete("/{id:guid}", DeleteNote);
+        log.MapPatch("/{id:guid}", EditNote).Produces<LogEntryDto>();
+        log.MapDelete("/{id:guid}", DeleteNote).Produces(204);
 
         return api;
     }

@@ -51,7 +51,13 @@ npm test       # all of them, or e.g.: npm test -- board --project=chromium
 npm run down   # stop it and delete its data
 ```
 
-CI runs all of these automatically on every pull request.
+**The API contract:** the web app's types are generated from the API's own description, `api/openapi.json`. After changing an endpoint, update both and commit them (the first time, run `npm install` in `web/api-types/`):
+
+```bash
+npm run update --prefix web/api-types
+```
+
+CI runs all of these automatically on every pull request, and fails if the contract is out of date.
 
 ## Database changes (migrations)
 

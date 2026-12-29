@@ -9,7 +9,16 @@ using Norn.Api.Shared.Security;
 namespace Norn.Api.Modules.Quests;
 
 public sealed record CreateQuestRequest(
-    string? Title, string? Description, QuestStatus? Status, QuestPriority? Priority, DateOnly? DueDate);
+    string? Title, string? Description = null, QuestStatus? Status = null, QuestPriority? Priority = null, DateOnly? DueDate = null);
+
+/// <summary>A partial update, for the contract: leave a field out to keep it, or send null to clear it where that's allowed.</summary>
+public sealed record QuestPatch
+{
+    public string Title { get; init; } = "";
+    public string? Description { get; init; }
+    public QuestPriority Priority { get; init; }
+    public DateOnly? DueDate { get; init; }
+}
 
 public sealed record QuestDto(
     Guid Id, string Key, Guid SagaId, int Number, string Title, string? Description,
@@ -28,17 +37,20 @@ public sealed record QuestDto(
     }
 }
 
+/// <summary>The 412 answer, for the contract: the Quest as it is now, so the client can catch up (design §6.4).</summary>
+public sealed record StaleQuestProblem(string Title, int Status, QuestDto Quest);
+
 /// <summary>Create, read, edit, and delete Quests (FR-QUEST-01, 02, 04, 05, 09).</summary>
 public static class QuestsEndpoints
 {
     public static RouteGroupBuilder MapQuests(this RouteGroupBuilder api)
     {
-        api.MapPost("/sagas/{sagaId:guid}/quests", Create).WithTags("Quests").RequireAuthorization();
+        api.MapPost("/sagas/{sagaId:guid}/quests", Create).Produces<QuestDto>(201).WithTags("Quests").RequireAuthorization();
 
         var quests = api.MapGroup("/quests").WithTags("Quests").RequireAuthorization();
-        quests.MapGet("/{id:guid}", Get);
-        quests.MapPatch("/{id:guid}", Update);
-        quests.MapDelete("/{id:guid}", Delete);
+        quests.MapGet("/{id:guid}", Get).Produces<QuestDto>();
+        quests.MapPatch("/{id:guid}", Update).AcceptsPatch<QuestPatch>().Produces<QuestDto>().RequiresIfMatch<StaleQuestProblem>();
+        quests.MapDelete("/{id:guid}", Delete).Produces(204).RequiresIfMatch<StaleQuestProblem>();
 
         return api;
     }

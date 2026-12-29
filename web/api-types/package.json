@@ -1,0 +1,17 @@
+{
+  "name": "norn-api-types",
+  "private": true,
+  "description": "Generates web/src/shared/api/schema.ts from the API's contract. Separate because the generator needs TypeScript 5.",
+  "scripts": {
+    "generate": "openapi-typescript ../../api/openapi.json --output ../src/shared/api/schema.ts",
+    "check": "npm run generate -- --check",
+    "update": "NORN_UPDATE_CONTRACT=1 dotnet test --project ../../api/tests/Norn.Api.IntegrationTests --filter-class '*ContractTests' && npm run generate"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

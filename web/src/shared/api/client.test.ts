@@ -13,7 +13,7 @@ describe("api client", () => {
   it("sends the CSRF token from the cookie on state-changing requests (NFR-SEC-03)", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(json(201, { id: "1" }));
 
-    await api("POST", "/sagas", { name: "Job search", key: "JOB" });
+    await api("POST", "/sagas", { body: { name: "Job search", key: "JOB" } });
 
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("/api/v1/sagas");
@@ -33,11 +33,46 @@ describe("api client", () => {
       json(400, { title: "One or more validation errors occurred.", errors: { key: ["Key must be 2–5 letters."] } }),
     );
 
-    const error = await api("POST", "/sagas", {}).catch((e: unknown) => e);
+    const error = await api("POST", "/sagas", { body: { name: "", key: "" } }).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(400);
     expect((error as ApiError).fieldError("key")).toBe("Key must be 2–5 letters.");
+  });
+});
+
+describe("the contract (QR-TEST-03)", () => {
+  it("fills in the path and the query, leaving out what isn't set", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => json(200, {}));
+
+    await api("GET", "/quests/{questId}/log", { path: { questId: "a/b" } });
+    await api("GET", "/quests/{questId}/log", { path: { questId: "q1" }, query: { before: undefined } });
+    await api("GET", "/quests/{questId}/log", { path: { questId: "q1" }, query: { before: "e 9" } });
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/v1/quests/a%2Fb/log", "/api/v1/quests/q1/log", "/api/v1/quests/q1/log?before=e+9",
+    ]);
+  });
+
+  it("refuses to compile a call the API wouldn't understand", () => {
+    // Never run: `tsc` checks it, and fails if any of these lines *does* compile.
+    const wrong = () => [
+      // @ts-expect-error no such endpoint
+      api("GET", "/ravens"),
+      // @ts-expect-error that path has no such method
+      api("DELETE", "/sagas"),
+      // @ts-expect-error the ID is missing
+      api("GET", "/quests/{id}"),
+      // @ts-expect-error the version is missing
+      api("DELETE", "/quests/{id}", { path: { id: "q1" } }),
+      // @ts-expect-error not a status
+      api("POST", "/sagas/{sagaId}/quests", { path: { sagaId: "s1" }, body: { title: "Fix resume", status: "doing" } }),
+      // @ts-expect-error no such field
+      api("PATCH", "/tasks/{id}", { path: { id: "t1" }, body: { done: true } }),
+      // @ts-expect-error a Quest's title is `title`
+      api("GET", "/quests/{id}", { path: { id: "q1" } }).then((quest) => quest.name),
+    ];
+    expect(wrong).toBeTypeOf("function");
   });
 });
 
@@ -57,7 +92,7 @@ describe("stale CSRF token", () => {
         : json(201, { id: "1" });
     });
 
-    await expect(api("POST", "/sagas", { name: "Job search", key: "JOB" })).resolves.toEqual({ id: "1" });
+    await expect(api("POST", "/sagas", { body: { name: "Job search", key: "JOB" } })).resolves.toEqual({ id: "1" });
 
     const sagaCalls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/sagas"));
     expect(sagaCalls).toHaveLength(2);

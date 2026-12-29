@@ -5,14 +5,14 @@ import type { BoardCard, Me, Today, TodayItem } from "../../shared/api/types";
 import { renderWithApp } from "../../test/render";
 import { TodayPage } from "./TodayPage";
 
-const job = { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8" };
-const thesis = { id: "saga-2", key: "THES", name: "Thesis", color: "#8ec5e8" };
+const job = { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8", completedAt: null };
+const thesis = { id: "saga-2", key: "THES", name: "Thesis", color: "#8ec5e8", completedAt: null };
 
 const item = (saga: typeof job, n: number, title: string, card: Partial<BoardCard> = {}): TodayItem => ({
   saga,
   quest: {
     id: `${saga.key}${n}`, key: `${saga.key}-${n}`, title, status: "skuld", priority: "medium", dueDate: null, dueState: "none",
-    taskCount: 0, tasksDone: 0, version: `${100 + n}`, ...card,
+    taskCount: 0, tasksDone: 0, inColumnSince: null, noteCount: 0, version: `${100 + n}`, ...card,
   },
 });
 

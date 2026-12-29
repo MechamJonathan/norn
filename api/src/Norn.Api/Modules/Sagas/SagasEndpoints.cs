@@ -8,8 +8,8 @@ using Norn.Api.Shared.Security;
 
 namespace Norn.Api.Modules.Sagas;
 
-public sealed record CreateSagaRequest(string? Name, string? Key, string? Color);
-public sealed record UpdateSagaRequest(string? Name, string? Color);
+public sealed record CreateSagaRequest(string? Name, string? Key, string? Color = null);
+public sealed record UpdateSagaRequest(string? Name = null, string? Color = null);
 public sealed record DeleteSagaRequest(string? ConfirmName);
 
 /// <summary>A Saga. <c>CompletedAt</c> is set when it has been marked completed (archived, FR-SAGA-04).</summary>
@@ -32,13 +32,13 @@ public static partial class SagasEndpoints
     {
         var sagas = api.MapGroup("/sagas").WithTags("Sagas").RequireAuthorization();
 
-        sagas.MapGet("", List);
-        sagas.MapPost("", Create);
-        sagas.MapPatch("/{id:guid}", Update);
-        sagas.MapGet("/overview", Overview);
-        sagas.MapPost("/{id:guid}/archive", Archive);
-        sagas.MapPost("/{id:guid}/restore", Restore);
-        sagas.MapDelete("/{id:guid}", Delete);
+        sagas.MapGet("", List).Produces<List<SagaDto>>();
+        sagas.MapPost("", Create).Produces<SagaDto>(201);
+        sagas.MapPatch("/{id:guid}", Update).Produces<SagaDto>();
+        sagas.MapGet("/overview", Overview).Produces<List<SagaOverviewDto>>();
+        sagas.MapPost("/{id:guid}/archive", Archive).Produces<SagaDto>();
+        sagas.MapPost("/{id:guid}/restore", Restore).Produces<SagaDto>();
+        sagas.MapDelete("/{id:guid}", Delete).Produces(204);
 
         return api;
     }

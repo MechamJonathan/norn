@@ -6,13 +6,13 @@ import { renderWithApp } from "../../test/render";
 import { BoardView } from "./BoardView";
 
 const board: Board = {
-  saga: { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8" },
+  saga: { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8", completedAt: null },
   columns: [
     {
       status: "skuld",
       quests: [
-        { id: "q1", key: "JOB-1", title: "Fix resume", status: "skuld", priority: "high", dueDate: "2026-12-12", taskCount: 5, tasksDone: 2, version: "101" },
-        { id: "q2", key: "JOB-2", title: "Email recruiter", status: "skuld", priority: "medium", dueDate: null, taskCount: 0, tasksDone: 0, version: "102" },
+        { id: "q1", key: "JOB-1", title: "Fix resume", status: "skuld", priority: "high", dueDate: "2026-12-12", taskCount: 5, tasksDone: 2, dueState: "none", inColumnSince: null, noteCount: 0, version: "101" },
+        { id: "q2", key: "JOB-2", title: "Email recruiter", status: "skuld", priority: "medium", dueDate: null, taskCount: 0, tasksDone: 0, dueState: "none", inColumnSince: null, noteCount: 0, version: "102" },
       ],
     },
     { status: "verdandi", quests: [] },

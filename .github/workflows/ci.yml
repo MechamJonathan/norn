@@ -34,7 +34,8 @@ jobs:
         run: dotnet build api/Norn.slnx --configuration Release
 
       # The integration tests start a real PostgreSQL container (Testcontainers);
-      # GitHub's Ubuntu runners have Docker available.
+      # GitHub's Ubuntu runners have Docker available. They also fail if api/openapi.json is out of
+      # date, or if any response doesn't match it (QR-TEST-03, design §6.6).
       - name: Test
         run: dotnet test --solution api/Norn.slnx --configuration Release --no-build
 
@@ -52,10 +53,19 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            web/api-types/package-lock.json
 
       - name: Install dependencies
         run: npm ci
+
+      # QR-TEST-03: the web app's types are the ones the API's contract gives. Out of date? Run `npm run update` there.
+      - name: Types match the API's contract
+        working-directory: web/api-types
+        run: |
+          npm ci
+          npm run check
 
       - name: Lint
         run: npm run lint
@@ -118,6 +128,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm audit --audit-level=high
+          npm audit --audit-level=high --prefix api-types --package-lock-only
 
   e2e:
     name: Browser tests · Chromium & WebKit

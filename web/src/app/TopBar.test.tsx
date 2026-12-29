@@ -6,7 +6,7 @@ import type { Saga } from "../shared/api/types";
 import { renderWithApp } from "../test/render";
 import { TopBar } from "./TopBar";
 
-const saga: Saga = { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8" };
+const saga: Saga = { id: "saga-1", key: "JOB", name: "Job search", color: "#8ec5e8", completedAt: null };
 
 function renderViews(route: string) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>

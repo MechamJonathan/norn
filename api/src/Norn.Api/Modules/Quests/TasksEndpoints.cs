@@ -9,6 +9,13 @@ namespace Norn.Api.Modules.Quests;
 
 public sealed record AddTaskRequest(string? Title);
 
+/// <summary>A partial update, for the contract: leave a field out to keep it.</summary>
+public sealed record TaskPatch
+{
+    public string Title { get; init; } = "";
+    public bool IsDone { get; init; }
+}
+
 /// <summary>"Put the Task between these two" (like design §7.3). Null = top/bottom of the list.</summary>
 public sealed record MoveTaskRequest(Guid? AboveId, Guid? BelowId);
 
@@ -29,13 +36,13 @@ public static class TasksEndpoints
 
     public static RouteGroupBuilder MapTasks(this RouteGroupBuilder api)
     {
-        api.MapGet("/quests/{questId:guid}/tasks", List).WithTags("Tasks").RequireAuthorization();
-        api.MapPost("/quests/{questId:guid}/tasks", Add).WithTags("Tasks").RequireAuthorization();
+        api.MapGet("/quests/{questId:guid}/tasks", List).Produces<List<TaskDto>>().WithTags("Tasks").RequireAuthorization();
+        api.MapPost("/quests/{questId:guid}/tasks", Add).Produces<TaskDto>(201).WithTags("Tasks").RequireAuthorization();
 
         var tasks = api.MapGroup("/tasks").WithTags("Tasks").RequireAuthorization();
-        tasks.MapPatch("/{id:guid}", Update);
-        tasks.MapDelete("/{id:guid}", Delete);
-        tasks.MapPost("/{id:guid}/move", Move);
+        tasks.MapPatch("/{id:guid}", Update).AcceptsPatch<TaskPatch>().Produces<TaskDto>();
+        tasks.MapDelete("/{id:guid}", Delete).Produces(204);
+        tasks.MapPost("/{id:guid}/move", Move).Produces<TaskDto>();
 
         return api;
     }

@@ -9,6 +9,7 @@ using Norn.Api.Modules.Hero;
 using Norn.Api.Modules.Quests;
 using Norn.Api.Modules.Sagas;
 using Norn.Api.Modules.Today;
+using Norn.Api.Shared;
 using Norn.Api.Shared.Health;
 using Norn.Api.Shared.Persistence;
 using Norn.Api.Shared.Security;
@@ -32,8 +33,13 @@ builder.Services.AddProblemDetails();                 // RFC 9457 error bodies (
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentMember, HttpCurrentMember>();
 builder.Services.ConfigureHttpJsonOptions(options =>
+{
     // Enums travel as lowercase strings: "verdandi", "high" (design §6.1).
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+    // Numbers are only ever numbers, never "5" in quotes, so the contract can say so.
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
+builder.Services.AddNornContract();                   // the API's description (design §6.6)
 
 // ── Security (design §8) ────────────────────────────────────────────────────
 // Keys that encrypt login cookies and CSRF tokens live in the database, not inside the
@@ -100,7 +106,7 @@ app.MapHealthChecks("/api/v1/health/live", new HealthCheckOptions { Predicate = 
 app.MapHealthChecks("/api/v1/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 // Which build is running: the git commit SHA baked into the image. The pipeline's smoke test waits for it.
 var version = app.Configuration["NORN_VERSION"] ?? "dev";
-app.MapGet("/api/v1/health/version", () => Results.Ok(new { version })).WithTags("Health");
+app.MapGet("/api/v1/health/version", () => Results.Ok(new { version })).ExcludeFromDescription();   // for the pipeline, not the app
 
 var api = app.MapGroup("/api/v1")
     .AddEndpointFilter<AntiforgeryFilter>()

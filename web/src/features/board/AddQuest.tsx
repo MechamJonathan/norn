@@ -23,7 +23,7 @@ export function AddQuest({ sagaId, status, filters }: { sagaId: string; status: 
     try {
       const quest = await createQuest.mutateAsync({ title: submitted, status });
       // Otherwise it would seem to vanish: a new Quest has medium priority and no due date.
-      if (!matches(quest, filters)) notify({ tone: "info", title: "Added, but hidden", body: `${quest.key} doesn't match your filters.` });
+      if (!matches({ ...quest, dueState: "none" }, filters)) notify({ tone: "info", title: "Added, but hidden", body: `${quest.key} doesn't match your filters.` });
     } catch {
       setTitle((current) => current || submitted);   // put it back so nothing typed is lost
     }
