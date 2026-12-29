@@ -31,8 +31,16 @@ export class Api {
     return this.send("post", "/sagas", { name, key });
   }
 
-  quest(saga: Saga, title: string, rest: { status?: Status; priority?: string; dueDate?: string } = {}): Promise<Quest> {
+  quest(saga: Saga, title: string, rest: { status?: Status; priority?: string; dueDate?: string; description?: string } = {}): Promise<Quest> {
     return this.send("post", `/sagas/${saga.id}/quests`, { status: "skuld", ...rest, title });
+  }
+
+  task(quest: Quest, title: string): Promise<{ id: string }> {
+    return this.send("post", `/quests/${quest.id}/tasks`, { title });
+  }
+
+  note(quest: Quest, body: string): Promise<{ id: string }> {
+    return this.send("post", `/quests/${quest.id}/log`, { body });
   }
 
   /** Adds Quests so the column reads in this order, top to bottom (each new Quest goes on top). */
