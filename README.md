@@ -33,7 +33,7 @@ It's also a learning project. I wanted to build, ship and run a full-stack app t
 **React + TypeScript** (Vite, TanStack Query) · **ASP.NET Core** on .NET 10 · **PostgreSQL 17** · **Docker** · **Caddy** · **GitHub Actions** · **Playwright**
 
 ```mermaid
-flowchart LR
+flowchart TB
   Browser["React app<br/>(in the browser)"]
   subgraph VPS["One small server, Docker Compose"]
     Caddy["Caddy<br/>HTTPS, serves the app"]
