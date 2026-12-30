@@ -48,6 +48,9 @@
   gap: 18px;
   padding: 18px 30px 28px;
 }
+@media (max-width: 600px) {
+  .form { padding: 18px 18px 28px; }   /* in line with the Quest Log */
+}
 
 .top { display: flex; align-items: center; gap: 12px; }
 
@@ -107,6 +110,8 @@
 .actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .spacer { flex-grow: 1; }
 .deleteButton { color: var(--color-urgent); }
+
+.saveError { margin: 0; font-size: 14px; color: var(--color-urgent); }
 
 .meta { margin: 0; font-size: 12px; color: var(--color-dim); }
 

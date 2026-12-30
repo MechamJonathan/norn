@@ -4,7 +4,7 @@ import { TopBar } from "../../app/TopBar";
 import { ApiError } from "../../shared/api/client";
 import { type SettingsPatch, useMe, useUpdateSettings } from "../../shared/api/queries";
 import type { Me } from "../../shared/api/types";
-import { Button, TextField } from "../../shared/ui/controls";
+import { Button, Select, TextField } from "../../shared/ui/controls";
 import controlStyles from "../../shared/ui/controls.module.css";
 import { Frame } from "../../shared/ui/Frame";
 import { useNotices } from "../../shared/ui/notices";
@@ -87,14 +87,14 @@ function ProfileSection({ me }: { me: Me }) {
 
         <div className={controlStyles.field}>
           <label htmlFor="settings-time-zone" className={controlStyles.label}>Time zone</label>
-          <select id="settings-time-zone" className={controlStyles.input} value={timeZone}
+          <Select id="settings-time-zone" value={timeZone}
             aria-describedby="settings-time-zone-hint" onChange={(e) => setTimeZone(e.target.value)}>
             {timeZoneGroups(me.timeZone, device).map(({ region, zones }) => (
               <optgroup key={region} label={region}>
                 {zones.map((zone) => <option key={zone} value={zone}>{timeZoneName(zone)}</option>)}
               </optgroup>
             ))}
-          </select>
+          </Select>
           <span id="settings-time-zone-hint" className={apiError?.fieldError("timeZone") ? controlStyles.error : controlStyles.hint}>
             {apiError?.fieldError("timeZone") ?? `It's ${timeIn(timeZone, now)} there. This decides what counts as today and overdue.`}
           </span>

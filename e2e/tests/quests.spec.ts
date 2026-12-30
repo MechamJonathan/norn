@@ -40,6 +40,40 @@ test("edits a Quest, at its own address", { tag: ["@FR-QUEST-02", "@FR-QUEST-04"
   await expect(wholeCard(page, "Rewrite resume")).toContainText("Overdue");
 });
 
+test("says when a save fails, and asks before closing with unsaved edits", { tag: "@NFR-DATA-03" }, async ({ page, api, member: _ }) => {
+  const saga = await api.saga("Job search", "JOB");
+  const { id } = await api.quest(saga, "Fix resume");
+  await page.goto("/s/JOB/board");
+  await card(page, "Fix resume").click();
+  const quest = page.getByRole("dialog", { name: "JOB-1: Fix resume" });
+  const title = quest.getByLabel("Title");
+
+  await page.route(`**/api/v1/quests/${id}`, (route) => (route.request().method() === "PATCH" ? route.abort() : route.continue()));
+  await title.fill("Rewrite resume");
+  await quest.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(quest.getByRole("alert")).toHaveText(/^Couldn't save\./);
+  await page.unroute(`**/api/v1/quests/${id}`);
+
+  const ask = page.getByRole("alertdialog", { name: "Discard changes?" });
+  await title.press("Escape");
+  await ask.getByRole("button", { name: "Keep editing" }).click();
+  await expect(ask).toBeHidden();
+  await expect(title).toHaveValue("Rewrite resume");
+  await expect(title).toBeFocused();
+
+  await quest.getByRole("button", { name: "Save", exact: true }).click();   // the connection is back
+  await expect(page.getByText("JOB-1 is up to date.")).toBeVisible();
+
+  const saved = page.getByRole("dialog", { name: "JOB-1: Rewrite resume" });
+  await saved.getByLabel("Title").fill("Never mind");
+  await page.mouse.click(5, 5);   // outside the window
+  await ask.getByRole("button", { name: "Discard" }).click();
+  await expect(saved).toBeHidden();
+  await expect(card(page, "Rewrite resume")).toBeFocused();   // back to where I was
+  await expect(card(page, "Rewrite resume")).toBeVisible();
+  expect((await api.getQuest(id)).title).toBe("Rewrite resume");
+});
+
 test("never marks a finished Quest overdue", { tag: "@FR-QUEST-05" }, async ({ page, api, member: _ }) => {
   const saga = await api.saga("Job search", "JOB");
   await api.quest(saga, "Fix resume", { status: "urd", dueDate: await api.day(-3) });
@@ -80,8 +114,11 @@ test("keeps a checklist of Tasks", { tag: "@FR-QUEST-06" }, async ({ page, api, 
 
   await tasks.getByRole("checkbox", { name: "Cover letter" }).click();
   await expect(tasks.getByLabel("1 of 2 done")).toBeVisible();
+  await expect(page.getByText("Task done: “Cover letter”")).toBeVisible();
+  const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && r.ok());   // the box is ticked before it's saved
   await tasks.getByRole("checkbox", { name: "Find a referral" }).click();
   await expect(tasks.getByLabel("2 of 2 done")).toBeVisible();
+  await saved;
 
   await page.reload();
   await expect(rows).toHaveText(["Find a referral", "Cover letter"]);

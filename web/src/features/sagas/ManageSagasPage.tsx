@@ -2,8 +2,9 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 import { TopBar } from "../../app/TopBar";
 import { ApiError } from "../../shared/api/client";
-import { useCompleteSaga, useRenameSaga, useRestoreSaga, useSagaOverview } from "../../shared/api/queries";
+import { useCompleteSaga, useMe, useRenameSaga, useRestoreSaga, useSagaOverview } from "../../shared/api/queries";
 import type { SagaOverview } from "../../shared/api/types";
+import { formatDay } from "../../shared/lib/moments";
 import { Button, GhostButton } from "../../shared/ui/controls";
 import controlStyles from "../../shared/ui/controls.module.css";
 import { Frame } from "../../shared/ui/Frame";
@@ -93,6 +94,7 @@ function SagaRow({ saga, onDelete }: { saga: SagaOverview; onDelete: () => void 
   const restore = useRestoreSaga();
   const rename = useRenameSaga();
   const { notify } = useNotices();
+  const timeZone = useMe().data?.timeZone ?? "UTC";
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(saga.name);
 
@@ -150,7 +152,7 @@ function SagaRow({ saga, onDelete }: { saga: SagaOverview; onDelete: () => void 
           </Link>
         )}
         <span className={styles.meta}>
-          {isCompleted ? `Completed ${new Date(saga.completedAt!).toLocaleDateString()} · ${progressText}` : progressText}
+          {isCompleted ? `Completed ${formatDay(saga.completedAt!, timeZone)} · ${progressText}` : progressText}
         </span>
       </div>
 

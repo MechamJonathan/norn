@@ -4,12 +4,13 @@ import { Link } from "react-router";
 import { ApiError } from "../../shared/api/client";
 import { useCreateQuest, useSagas } from "../../shared/api/queries";
 import { BOARD_STATUSES, type Quest, type QuestStatus, type Saga, STATUS_LABELS } from "../../shared/api/types";
-import { Button, GhostButton, TextField } from "../../shared/ui/controls";
+import { Button, GhostButton, Select, TextField } from "../../shared/ui/controls";
 import controlStyles from "../../shared/ui/controls.module.css";
 import { Frame } from "../../shared/ui/Frame";
 import { lastSagaKey, rememberSaga } from "../sagas/lastSaga";
 import { NewSagaDialog } from "../sagas/NewSagaDialog";
 import sagaStyles from "../sagas/sagas.module.css";
+import { useReturnFocus } from "../../shared/ui/returnFocus";
 import styles from "./QuickAdd.module.css";
 
 const DESTINATIONS: QuestStatus[] = ["backlog", ...BOARD_STATUSES];
@@ -61,7 +62,7 @@ function QuickAddWindow({ sagas, failed, title, setTitle, onClose }: WindowProps
   const [error, setError] = useState<string | null>(null);
 
   // Closing returns focus to where the member was, unless they left by following the link.
-  const [cameFrom] = useState(() => document.activeElement);
+  const returnFocus = useReturnFocus();
   const followedLink = useRef(false);
 
   async function onSubmit(event: FormEvent) {
@@ -88,8 +89,8 @@ function QuickAddWindow({ sagas, failed, title, setTitle, onClose }: WindowProps
         className={sagaStyles.dialog}
         aria-describedby={undefined}
         onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          if (!followedLink.current && cameFrom instanceof HTMLElement) cameFrom.focus();
+          if (followedLink.current) event.preventDefault();
+          else returnFocus(event);
         }}
       >
         <Frame knots>
@@ -109,15 +110,15 @@ function QuickAddWindow({ sagas, failed, title, setTitle, onClose }: WindowProps
             <div className={styles.row}>
               <div className={controlStyles.field}>
                 <label htmlFor="quick-add-saga" className={controlStyles.label}>Saga</label>
-                <select id="quick-add-saga" className={controlStyles.input} value={saga?.id ?? ""} onChange={(e) => setPickedId(e.target.value)}>
+                <Select id="quick-add-saga" value={saga?.id ?? ""} onChange={(e) => setPickedId(e.target.value)}>
                   {sagas?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
+                </Select>
               </div>
               <div className={controlStyles.field}>
                 <label htmlFor="quick-add-status" className={controlStyles.label}>Add to</label>
-                <select id="quick-add-status" className={controlStyles.input} value={status} onChange={(e) => setStatus(e.target.value as QuestStatus)}>
+                <Select id="quick-add-status" value={status} onChange={(e) => setStatus(e.target.value as QuestStatus)}>
                   {DESTINATIONS.map((s) => <option key={s} value={s}>{STATUS_LABELS[s].name} · {STATUS_LABELS[s].plain}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
             <div className={styles.bottom}>

@@ -614,6 +614,10 @@ Repeatedly dropping cards into the same gap makes keys longer, roughly one chara
 - **On 409 or 412:** restore the snapshot taken before the move, **refetch the board**, and show the "The board changed" notice from the design board (FR-BOARD-07). The member can redo the move on the fresh board.
 - **On a network error or 5xx:** restore the snapshot and show "Couldn't save" with Retry (NFR-DATA-03).
 - **Several moves of the same card in a row:** moves of the *same* card from one tab are queued, so each waits for the previous one's response and sends the latest version. Without this, a tab would conflict with itself. TanStack Query's mutation `scope` does this, keyed by Quest ID (§9). Moves of *different* cards still go out in parallel.
+- **Editing a Quest:** the Quest window isn't optimistic; its fields wait for Save.
+  - A save that fails without a reason from the API says so under the Save button and keeps what was typed (NFR-DATA-03).
+  - Closing the window with anything unsaved (a field, a Task not added yet, a note) asks first. So does reloading or closing the tab.
+  - If the Quest is edited in another tab, the window shows that on regaining focus, unless there are unsaved edits here. Those stay, based on the version they started from, so saving them gets the `412` notice.
 - **Staying fresh:** the board refetches when the window regains focus. Real-time push is a non-goal, so this narrows the window in which a tab is stale, and §7.4 handles whatever slips through.
 
 ### 7.9 Scenarios and proof
@@ -1211,3 +1215,4 @@ Four principles shape the order:
 | 2026-12-29 | Built the E2E and accessibility tests (§12, §13.5). §10.3: they use the server's own date instead of a test-only clock. §9.6: notes on cards, button names and the scroll lock, from what the tests found. |
 | 2026-12-29 | Built the contract check (§6.6, QR-TEST-03), with notes on what differs from the plan: a test generates the document, and the app keeps its own small client. |
 | 2026-12-29 | Rewrote the README (QR-DOC-01): what Norn is, screenshots, architecture and quickstart. `npm run screenshots` in `e2e/` retakes the pictures with made-up data. The demo link waits for the demo (M6). |
+| 2026-12-30 | §7.8: how the Quest window handles failed saves, unsaved edits, and a Quest edited in another tab. |

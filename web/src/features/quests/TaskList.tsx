@@ -10,11 +10,12 @@ import {
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { type KeyboardEvent, useRef, useState } from "react";
-import { ApiError } from "../../shared/api/client";
+import { ApiError, whyRefused } from "../../shared/api/client";
 import { useAddTask, useDeleteTask, useMoveTask, useTasks, useUpdateTask } from "../../shared/api/queries";
 import type { QuestTask } from "../../shared/api/types";
 import { useNotices } from "../../shared/ui/notices";
 import styles from "./TaskList.module.css";
+import { useUnsaved } from "./unsaved";
 
 const MAX_TASKS = 50;
 
@@ -195,7 +196,8 @@ function AddTask({ questId, sagaId, full }: { questId: string; sagaId: string; f
   const add = useAddTask(questId, sagaId);
   const [title, setTitle] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const error = add.error instanceof ApiError ? add.error.fieldError("title") ?? add.error.message : null;
+  const error = whyRefused(add.error, "title", "Couldn't add the Task. Try again.");
+  useUnsaved(title.trim() !== "");
 
   // The list sits inside the Quest's form, so Enter here must not submit (save) the whole Quest.
   async function onSubmit(event: { preventDefault(): void; stopPropagation(): void }) {
@@ -232,7 +234,7 @@ function AddTask({ questId, sagaId, full }: { questId: string; sagaId: string; f
       <button type="button" className={styles.addButton} onClick={onSubmit} disabled={!title.trim() || add.isPending}>
         Add
       </button>
-      {error && <span className={styles.error}>{error}</span>}
+      {error && <span className={styles.error} role="alert">{error}</span>}
     </div>
   );
 }
