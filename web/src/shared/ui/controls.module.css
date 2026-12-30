@@ -73,7 +73,9 @@
 .input:focus { outline: 2px solid var(--color-frost); outline-offset: 0; border-color: var(--color-frost); }
 
 textarea.input { padding: 10px 14px; min-height: 120px; resize: vertical; line-height: 1.5; }
-select.input { appearance: none; }
+select.input { appearance: none; border-radius: 0; padding-right: 36px; text-overflow: ellipsis; }
+.select { position: relative; display: block; }
+.select > svg { position: absolute; right: 14px; top: calc(50% - 6px); pointer-events: none; }   /* clicks reach the dropdown under it */
 input[type="date"].input { color-scheme: dark; }   /* a light calendar icon and a dark calendar, not black on black */
 
 .hint { font-size: 13px; color: var(--color-dim); }

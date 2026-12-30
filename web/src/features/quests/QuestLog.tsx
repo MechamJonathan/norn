@@ -1,11 +1,13 @@
 import { type KeyboardEvent, useId, useState } from "react";
-import { ApiError } from "../../shared/api/client";
+import { whyRefused } from "../../shared/api/client";
 import { useAddNote, useDeleteNote, useEditNote, useMe, useQuestLog } from "../../shared/api/queries";
 import type { LogEntry } from "../../shared/api/types";
 import { Button, GhostButton } from "../../shared/ui/controls";
 import controlStyles from "../../shared/ui/controls.module.css";
+import { useNotices } from "../../shared/ui/notices";
 import styles from "./QuestLog.module.css";
 import { describe } from "./questLogText";
+import { useUnsaved } from "./unsaved";
 
 const MAX_NOTE = 2000;
 
@@ -70,9 +72,7 @@ function noteKeys(onSave: () => void, onCancel: (box: HTMLTextAreaElement) => vo
   };
 }
 
-function errorText(error: unknown) {
-  return error instanceof ApiError ? (error.fieldError("body") ?? error.message) : error ? "Couldn't save the note. Try again." : undefined;
-}
+const errorText = (error: unknown) => whyRefused(error, "body", "Couldn't save the note. Try again.");
 
 function Counter({ length }: { length: number }) {
   return length > MAX_NOTE - 200 ? <span className={styles.counter}>{length.toLocaleString()} / {MAX_NOTE.toLocaleString()}</span> : null;
@@ -83,6 +83,7 @@ function NoteComposer({ questId }: { questId: string }) {
   const [body, setBody] = useState("");
   const id = useId();
   const error = errorText(add.error);
+  useUnsaved(body.trim() !== "");
 
   async function save() {
     if (!body.trim() || add.isPending) return;
@@ -111,7 +112,7 @@ function NoteComposer({ questId }: { questId: string }) {
         aria-invalid={error ? true : undefined}
       />
       <div className={styles.composerBar}>
-        {error ? <span className={controlStyles.error}>{error}</span> : <span className={styles.hint}>Ctrl/⌘ + Enter to save</span>}
+        {error ? <span className={controlStyles.error} role="alert">{error}</span> : <span className={styles.hint}>Ctrl/⌘ + Enter to save</span>}
         <Counter length={body.length} />
         <Button onClick={() => void save()} disabled={!body.trim() || add.isPending}>
           {add.isPending ? "Saving…" : "Add note"}
@@ -124,9 +125,16 @@ function NoteComposer({ questId }: { questId: string }) {
 function Note({ questId, note }: { questId: string; note: LogEntry }) {
   const edit = useEditNote(questId);
   const remove = useDeleteNote(questId);
+  const { notify } = useNotices();
   const [draft, setDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const id = useId();
+  useUnsaved(draft !== null && draft !== note.body);
+
+  function onDeleteFailed() {
+    setConfirming(false);
+    notify({ tone: "error", title: "Couldn't delete", body: "The note is still here. Try again." });
+  }
 
   async function save() {
     if (draft === null || !draft.trim() || edit.isPending) return;
@@ -157,7 +165,7 @@ function Note({ questId, note }: { questId: string; note: LogEntry }) {
           onKeyDown={noteKeys(() => void save(), () => setDraft(null))}
         />
         <div className={styles.composerBar}>
-          {error && <span className={controlStyles.error}>{error}</span>}
+          {error && <span className={controlStyles.error} role="alert">{error}</span>}
           <Counter length={draft.length} />
           <GhostButton onClick={() => setDraft(null)}>Cancel</GhostButton>
           <Button onClick={() => void save()} disabled={!draft.trim() || edit.isPending}>
@@ -183,7 +191,7 @@ function Note({ questId, note }: { questId: string; note: LogEntry }) {
               type="button"
               className={`${styles.link} ${styles.danger}`}
               disabled={remove.isPending}
-              onClick={() => remove.mutate(note.id, { onError: () => setConfirming(false) })}
+              onClick={() => remove.mutate(note.id, { onError: onDeleteFailed })}
             >
               Delete
             </button>

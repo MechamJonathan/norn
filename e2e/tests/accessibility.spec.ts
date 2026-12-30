@@ -60,7 +60,11 @@ test("windows and menus have no serious accessibility problems", { tag: ["@NFR-A
   await card(page, "Pay rent").click();
   await expect(page.getByText("Created in Skuld")).toBeVisible();
   await expectAccessible(page, "a Quest");
+  await page.getByRole("dialog").getByLabel("Title").fill("Pay the rent");
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expectAccessible(page, "Discard changes?");
+  await page.getByRole("button", { name: "Discard" }).click();
 
   await page.getByRole("button", { name: "Move JOB-1 to…" }).click();
   await expect(page.getByRole("menu")).toBeVisible();

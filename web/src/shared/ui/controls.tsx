@@ -1,4 +1,5 @@
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, useId } from "react";
+import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, useId } from "react";
+import { Chevron } from "./Chevron";
 import styles from "./controls.module.css";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -47,5 +48,15 @@ export function TextField({ label, error, hint, id, ...rest }: FieldProps) {
         <span id={messageId} className={styles.hint}>{hint}</span>
       ) : null}
     </div>
+  );
+}
+
+/** A dropdown in the same style as the text fields, with the arrow that says it opens. Give it a label of its own. */
+export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className={styles.select}>
+      <select className={[styles.input, className].filter(Boolean).join(" ")} {...rest} />
+      <Chevron />
+    </span>
   );
 }

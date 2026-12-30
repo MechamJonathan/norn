@@ -53,6 +53,7 @@
   height: 16px;
   margin: 0;
   accent-color: var(--color-frost);
+  color-scheme: dark;   /* an empty box is dark like the window, not white */
   cursor: pointer;
 }
 

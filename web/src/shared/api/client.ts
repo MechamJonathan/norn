@@ -25,6 +25,15 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * What to tell the member when a change is refused: the API's own reason if it gave one. Without an answer, or with
+ * a server error, there's no useful reason, so say `otherwise`.
+ */
+export function whyRefused(error: unknown, field: string, otherwise: string): string | undefined {
+  if (!error) return undefined;
+  return error instanceof ApiError && error.status < 500 ? (error.fieldError(field) ?? error.message) : otherwise;
+}
+
 function readCookie(name: string): string | undefined {
   const match = document.cookie.split("; ").find((c) => c.startsWith(`${name}=`));
   return match ? decodeURIComponent(match.slice(name.length + 1)) : undefined;
@@ -114,7 +123,7 @@ async function send<T>(method: Method, path: string, sent: Sent, refreshCsrf: bo
   const data = isJson ? await response.json() : undefined;
 
   if (!response.ok) {
-    throw new ApiError(response.status, data?.title ?? response.statusText ?? "Request failed", data?.errors ?? {}, data ?? {});
+    throw new ApiError(response.status, data?.title ?? (response.statusText || "Request failed"), data?.errors ?? {}, data ?? {});
   }
   return data as T;
 }
