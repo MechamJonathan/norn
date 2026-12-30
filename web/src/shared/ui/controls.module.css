@@ -74,6 +74,7 @@
 
 textarea.input { padding: 10px 14px; min-height: 120px; resize: vertical; line-height: 1.5; }
 select.input { appearance: none; }
+input[type="date"].input { color-scheme: dark; }   /* a light calendar icon and a dark calendar, not black on black */
 
 .hint { font-size: 13px; color: var(--color-dim); }
 .error { font-size: 13px; color: var(--color-urgent); }
